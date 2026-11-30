@@ -16,6 +16,9 @@ export interface Site {
   id: number;
   nom: string;
   localisation: string;
+  // Région administrative (clé du backend) et son nom en toutes lettres ; vides si non renseignée
+  region: string;
+  region_libelle: string;
   latitude: string;
   longitude: string;
   est_actif: boolean;
@@ -40,6 +43,7 @@ export interface Option {
 export interface DonneesSite {
   nom: string;
   localisation: string;
+  region: string;
   type_site: number;
   partenaire: number | null;
   service: string;

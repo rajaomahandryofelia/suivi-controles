@@ -1,0 +1,411 @@
+/* Statistiques du tableau de bord : styles isolés par le préfixe « sta- » */
+
+
+/* ---------- Sections ---------- */
+
+.sta-section {
+    margin-bottom: 22px;
+  }
+  
+  .sta-section-titre {
+    margin: 0 0 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  
+  /* ---------- Messages et chargement ---------- */
+  
+  .sta-erreur {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    color: #8f1218;
+    background: #fef2f2;
+    border: 1px solid #fbd0d2;
+    border-left: 3px solid var(--rouge, #ed1c24);
+    border-radius: 12px;
+  }
+  
+  .sta-chargement {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 24px;
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  .sta-spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(0, 122, 61, 0.25);
+    border-top-color: var(--vert, #007a3d);
+    border-radius: 50%;
+    animation: sta-tourne 0.7s linear infinite;
+  }
+  
+  .sta-vide {
+    margin: 0;
+    padding: 36px 18px;
+    text-align: center;
+    font-size: 0.92rem;
+    color: var(--texte-doux, #6b7280);
+    background: rgba(250, 252, 251, 0.8);
+    border: 1px dashed var(--bordure, #e5e7eb);
+    border-radius: 14px;
+  }
+  
+  
+  /* ---------- Cartes KPI ---------- */
+  
+  .sta-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  
+  .sta-kpi {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    animation: sta-apparition 0.45s ease-out;
+  }
+  
+  .sta-kpi-icone {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    color: #343434;
+    background: #f3f4f6;
+    border-radius: 14px;
+  }
+  
+  .sta-kpi-icone.vert {
+    color: var(--vert, #007a3d);
+    background: var(--vert-pale, #e8f5ee);
+  }
+  
+  .sta-kpi-icone.rouge {
+    color: var(--rouge, #ed1c24);
+    background: #fef2f2;
+  }
+  
+  .sta-kpi-corps {
+    min-width: 0;
+    flex: 1;
+  }
+  
+  .sta-kpi-libelle {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  .sta-kpi-valeur {
+    margin: 4px 0 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: #1f2933;
+  }
+  
+  .sta-kpi-detail {
+    margin: 6px 0 0;
+    font-size: 0.8rem;
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  .sta-kpi-barre {
+    height: 6px;
+    margin-top: 10px;
+    overflow: hidden;
+    background: #e5e7eb;
+    border-radius: 999px;
+  }
+  
+  .sta-kpi-barre span {
+    display: block;
+    height: 100%;
+    background: var(--vert, #007a3d);
+    border-radius: 999px;
+    transition: width 0.6s ease-out;
+  }
+  
+  
+  /* ---------- Grille des graphiques ---------- */
+  
+  .sta-grille {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  
+  .sta-carte {
+    min-width: 0;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    animation: sta-apparition 0.45s ease-out;
+  }
+  
+  .sta-carte-tete {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  
+  .sta-carte-tete h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--texte, #1f2933);
+  }
+  
+  .sta-carte-tete p {
+    margin: 3px 0 0;
+    font-size: 0.82rem;
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  .sta-graphique {
+    width: 100%;
+    transition: opacity 0.2s ease;
+  }
+  
+  .sta-graphique.en-cours {
+    opacity: 0.5;
+  }
+  
+  .sta-note {
+    margin: 10px 0 0;
+    font-size: 0.85rem;
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  .sta-note strong {
+    color: #1f2933;
+  }
+  
+  
+  /* ---------- Sélecteur d'année ---------- */
+  
+  .sta-select {
+    min-height: 44px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1f2933;
+    background: #ffffff;
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  
+  .sta-select:focus-visible {
+    outline: 2px solid var(--vert, #007a3d);
+    outline-offset: 2px;
+  }
+  
+  
+  /* ---------- Camembert et légendes ---------- */
+  
+  .sta-camembert {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .sta-camembert-graphe {
+    position: relative;
+  }
+  
+  .sta-camembert-centre {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  
+  .sta-camembert-centre strong {
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #1f2933;
+  }
+  
+  .sta-camembert-centre span {
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  .sta-legende {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  
+  .sta-legende li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 0.88rem;
+    color: #1f2933;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 14px;
+  }
+  
+  .sta-legende-nom {
+    flex: 1;
+  }
+  
+  .sta-legende-valeur {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-weight: 700;
+  }
+  
+  .sta-legende-valeur small {
+    min-width: 38px;
+    text-align: right;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  .sta-legende.horizontale {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  
+  .sta-legende.horizontale li {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.8rem;
+    border-radius: 999px;
+  }
+  
+  .sta-pastille {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+  }
+  
+  
+  /* ---------- Info-bulle du top 10 ---------- */
+  
+  .sta-infobulle {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    color: #1f2933;
+    background: #ffffff;
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+  }
+  
+  .sta-infobulle strong {
+    font-size: 0.9rem;
+  }
+  
+  .sta-infobulle span {
+    color: var(--texte-doux, #6b7280);
+  }
+  
+  .sta-infobulle-detail {
+    margin-top: 4px;
+    font-size: 0.76rem;
+  }
+  
+  
+  /* ---------- Adaptation aux écrans ---------- */
+  
+  @media (max-width: 1100px) {
+    .sta-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  
+    .sta-grille {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  
+  @media (max-width: 520px) {
+    .sta-kpis {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  
+    .sta-carte {
+      padding: 16px;
+    }
+  }
+  
+  
+  /* ---------- Animations ---------- */
+  
+  @keyframes sta-apparition {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes sta-tourne {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .sta-kpi,
+    .sta-carte,
+    .sta-spinner {
+      animation: none;
+    }
+  
+    .sta-kpi-barre span,
+    .sta-graphique {
+      transition: none;
+    }
+  }

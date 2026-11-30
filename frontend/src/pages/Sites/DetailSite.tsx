@@ -122,6 +122,9 @@ export default function DetailSite({ site, onModifier, onChangerStatut, onFermer
             <span className="lst-absent">Non renseigné</span>
           )}
         </Info>
+        <Info label="Région">
+          {site.region_libelle || <span className="lst-absent">Non renseignée</span>}
+        </Info>
         <Info label="Localisation" large>
           {site.localisation}
           <span className="sit-position">
