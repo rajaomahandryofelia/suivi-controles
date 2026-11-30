@@ -7,6 +7,12 @@ from .attribution import AttribuerMissionView
 from .carte import CarteView
 from .non_conformites import NonConformiteViewSet
 from .rapports import RapportViewSet
+from .statistiques import (
+    AnomaliesView,
+    ControlesParMoisView,
+    ControlesParRegionView,
+    KpiView,
+)
 from .tournees import TourneeViewSet
 from .tracabilite import TracabiliteView, TracabilitePdfView
 from .trajet import TrajetView
@@ -35,4 +41,9 @@ urlpatterns = [
     # Journal de traçabilité : qui a fait quoi, où, quand et jusqu'à quand
     path("tracabilite/", TracabiliteView.as_view(), name="tracabilite"),
     path("tracabilite/pdf/", TracabilitePdfView.as_view(), name="tracabilite-pdf"),
+    # Statistiques avancées (Directeur)
+    path("statistiques/kpis/", KpiView.as_view(), name="stat-kpis"),
+    path("statistiques/regions/", ControlesParRegionView.as_view(), name="stat-regions"),
+    path("statistiques/mois/", ControlesParMoisView.as_view(), name="stat-mois"),
+    path("statistiques/anomalies/", AnomaliesView.as_view(), name="stat-anomalies"),
 ] + router.urls

@@ -19,6 +19,32 @@ const SERVICES = [
   { valeur: "RADIO_TELEVISION", libelle: "Radio et télévision" },
 ];
 
+// Les 22 régions de Madagascar (mêmes valeurs que le backend)
+const REGIONS = [
+  { valeur: "ALAOTRA_MANGORO", libelle: "Alaotra-Mangoro" },
+  { valeur: "AMORON_I_MANIA", libelle: "Amoron'i Mania" },
+  { valeur: "ANALAMANGA", libelle: "Analamanga" },
+  { valeur: "ANALANJIROFO", libelle: "Analanjirofo" },
+  { valeur: "ANDROY", libelle: "Androy" },
+  { valeur: "ANOSY", libelle: "Anosy" },
+  { valeur: "ATSIMO_ANDREFANA", libelle: "Atsimo-Andrefana" },
+  { valeur: "ATSIMO_ATSINANANA", libelle: "Atsimo-Atsinanana" },
+  { valeur: "ATSINANANA", libelle: "Atsinanana" },
+  { valeur: "BETSIBOKA", libelle: "Betsiboka" },
+  { valeur: "BOENY", libelle: "Boeny" },
+  { valeur: "BONGOLAVA", libelle: "Bongolava" },
+  { valeur: "DIANA", libelle: "Diana" },
+  { valeur: "HAUTE_MATSIATRA", libelle: "Haute Matsiatra" },
+  { valeur: "IHOROMBE", libelle: "Ihorombe" },
+  { valeur: "ITASY", libelle: "Itasy" },
+  { valeur: "MELAKY", libelle: "Melaky" },
+  { valeur: "MENABE", libelle: "Menabe" },
+  { valeur: "SAVA", libelle: "Sava" },
+  { valeur: "SOFIA", libelle: "Sofia" },
+  { valeur: "VAKINANKARATRA", libelle: "Vakinankaratra" },
+  { valeur: "VATOVAVY_FITOVINANY", libelle: "Vatovavy-Fitovinany" },
+];
+
 export default function FormulaireSite({ site, types, partenaires, onEnvoyer, onAnnuler }: Props) {
   const [nom, setNom] = useState(site?.nom ?? "");
   const [typeId, setTypeId] = useState(site ? String(site.type_site) : "");
@@ -26,6 +52,8 @@ export default function FormulaireSite({ site, types, partenaires, onEnvoyer, on
   // À la création, il faut choisir : le contrôleur voit ce service sur ses missions
   const [service, setService] = useState(site?.service ?? "");
   const [localisation, setLocalisation] = useState(site?.localisation ?? "");
+  // La région sert aux statistiques : vide pour les anciens sites, à renseigner
+  const [region, setRegion] = useState(site?.region ?? "");
   const [latitude, setLatitude] = useState(site?.latitude ?? "");
   const [longitude, setLongitude] = useState(site?.longitude ?? "");
   const [estActif, setEstActif] = useState(site?.est_actif ?? true);
@@ -42,6 +70,7 @@ export default function FormulaireSite({ site, types, partenaires, onEnvoyer, on
     partenaireId !== (site.partenaire ? String(site.partenaire) : "") ||
     service !== site.service ||
     localisation.trim() !== site.localisation ||
+    region !== (site.region ?? "") ||
     Number(latitude) !== Number(site.latitude) ||
     Number(longitude) !== Number(site.longitude) ||
     estActif !== site.est_actif;
@@ -108,12 +137,17 @@ export default function FormulaireSite({ site, types, partenaires, onEnvoyer, on
       setErreur("Indiquez si le site diffuse de la radio, de la télévision ou les deux.");
       return;
     }
+    if (!region) {
+      setErreur("Choisissez la région du site.");
+      return;
+    }
 
     setEnvoi(true);
     try {
       await onEnvoyer({
         nom: nom.trim(),
         localisation: localisation.trim(),
+        region,
         type_site: Number(typeId),
         partenaire: partenaireId ? Number(partenaireId) : null,
         service,
@@ -204,7 +238,24 @@ export default function FormulaireSite({ site, types, partenaires, onEnvoyer, on
           </select>
         </div>
 
-        <div className="champ sit-champ-large">
+        <div className="champ">
+          <label htmlFor="sit-region">Région</label>
+          <select
+            id="sit-region"
+            value={region}
+            onChange={(e) => setRegion(e.target.value)}
+            required
+          >
+            <option value="">— Choisir une région —</option>
+            {REGIONS.map((r) => (
+              <option key={r.valeur} value={r.valeur}>
+                {r.libelle}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="champ">
           <label htmlFor="sit-localisation">Localisation</label>
           <input
             id="sit-localisation"

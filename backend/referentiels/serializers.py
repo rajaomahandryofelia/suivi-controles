@@ -47,6 +47,8 @@ class SiteSerializer(serializers.ModelSerializer):
     )
     # Radio, Télévision ou Radio et télévision (en toutes lettres)
     service_libelle = serializers.CharField(source="get_service_display", read_only=True)
+    # Nom de la région en toutes lettres (vide si la région n'est pas renseignée)
+    region_libelle = serializers.CharField(source="get_region_display", read_only=True)
     elements = ElementInventaireSerializer(many=True, read_only=True)
 
     # Calculés par SiteViewSet (annotations) : présents dans la liste et la fiche,
@@ -61,6 +63,8 @@ class SiteSerializer(serializers.ModelSerializer):
             "id",
             "nom",
             "localisation",
+            "region",
+            "region_libelle",
             "latitude",
             "longitude",
             "est_actif",

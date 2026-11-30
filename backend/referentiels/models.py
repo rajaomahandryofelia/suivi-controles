@@ -37,8 +37,39 @@ class Site(models.Model):
         TELEVISION = "TELEVISION", "Télévision"
         RADIO_TELEVISION = "RADIO_TELEVISION", "Radio et télévision"
 
+    class Region(models.TextChoices):
+        ALAOTRA_MANGORO = "ALAOTRA_MANGORO", "Alaotra-Mangoro"
+        AMORON_I_MANIA = "AMORON_I_MANIA", "Amoron'i Mania"
+        ANALAMANGA = "ANALAMANGA", "Analamanga"
+        ANALANJIROFO = "ANALANJIROFO", "Analanjirofo"
+        ANDROY = "ANDROY", "Androy"
+        ANOSY = "ANOSY", "Anosy"
+        ATSIMO_ANDREFANA = "ATSIMO_ANDREFANA", "Atsimo-Andrefana"
+        ATSIMO_ATSINANANA = "ATSIMO_ATSINANANA", "Atsimo-Atsinanana"
+        ATSINANANA = "ATSINANANA", "Atsinanana"
+        BETSIBOKA = "BETSIBOKA", "Betsiboka"
+        BOENY = "BOENY", "Boeny"
+        BONGOLAVA = "BONGOLAVA", "Bongolava"
+        DIANA = "DIANA", "Diana"
+        HAUTE_MATSIATRA = "HAUTE_MATSIATRA", "Haute Matsiatra"
+        IHOROMBE = "IHOROMBE", "Ihorombe"
+        ITASY = "ITASY", "Itasy"
+        MELAKY = "MELAKY", "Melaky"
+        MENABE = "MENABE", "Menabe"
+        SAVA = "SAVA", "Sava"
+        SOFIA = "SOFIA", "Sofia"
+        VAKINANKARATRA = "VAKINANKARATRA", "Vakinankaratra"
+        VATOVAVY_FITOVINANY = "VATOVAVY_FITOVINANY", "Vatovavy-Fitovinany"
+
     nom = models.CharField(max_length=100)
     localisation = models.CharField(max_length=255)
+    # Région administrative : sert aux statistiques. Vide pour les anciens sites,
+    # le Directeur la renseigne site par site.
+    region = models.CharField(
+        max_length=25,
+        choices=Region.choices,
+        blank=True,
+    )
     latitude = models.DecimalField(
         max_digits=9,
         decimal_places=6,

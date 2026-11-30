@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Suspense, lazy, useCallback, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import type { Utilisateur } from "../types";
 import "./TableauDeBord.css";
@@ -11,6 +11,11 @@ import IndicateursControleur from "./tableau-de-bord/indicateurs/IndicateursCont
 import SupervisionIncidents from "./tableau-de-bord/incidents/SupervisionIncidents";
 import { nomAffiche } from "./tableau-de-bord/outils";
 import "./tableau-de-bord/indicateurs/Indicateurs.css";
+
+// Chargé à la demande : les graphiques (Recharts) ne pèsent pas sur le reste de l'application
+const StatistiquesDirecteur = lazy(
+  () => import("./tableau-de-bord/statistiques/StatistiquesDirecteur")
+);
 
 export default function TableauDeBord() {
   const { utilisateur, estDirecteur } = useAuth();
@@ -61,11 +66,20 @@ export default function TableauDeBord() {
       {erreur && <div className="tdb-erreur" role="alert">{erreur}</div>}
       {succes && <div className="tdb-succes" role="status">{succes}</div>}
 
-      {/* Directeur : les demandes d'inscription à traiter, puis la supervision des incidents */}
+      {/* Directeur : demandes à traiter, chiffres clés, supervision des incidents, puis analyse */}
       {estDirecteur && (
         <>
           {blocDemandes}
-          <SupervisionIncidents />
+          <Suspense
+            fallback={
+              <div className="tdb-chargement">
+                <span className="tdb-spinner" aria-hidden="true" />
+                Chargement…
+              </div>
+            }
+          >
+            <StatistiquesDirecteur apresIndicateurs={<SupervisionIncidents />} />
+          </Suspense>
         </>
       )}
 
