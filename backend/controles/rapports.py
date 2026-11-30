@@ -9,6 +9,7 @@ from comptes.permissions import est_directeur
 from suivi.notifications import notifier_rapport_traite
 from suivi.services import recalculer_score
 
+from .emails import programmer_email_rapport
 from .models import Mission, Rapport
 from .regles_non_conformites import appliquer_validation
 
@@ -116,6 +117,7 @@ class RapportViewSet(
 
         score = recalculer_score(rapport.mission.site)
         notifier_rapport_traite(rapport)
+        programmer_email_rapport(rapport)
 
         return Response(
             {
@@ -157,6 +159,7 @@ class RapportViewSet(
             mission.save()
 
         notifier_rapport_traite(rapport)
+        programmer_email_rapport(rapport)
 
         return Response(
             RapportSerializer(rapport, context={"request": request}).data
