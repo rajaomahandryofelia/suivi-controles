@@ -14,6 +14,7 @@ from suivi.notifications import notifier_mission_creee
 
 from .documents import generer_pdf_officiel
 from .echeances import _debut, appliquer_echeances
+from . import emails  # noqa: F401  (active l'envoi automatique des e-mails)
 from .gestion_missions import GestionMissionMixin
 from .models import Mission, ReponseCritere, Tournee
 from .ordres import delivrer_ordre_mission, ordre_mission_de, url_verification
@@ -145,7 +146,7 @@ class MissionViewSet(
 
         # Le contrôleur est prévenu dans sa cloche
         notifier_mission_creee(mission)
-
+        # L'e-mail avec le QR code part automatiquement (voir emails.py)
         return Response(
             MissionSerializer(mission).data, status=status.HTTP_201_CREATED
         )
