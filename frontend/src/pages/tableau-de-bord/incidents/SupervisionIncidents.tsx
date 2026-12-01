@@ -1,13 +1,52 @@
 import { useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import api from "../../../api/client";
-import { formaterDuree } from "../../Incidents/outils";
-import CarteSites from "./CarteSites";
-import DonutGravite from "./DonutGravite";
-import GraphiqueEvolution from "./GraphiqueEvolution";
-import type { Alerte, TableauIncidents } from "./typesSupervision";
+import CarteMadagascar from "./CarteMadagascar";
+import JumeauNumerique from "./JumeauNumerique";
+import type { PartGravite, PointEvolution, TableauIncidents } from "./typesSupervision";
 import "./SupervisionIncidents.css";
+
+// Palette de l'application
+const VERT = "#007A3D";
+const ROUGE = "#ED1C24";
+const GRIS = "#343434";
+const GRIS_MOYEN = "#6B7280";
+const GRIS_CLAIR = "#B6BCC4";
+const BORDURE = "#E5E7EB";
+
+// Rouge = critique ; entre les deux, des gris de plus en plus sombres
+const COULEUR_GRAVITE: Record<string, string> = {
+  CRITIQUE: ROUGE,
+  MAJEURE: GRIS_MOYEN,
+  MINEURE: GRIS_CLAIR,
+};
+
+const STYLE_INFOBULLE = {
+  borderRadius: 12,
+  border: `1px solid ${BORDURE}`,
+  boxShadow: "0 8px 24px rgba(16, 24, 40, 0.12)",
+  fontSize: 13,
+};
+
+// Les animations des graphiques respectent « réduire les animations »
+function useMouvementReduit(): boolean {
+  const [reduit] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  return reduit;
+}
 
 // Les 12 derniers mois, le plus récent d'abord : « 2026-11 » → « Novembre 2026 »
 function optionsMois() {
@@ -22,40 +61,137 @@ function optionsMois() {
   });
 }
 
-// « 23/11/2026 – 08:30 »
-function dateHeure(iso: string): string {
-  const d = new Date(iso);
-  const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  return `${d.toLocaleDateString("fr-FR")} – ${heure}`;
-}
-
-function Icone({ children }: { children: ReactNode }) {
+function EvolutionIncidents({ points }: { points: PointEvolution[] }) {
+  const reduit = useMouvementReduit();
   return (
-    <svg
-      width="26"
-      height="26"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
+    <div className="sup-zone">
+      <div
+        className="sup-zone-interieur"
+        role="img"
+        aria-label="Courbes des incidents radio et télévision sur les derniers mois"
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={points} margin={{ top: 4, right: 12, left: -18, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke={BORDURE} />
+            <XAxis
+              dataKey="libelle"
+              tick={{ fontSize: 11, fill: GRIS }}
+              tickLine={false}
+              axisLine={{ stroke: BORDURE }}
+            />
+            <YAxis
+              allowDecimals={false}
+              tick={{ fontSize: 11, fill: GRIS_MOYEN }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <Tooltip contentStyle={STYLE_INFOBULLE} />
+            <Legend
+              verticalAlign="top"
+              align="right"
+              iconType="circle"
+              iconSize={8}
+              height={22}
+              wrapperStyle={{ fontSize: 12, color: GRIS }}
+            />
+            <Area
+              type="monotone"
+              dataKey="radio"
+              name="Radio"
+              stroke={VERT}
+              strokeWidth={2.5}
+              fill={VERT}
+              fillOpacity={0.08}
+              dot={{ r: 3, fill: "#ffffff", stroke: VERT, strokeWidth: 2 }}
+              activeDot={{ r: 5 }}
+              isAnimationActive={!reduit}
+            />
+            <Area
+              type="monotone"
+              dataKey="television"
+              name="Télévision"
+              stroke={GRIS}
+              strokeWidth={2.5}
+              fill={GRIS}
+              fillOpacity={0.06}
+              dot={{ r: 3, fill: "#ffffff", stroke: GRIS, strokeWidth: 2 }}
+              activeDot={{ r: 5 }}
+              isAnimationActive={!reduit}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }
 
-const SYMBOLES_ALERTE: Record<Alerte["niveau"], string> = {
-  critique: "!",
-  recurrent: "↻",
-  en_cours: "i",
-};
+function RepartitionGravite({ total, parts }: { total: number; parts: PartGravite[] }) {
+  const reduit = useMouvementReduit();
 
-// Le tableau de bord de supervision des incidents de diffusion (Directeur)
+  if (total === 0) {
+    return (
+      <div className="sup-zone">
+        <p className="sup-vide">Aucun incident ce mois-ci.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sup-zone">
+      <div className="sup-zone-interieur sup-donut-zone">
+        <div
+          className="sup-donut-graphe"
+          role="img"
+          aria-label="Répartition des incidents par gravité"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Tooltip contentStyle={STYLE_INFOBULLE} />
+              <Pie
+                data={parts}
+                dataKey="nombre"
+                nameKey="libelle"
+                innerRadius="68%"
+                outerRadius="100%"
+                paddingAngle={2}
+                stroke="none"
+                isAnimationActive={!reduit}
+              >
+                {parts.map((p) => (
+                  <Cell key={p.gravite} fill={COULEUR_GRAVITE[p.gravite] ?? GRIS_MOYEN} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="sup-donut-centre" aria-hidden="true">
+            <strong>{total.toLocaleString("fr-FR")}</strong>
+            <span>incident{total > 1 ? "s" : ""}</span>
+          </div>
+        </div>
+
+        <ul className="sup-donut-legende">
+          {parts.map((p) => (
+            <li key={p.gravite}>
+              <span
+                className="sup-pastille"
+                style={{ background: COULEUR_GRAVITE[p.gravite] ?? GRIS_MOYEN }}
+                aria-hidden="true"
+              />
+              <span className="sup-donut-nom">{p.libelle}</span>
+              <span className="sup-donut-valeur">
+                {p.nombre}
+                <small>{Math.round(p.pourcentage)} %</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// La vue « Ensemble » du Directeur : jumeau numérique, carte de Madagascar, évolution et gravité
 export default function SupervisionIncidents() {
-  const navigate = useNavigate();
   const options = useMemo(optionsMois, []);
   const [mois, setMois] = useState(options[0].valeur);
   const [donnees, setDonnees] = useState<TableauIncidents | null>(null);
@@ -83,31 +219,9 @@ export default function SupervisionIncidents() {
     };
   }, [mois]);
 
-  const entete = (
-    <div className="sup-entete">
-      <div>
-        <h2>Supervision des incidents</h2>
-        <p>Une vision claire pour une diffusion continue</p>
-      </div>
-      <select
-        className="sup-mois"
-        value={mois}
-        onChange={(e) => setMois(e.target.value)}
-        aria-label="Mois affiché"
-      >
-        {options.map((o) => (
-          <option key={o.valeur} value={o.valeur}>
-            {o.libelle}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-
   if (!donnees) {
     return (
-      <section className="sup">
-        {entete}
+      <section className="sup" aria-label="Vue d'ensemble">
         {erreur ? (
           <div className="tdb-erreur" role="alert">
             Impossible de charger la supervision des incidents.
@@ -122,213 +236,53 @@ export default function SupervisionIncidents() {
     );
   }
 
-  const { kpis } = donnees;
-  const variation = kpis.variation_pct;
-
   return (
-    <section className="sup">
-      {entete}
-
+    <section className="sup" aria-label="Vue d'ensemble">
       {erreur && (
         <div className="tdb-erreur" role="alert">
           Actualisation impossible : les chiffres affichés peuvent ne pas être à jour.
         </div>
       )}
 
-      {/* ---- Les quatre chiffres clés ---- */}
-      <div className="sup-kpis">
-        <div className="sup-kpi vert">
-          <span className="sup-kpi-icone">
-            <Icone>
-              <circle cx="12" cy="11" r="1.6" />
-              <path d="M12 12.6V21" />
-              <path d="M8.5 21h7" />
-              <path d="M8.6 7.6a4.9 4.9 0 0 0 0 6.8" />
-              <path d="M15.4 7.6a4.9 4.9 0 0 1 0 6.8" />
-              <path d="M5.8 4.8a8.8 8.8 0 0 0 0 12.4" />
-              <path d="M18.2 4.8a8.8 8.8 0 0 1 0 12.4" />
-            </Icone>
-          </span>
-          <div className="sup-kpi-texte">
-            <strong>{kpis.sites_suivis}</strong>
-            <span>Sites suivis</span>
-          </div>
-        </div>
+      {/* ---- Jumeau numérique (place réservée) et carte de Madagascar ---- */}
+      <div className="sup-rangee sup-rangee--haut">
+        <JumeauNumerique />
 
-        <div className="sup-kpi bleu">
-          <span className="sup-kpi-icone">
-            <Icone>
-              <path d="M3 3v18h18" />
-              <path d="M7 15l4-4 3 3 5-6" />
-            </Icone>
-          </span>
-          <div className="sup-kpi-texte">
-            <strong>{kpis.incidents_ce_mois}</strong>
-            <span>Incidents ce mois</span>
-          </div>
-          {variation !== null && (
-            <span className={`sup-badge ${variation > 0 ? "hausse" : variation < 0 ? "baisse" : ""}`}>
-              {variation > 0 ? "↑ +" : variation < 0 ? "↓ " : "→ "}
-              {variation} %
-            </span>
-          )}
-        </div>
-
-        <div className="sup-kpi orange">
-          <span className="sup-kpi-icone">
-            <Icone>
-              <path d="M12 3 2 20h20z" />
-              <path d="M12 10v4" />
-              <path d="M12 17h.01" />
-            </Icone>
-          </span>
-          <div className="sup-kpi-texte">
-            <strong>{kpis.en_cours}</strong>
-            <span>Incidents en cours</span>
-          </div>
-          {kpis.en_cours > 0 && <span className="sup-badge orange">À surveiller</span>}
-        </div>
-
-        <div className="sup-kpi rouge">
-          <span className="sup-kpi-icone">
-            <Icone>
-              <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
-              <path d="M12 8v5" />
-              <path d="M12 16h.01" />
-            </Icone>
-          </span>
-          <div className="sup-kpi-texte">
-            <strong>{kpis.sites_critiques}</strong>
-            <span>Sites critiques</span>
-          </div>
-          {kpis.sites_critiques > 0 && <span className="sup-badge rouge">Urgent</span>}
-        </div>
-      </div>
-
-      {/* ---- Évolution, répartition, carte ---- */}
-      <div className="sup-rangee trois">
-        <article className="sup-carte-bloc">
-          <h3>Évolution des incidents</h3>
-          <GraphiqueEvolution points={donnees.evolution} />
-        </article>
-
-        <article className="sup-carte-bloc">
-          <h3>Répartition par gravité</h3>
-          <DonutGravite total={donnees.repartition.total} parts={donnees.repartition.parts} />
-        </article>
-
-        <article className="sup-carte-bloc">
-          <h3>État des sites</h3>
-          <CarteSites sites={donnees.sites} />
-        </article>
-      </div>
-
-      {/* ---- Alertes et incidents récents ---- */}
-      <div className="sup-rangee deux">
         <article className="sup-carte-bloc">
           <div className="sup-bloc-tete">
-            <h3 className="alerte">Alertes prioritaires</h3>
-            <Link to="/incidents">Voir tout ›</Link>
+            <h3>Carte des sites</h3>
           </div>
-          {donnees.alertes.length === 0 ? (
-            <p className="tdb-vide">Aucune alerte : tout est normal.</p>
-          ) : (
-            <ul className="sup-alertes">
-              {donnees.alertes.map((a) => (
-                <li key={a.cle}>
-                  <span className={`sup-alerte-icone ${a.niveau}`} aria-hidden="true">
-                    {SYMBOLES_ALERTE[a.niveau]}
-                  </span>
-                  <div className="sup-alerte-texte">
-                    <strong>{a.titre}</strong>
-                    <span>{a.detail}</span>
-                  </div>
-                  <span className={`sup-etiquette ${a.niveau}`}>{a.etiquette}</span>
-                </li>
+          <CarteMadagascar sites={donnees.sites} />
+        </article>
+      </div>
+
+      {/* ---- Évolution et répartition des incidents ---- */}
+      <div className="sup-rangee sup-rangee--bas">
+        <article className="sup-carte-bloc">
+          <div className="sup-bloc-tete">
+            <h3>Évolution des incidents</h3>
+            <select
+              className="sup-mois"
+              value={mois}
+              onChange={(e) => setMois(e.target.value)}
+              aria-label="Mois affiché"
+            >
+              {options.map((o) => (
+                <option key={o.valeur} value={o.valeur}>
+                  {o.libelle}
+                </option>
               ))}
-            </ul>
-          )}
+            </select>
+          </div>
+          <EvolutionIncidents points={donnees.evolution} />
         </article>
 
         <article className="sup-carte-bloc">
           <div className="sup-bloc-tete">
-            <h3>Incidents récents</h3>
-            <Link to="/incidents">Voir tous ›</Link>
+            <h3>Répartition par gravité</h3>
           </div>
-          {donnees.recents.length === 0 ? (
-            <p className="tdb-vide">Aucun incident enregistré.</p>
-          ) : (
-            <div className="sup-tableau-cadre">
-              <table className="sup-tableau">
-                <thead>
-                  <tr>
-                    <th>Date / Heure</th>
-                    <th>Site</th>
-                    <th>Type</th>
-                    <th>Gravité</th>
-                    <th>Statut</th>
-                    <th>Durée</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {donnees.recents.map((i) => (
-                    <tr key={i.id} onClick={() => navigate("/incidents")}>
-                      <td>{dateHeure(i.date_debut)}</td>
-                      <td className="sup-site">{i.site_nom}</td>
-                      <td>{i.type_libelle}</td>
-                      <td>
-                        <span className={`sup-gravite ${i.gravite}`}>{i.gravite_libelle}</span>
-                      </td>
-                      <td>
-                        <span className={`sup-statut ${i.statut}`}>{i.statut_libelle}</span>
-                      </td>
-                      <td>{formaterDuree(i.duree_minutes)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <RepartitionGravite total={donnees.repartition.total} parts={donnees.repartition.parts} />
         </article>
-      </div>
-
-      {/* ---- Actions rapides ---- */}
-      <div className="sup-actions">
-        <button
-          type="button"
-          className="sup-action principale"
-          onClick={() => navigate("/missions", { state: { creer: true } })}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="5" y="3" width="14" height="18" rx="2" />
-            <path d="M9 3v2h6V3" />
-            <path d="M12 10v6M9 13h6" />
-          </svg>
-          Nouvelle mission
-        </button>
-        <button type="button" className="sup-action" onClick={() => navigate("/incidents")}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 3 2 20h20z" />
-            <path d="M12 10v4" />
-            <path d="M12 17h.01" />
-          </svg>
-          Déclarer un incident
-        </button>
-        <button type="button" className="sup-action" onClick={() => navigate("/trajets/direct")}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
-            <circle cx="12" cy="10" r="2.5" />
-          </svg>
-          Consulter la carte
-        </button>
-        <button type="button" className="sup-action" onClick={() => navigate("/rapports")}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-            <path d="M14 3v5h5" />
-            <path d="M9 13h6M9 17h6" />
-          </svg>
-          Voir les rapports
-        </button>
       </div>
     </section>
   );

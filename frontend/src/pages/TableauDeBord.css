@@ -1,6 +1,98 @@
 /* Tableau de bord : styles isolés par le préfixe « tdb- » */
 
 
+/* ---------- Page : chaque vue du Directeur tient dans l'écran ---------- */
+
+.tdb-page {
+  position: relative;
+  /* Même marge que le contenu du Layout, pour calculer la hauteur disponible */
+  --tdb-marge: clamp(20px, 3vw, 40px);
+}
+
+@media (min-width: 1101px) and (min-height: 700px) {
+  .tdb-page--ecran {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 2 * var(--tdb-marge) - 2px);
+    height: calc(100dvh - 2 * var(--tdb-marge) - 2px);
+  }
+
+  .tdb-page--ecran .tdb-erreur,
+  .tdb-page--ecran .tdb-succes {
+    margin-bottom: 10px;
+  }
+
+  /* La vue choisie prend toute la hauteur restante */
+  .tdb-page--ecran .tdb-vue {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .tdb-page--ecran .tdb-vue > * {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+}
+
+
+/* ---------- Choix de la vue (Ensemble / Statistiques) ---------- */
+
+.tdb-bascule {
+  display: flex;
+  width: max-content;
+  margin: 0 auto 12px;
+  padding: 2px;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--bordure);
+  border-radius: 16px;
+}
+
+.tdb-bascule-bouton {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--texte-doux);
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tdb-bascule-bouton:hover {
+  color: var(--texte);
+}
+
+.tdb-bascule-bouton.actif {
+  color: var(--vert);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.14);
+}
+
+.tdb-bascule-bouton:focus-visible {
+  outline: 2px solid var(--vert);
+  outline-offset: 2px;
+}
+
+/* Assez de largeur : le choix de la vue se place à droite de l'île, sans prendre de hauteur */
+@media (min-width: 1260px) {
+  .tdb-bascule {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 10;
+    margin: 0;
+  }
+}
+
+
 /* ---------- En-tête (même esprit que le panneau de la connexion) ---------- */
 
 .tdb-hero {
@@ -247,12 +339,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-.tdb-hero,
-.tdb-carte,
-.tdb-erreur,
-.tdb-succes,
-.tdb-etiquette::before,
-.tdb-spinner {
-  animation: none;
-}
+  .tdb-hero,
+  .tdb-carte,
+  .tdb-erreur,
+  .tdb-succes,
+  .tdb-etiquette::before,
+  .tdb-spinner {
+    animation: none;
+  }
+
+  .tdb-bascule-bouton {
+    transition: none;
+  }
 }

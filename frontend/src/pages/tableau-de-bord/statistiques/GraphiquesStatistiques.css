@@ -1,0 +1,295 @@
+/* Vue « Statistiques » du tableau de bord : styles isolés par le préfixe « sta- ».
+   Les cartes de chiffres clés sont dans Statistiques.css. */
+
+
+/* ---------- Grille : 2 colonnes, 2 rangées ---------- */
+
+.sta-grille {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  
+  .sta-carte {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 280px;
+    padding: 16px 18px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    animation: sta-apparition 0.45s ease-out both;
+  }
+  
+  .sta-carte-tete {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  
+  .sta-carte-titres {
+    min-width: 0;
+  }
+  
+  .sta-carte-tete h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--texte, #343434);
+  }
+  
+  .sta-carte-tete p {
+    margin: 2px 0 0;
+    overflow: hidden;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--texte-doux, #5b6168);
+  }
+  
+  /* Zone qui prend toute la hauteur restante de la carte */
+  .sta-zone {
+    position: relative;
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+  
+  .sta-zone-interieur {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.2s ease;
+  }
+  
+  .sta-zone-interieur.en-cours {
+    opacity: 0.5;
+  }
+  
+  .sta-vide {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0 18px;
+    text-align: center;
+    font-size: 0.92rem;
+    color: var(--texte-doux, #5b6168);
+    background: rgba(250, 252, 251, 0.8);
+    border: 1px dashed var(--bordure, #e5e7eb);
+    border-radius: 14px;
+  }
+  
+  
+  /* ---------- Choix de l'année ---------- */
+  
+  .sta-select {
+    min-height: 44px;
+    margin: -6px 0;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--texte, #343434);
+    background: #ffffff;
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  
+  .sta-select:focus-visible {
+    outline: 2px solid var(--vert, #007a3d);
+    outline-offset: 2px;
+  }
+  
+  
+  /* ---------- Anneau et légendes ---------- */
+  
+  .sta-donut-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+  }
+  
+  .sta-donut-graphe {
+    position: relative;
+    flex: 0 0 auto;
+    height: 100%;
+    max-height: 220px;
+    aspect-ratio: 1 / 1;
+  }
+  
+  .sta-donut-centre {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  
+  .sta-donut-centre strong {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--texte, #343434);
+  }
+  
+  .sta-donut-centre span {
+    margin-top: 4px;
+    font-size: 0.76rem;
+    color: var(--texte-doux, #5b6168);
+  }
+  
+  .sta-legende {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 230px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  
+  .sta-legende li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 0.84rem;
+    color: var(--texte, #343434);
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 14px;
+  }
+  
+  .sta-legende-nom {
+    flex: 1;
+  }
+  
+  .sta-legende-valeur {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-weight: 700;
+  }
+  
+  .sta-legende-valeur small {
+    min-width: 34px;
+    text-align: right;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--texte-doux, #5b6168);
+  }
+  
+  .sta-pastille {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 4px;
+  }
+  
+  /* Petite légende du top des sites, à droite du titre */
+  .sta-puces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.76rem;
+    color: var(--texte-doux, #5b6168);
+  }
+  
+  .sta-puces li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  
+  
+  /* ---------- Info-bulle du top des sites ---------- */
+  
+  .sta-infobulle {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    color: var(--texte, #343434);
+    background: #ffffff;
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+  }
+  
+  .sta-infobulle strong {
+    font-size: 0.9rem;
+  }
+  
+  .sta-infobulle span {
+    color: var(--texte-doux, #5b6168);
+  }
+  
+  .sta-infobulle-detail {
+    margin-top: 4px;
+    font-size: 0.76rem;
+  }
+  
+  
+  /* ---------- Page sans défilement : les deux rangées se partagent la hauteur ---------- */
+  
+  @media (min-width: 1101px) and (min-height: 700px) {
+    .tdb-page--ecran .sta-grille {
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+  
+    .tdb-page--ecran .sta-carte {
+      min-height: 0;
+    }
+  }
+  
+  
+  /* ---------- Adaptation aux écrans ---------- */
+  
+  @media (max-width: 1100px) {
+    .sta-grille {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  
+  
+  /* ---------- Animation ---------- */
+  
+  @keyframes sta-apparition {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .sta-carte {
+      animation: none;
+    }
+  
+    .sta-zone-interieur {
+      transition: none;
+    }
+  }

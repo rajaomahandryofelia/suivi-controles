@@ -28,10 +28,7 @@ interface Section {
 const SECTIONS_DIRECTEUR: Section[] = [
   {
     id: "accueil",
-    liens: [
-      { vers: "/", texte: "Tableau de bord" },
-      { vers: "/statistiques", texte: "Statistiques" },
-    ],
+    liens: [{ vers: "/", texte: "Tableau de bord" }],
   },
   {
     id: "operations",
@@ -104,14 +101,6 @@ const ICONES: Record<string, ReactNode> = {
       <rect x="14" y="3" width="7" height="5" rx="1.5" />
       <rect x="14" y="12" width="7" height="9" rx="1.5" />
       <rect x="3" y="16" width="7" height="5" rx="1.5" />
-    </Svg>
-  ),
-  "/statistiques": (
-    <Svg>
-      <path d="M4 21h16" />
-      <path d="M7 17v-5" />
-      <path d="M12 17V6" />
-      <path d="M17 17v-8" />
     </Svg>
   ),
   "/missions": (
