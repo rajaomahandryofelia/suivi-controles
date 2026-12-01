@@ -9,13 +9,16 @@ import { useStatistiques } from "./tableau-de-bord/hooks/useStatistiques";
 import IleDynamique from "./tableau-de-bord/ile/IleDynamique";
 import IndicateursControleur from "./tableau-de-bord/indicateurs/IndicateursControleur";
 import SupervisionIncidents from "./tableau-de-bord/incidents/SupervisionIncidents";
+import StatistiquesDirecteur from "./tableau-de-bord/statistiques/StatistiquesDirecteur";
 import { nomAffiche } from "./tableau-de-bord/outils";
 import "./tableau-de-bord/indicateurs/Indicateurs.css";
 
-// Chargé à la demande : les graphiques (Recharts) ne pèsent pas sur le reste de l'application
-const StatistiquesDirecteur = lazy(
-  () => import("./tableau-de-bord/statistiques/StatistiquesDirecteur")
+// Les graphiques de la vue « Statistiques » ne sont chargés que si on l'ouvre
+const GraphiquesStatistiques = lazy(
+  () => import("./tableau-de-bord/statistiques/GraphiquesStatistiques")
 );
+
+type Vue = "ensemble" | "statistiques";
 
 export default function TableauDeBord() {
   const { utilisateur, estDirecteur } = useAuth();
@@ -31,6 +34,9 @@ export default function TableauDeBord() {
   } = useDemandesInscription(estDirecteur);
 
   const erreur = erreurDemandes || erreurStats;
+
+  // Vue affichée sous les chiffres clés (Directeur)
+  const [vue, setVue] = useState<Vue>("ensemble");
 
   // État purement visuel : demande dont la fiche est ouverte
   const [demandeConsultee, setDemandeConsultee] = useState<Utilisateur | null>(null);
@@ -54,8 +60,11 @@ export default function TableauDeBord() {
       />
     ) : null;
 
+  // Directeur sans demande à traiter : chaque vue tient dans l'écran
+  const pageSansDefilement = estDirecteur && !blocDemandes;
+
   return (
-    <div>
+    <div className={`tdb-page${pageSansDefilement ? " tdb-page--ecran" : ""}`}>
       <IleDynamique
         nom={utilisateur ? nomAffiche(utilisateur) : ""}
         date={dateDuJour}
@@ -63,23 +72,51 @@ export default function TableauDeBord() {
         nbDemandes={demandes.length}
       />
 
+      {estDirecteur && (
+        <div className="tdb-bascule" role="group" aria-label="Choix de la vue">
+          <button
+            type="button"
+            className={`tdb-bascule-bouton${vue === "ensemble" ? " actif" : ""}`}
+            aria-pressed={vue === "ensemble"}
+            onClick={() => setVue("ensemble")}
+          >
+            Ensemble
+          </button>
+          <button
+            type="button"
+            className={`tdb-bascule-bouton${vue === "statistiques" ? " actif" : ""}`}
+            aria-pressed={vue === "statistiques"}
+            onClick={() => setVue("statistiques")}
+          >
+            Statistiques
+          </button>
+        </div>
+      )}
+
       {erreur && <div className="tdb-erreur" role="alert">{erreur}</div>}
       {succes && <div className="tdb-succes" role="status">{succes}</div>}
 
-      {/* Directeur : demandes à traiter, chiffres clés, supervision des incidents, puis analyse */}
+      {/* Directeur : demandes à traiter, chiffres clés, puis la vue choisie */}
       {estDirecteur && (
         <>
           {blocDemandes}
-          <Suspense
-            fallback={
-              <div className="tdb-chargement">
-                <span className="tdb-spinner" aria-hidden="true" />
-                Chargement…
-              </div>
-            }
-          >
-            <StatistiquesDirecteur apresIndicateurs={<SupervisionIncidents />} />
-          </Suspense>
+          <StatistiquesDirecteur />
+          <div className="tdb-vue">
+            {vue === "ensemble" ? (
+              <SupervisionIncidents />
+            ) : (
+              <Suspense
+                fallback={
+                  <div className="tdb-chargement">
+                    <span className="tdb-spinner" aria-hidden="true" />
+                    Chargement…
+                  </div>
+                }
+              >
+                <GraphiquesStatistiques />
+              </Suspense>
+            )}
+          </div>
         </>
       )}
 

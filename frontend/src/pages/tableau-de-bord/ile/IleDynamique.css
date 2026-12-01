@@ -1,8 +1,9 @@
 .ile-zone {
   position: relative;
-  display: flex;
-  justify-content: center;
-  margin-bottom: 24px;
+  z-index: 20;
+  flex: none;
+  height: 46px;
+  margin-bottom: 14px;
 }
 
 /* Halo très discret derrière l'île : sans lui, le verre ne se voit pas sur un fond blanc */
@@ -23,9 +24,13 @@
 
 .ile {
   --ile-ressort: cubic-bezier(0.32, 1.25, 0.4, 1);
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: block;
   width: min(100%, 340px);
+  margin: 0 auto;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 999px;
@@ -42,6 +47,7 @@
   transition:
     width 0.55s var(--ile-ressort),
     border-radius 0.45s var(--ile-ressort),
+    background 0.3s ease,
     box-shadow 0.3s ease,
     transform 0.2s ease;
 }
@@ -61,9 +67,11 @@
   outline-offset: 3px;
 }
 
+/* Dépliée, l'île passe au-dessus du contenu : on la rend plus opaque pour rester lisible */
 .ile--ouverte {
   width: min(100%, 460px);
   border-radius: 28px;
+  background: rgba(255, 255, 255, 0.9);
 }
 
 /* Ligne principale (état replié) */
