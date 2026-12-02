@@ -18,7 +18,19 @@ const GraphiquesStatistiques = lazy(
   () => import("./tableau-de-bord/statistiques/GraphiquesStatistiques")
 );
 
-type Vue = "ensemble" | "statistiques";
+// Le jumeau numérique 3D (three.js) n'est chargé que si on l'ouvre
+const JumeauNumerique = lazy(
+  () => import("./tableau-de-bord/jumeau/JumeauNumerique")
+);
+
+type Vue = "ensemble" | "statistiques" | "jumeau";
+
+const chargementVue = (
+  <div className="tdb-chargement">
+    <span className="tdb-spinner" aria-hidden="true" />
+    Chargement…
+  </div>
+);
 
 export default function TableauDeBord() {
   const { utilisateur, estDirecteur } = useAuth();
@@ -90,6 +102,14 @@ export default function TableauDeBord() {
           >
             Statistiques
           </button>
+          <button
+            type="button"
+            className={`tdb-bascule-bouton${vue === "jumeau" ? " actif" : ""}`}
+            aria-pressed={vue === "jumeau"}
+            onClick={() => setVue("jumeau")}
+          >
+            Jumeau
+          </button>
         </div>
       )}
 
@@ -105,15 +125,12 @@ export default function TableauDeBord() {
             {vue === "ensemble" ? (
               <SupervisionIncidents />
             ) : (
-              <Suspense
-                fallback={
-                  <div className="tdb-chargement">
-                    <span className="tdb-spinner" aria-hidden="true" />
-                    Chargement…
-                  </div>
-                }
-              >
-                <GraphiquesStatistiques />
+              <Suspense fallback={chargementVue}>
+                {vue === "statistiques" ? (
+                  <GraphiquesStatistiques />
+                ) : (
+                  <JumeauNumerique />
+                )}
               </Suspense>
             )}
           </div>

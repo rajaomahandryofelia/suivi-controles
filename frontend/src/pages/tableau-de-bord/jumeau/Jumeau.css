@@ -1,0 +1,408 @@
+.jum-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid #E5E7EB;
+  background: linear-gradient(160deg, #FFFFFF 0%, #FFF4F4 45%, #EEF8F1 100%);
+  color: #343434;
+  isolation: isolate;
+}
+
+.jum-scene {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.jum-scene canvas {
+  display: block;
+}
+
+/* Verre dépoli, style « iPhone » */
+.jum-verre {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(229, 231, 235, 0.9);
+  box-shadow: 0 8px 24px rgba(52, 52, 52, 0.08);
+}
+
+/* Bandeaux superposés : les clics passent à la scène entre les éléments */
+.jum-haut,
+.jum-bas {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  pointer-events: none;
+}
+
+.jum-haut {
+  top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jum-bas {
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.jum-entete,
+.jum-bouton,
+.jum-fiche,
+.jum-liste {
+  pointer-events: auto;
+}
+
+.jum-entete {
+  min-width: 220px;
+  max-width: 320px;
+  border-radius: 18px;
+  padding: 10px 14px;
+}
+
+.jum-titre {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.jum-sous-titre {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+/* Choix du site affiché */
+.jum-select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #343434;
+  cursor: pointer;
+}
+
+.jum-select:focus-visible {
+  outline: 2px solid #343434;
+  outline-offset: 2px;
+}
+
+/* État de la diffusion du site */
+.jum-etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jum-etat--normale {
+  background: rgba(0, 122, 61, 0.12);
+  color: #007A3D;
+}
+
+.jum-etat--degradee {
+  background: rgba(237, 28, 36, 0.12);
+  color: #ED1C24;
+}
+
+.jum-etat--interrompue {
+  background: #ED1C24;
+  color: #FFFFFF;
+}
+
+.jum-etat--interrompue .jum-point {
+  background: #FFFFFF;
+}
+
+.jum-infos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+.jum-legende {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.jum-legende span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jum-point {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.jum-point--conforme {
+  background: #007A3D;
+}
+
+.jum-point--alerte {
+  background: #ED1C24;
+}
+
+.jum-bouton {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #343434;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.jum-bouton:hover {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.jum-bouton:focus-visible,
+.jum-puce:focus-visible,
+.jum-fermer:focus-visible {
+  outline: 2px solid #343434;
+  outline-offset: 2px;
+}
+
+/* Fiche de l'équipement choisi : elle défile si elle est longue */
+.jum-fiche {
+  position: relative;
+  width: min(340px, 100%);
+  max-height: min(55vh, 380px);
+  overflow-y: auto;
+  border-radius: 20px;
+  padding: 14px 16px;
+}
+
+.jum-fiche-titre {
+  margin: 0;
+  padding-right: 48px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.jum-fiche-categorie {
+  margin: 2px 0 10px;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+.jum-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jum-badge--conforme {
+  background: rgba(0, 122, 61, 0.12);
+  color: #007A3D;
+}
+
+.jum-badge--alerte {
+  background: rgba(237, 28, 36, 0.12);
+  color: #ED1C24;
+}
+
+.jum-fiche-texte {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Sections de la fiche : incidents, inventaire */
+.jum-section {
+  margin-top: 12px;
+  border-top: 1px solid #E5E7EB;
+}
+
+.jum-section-titre {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #343434;
+}
+
+.jum-vide {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+/* Incidents en cours de l'équipement */
+.jum-incidents-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jum-incident {
+  padding: 8px 0;
+  border-top: 1px solid #E5E7EB;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.jum-incident:first-child {
+  border-top: none;
+}
+
+.jum-incident-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.jum-incident-detail {
+  margin: 2px 0 0;
+  color: #6B7280;
+}
+
+.jum-recurrent {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 8px;
+  border: 1px solid #343434;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #343434;
+}
+
+/* Éléments d'inventaire enregistrés */
+.jum-elements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jum-element {
+  padding: 8px 0;
+  border-top: 1px solid #E5E7EB;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.jum-element:first-child {
+  border-top: none;
+}
+
+.jum-element-type {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.jum-element-detail {
+  margin: 2px 0 0;
+  color: #6B7280;
+}
+
+.jum-fermer {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  color: #6B7280;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Liste des équipements */
+.jum-liste {
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.jum-liste::-webkit-scrollbar {
+  display: none;
+}
+
+.jum-liste li {
+  flex: 0 0 auto;
+}
+
+.jum-puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #343434;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.jum-puce.actif {
+  border-color: #343434;
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.jum-puce-alerte {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ED1C24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jum-bouton,
+  .jum-puce {
+    transition: none;
+  }
+}
