@@ -27,6 +27,12 @@
   "dependencies": {
   
     
+  "@react-three/drei": "^10.7.9",
+  
+    
+  "@react-three/fiber": "^9.8.2",
+  
+    
   "axios": "^1.20.0",
   
     
@@ -42,7 +48,10 @@
   "react-router-dom": "^7.18.4",
   
     
-  "recharts": "^3.11.3"
+  "recharts": "^3.11.3",
+  
+    
+  "three": "^0.187.0"
   
   },
   
@@ -59,6 +68,9 @@
   
     
   "@types/react-dom": "^19.2.7",
+  
+    
+  "@types/three": "^0.187.0",
   
     
   "@vitejs/plugin-react": "^6.1.1",

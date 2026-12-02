@@ -4,9 +4,10 @@
   flex: none;
   height: 46px;
   margin-bottom: 14px;
+  pointer-events: none;
 }
 
-/* Halo très discret derrière l'île : sans lui, le verre ne se voit pas sur un fond blanc */
+/* Halo très discret derrière l'île */
 .ile-zone::before {
   content: "";
   position: absolute;
@@ -24,26 +25,37 @@
 
 .ile {
   --ile-ressort: cubic-bezier(0.32, 1.25, 0.4, 1);
+
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
+
   display: block;
   width: min(100%, 340px);
+
   margin: 0 auto;
   padding: 0;
+
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 999px;
+
   background: rgba(255, 255, 255, 0.35);
+
   -webkit-backdrop-filter: blur(18px) saturate(170%);
   backdrop-filter: blur(18px) saturate(170%);
+
   color: var(--texte, #1f2933);
   font: inherit;
   text-align: left;
+
   cursor: pointer;
+  pointer-events: auto;
+
   box-shadow:
     0 8px 28px rgba(31, 41, 51, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
   transition:
     width 0.55s var(--ile-ressort),
     border-radius 0.45s var(--ile-ressort),
@@ -67,14 +79,12 @@
   outline-offset: 3px;
 }
 
-/* Dépliée, l'île passe au-dessus du contenu : on la rend plus opaque pour rester lisible */
 .ile--ouverte {
   width: min(100%, 460px);
   border-radius: 28px;
   background: rgba(255, 255, 255, 0.9);
 }
 
-/* Ligne principale (état replié) */
 .ile-ligne {
   display: flex;
   align-items: center;
@@ -133,11 +143,11 @@
   transform: rotate(180deg);
 }
 
-/* Zone dépliée */
 .ile-detail {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
+
   transition:
     grid-template-rows 0.45s var(--ile-ressort),
     opacity 0.3s ease;
@@ -154,8 +164,10 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+
   min-height: 0;
   overflow: hidden;
+
   padding: 0 16px;
   transition: padding 0.45s var(--ile-ressort);
 }
@@ -188,6 +200,7 @@
   0% {
     box-shadow: 0 0 0 0 rgba(0, 122, 61, 0.5);
   }
+
   70%,
   100% {
     box-shadow: 0 0 0 8px rgba(0, 122, 61, 0);
@@ -195,22 +208,26 @@
 }
 
 @media (max-width: 480px) {
+
   .ile,
   .ile--ouverte {
     width: 100%;
   }
+
   .ile-date {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .ile,
   .ile-chevron,
   .ile-detail,
   .ile-detail-interieur {
     transition: none;
   }
+
   .ile-point {
     animation: none;
   }
