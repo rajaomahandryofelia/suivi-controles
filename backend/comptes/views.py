@@ -35,7 +35,6 @@ class ConnexionView(APIView):
         utilisateur = authenticate(username=username, password=password)
 
         if utilisateur is None:
-            # Bon mot de passe mais compte pas encore activé : on le dit clairement
             candidat = Utilisateur.objects.filter(username=username).first()
             if candidat and not candidat.is_active and candidat.check_password(password):
                 return Response(

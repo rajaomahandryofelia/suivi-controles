@@ -1,575 +1,367 @@
-/* Page Rapports : préfixe « rap- » (même esprit que la page Missions) */
+/* ============================================================
+   Page Rapports — même design que la page Sites
+   Les styles de base (spg-*, modale, sit-*, bouton, attente…)
+   viennent de ../Sites/Sites.css. Ce fichier ajoute seulement
+   ce qui est propre aux rapports (préfixe « rap- »).
+   ============================================================ */
 
-.rap-page {
-  padding-bottom: 96px; /* la bulle Maki ne cache plus les boutons */
+@keyframes rap-monte {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
-.rap-message {
-  margin-bottom: 18px;
-  padding: 12px 14px;
-  font-size: 0.9rem;
-  border-radius: 8px;
+@keyframes rap-remplit {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
-.rap-message.erreur {
-  color: #8f1218;
-  background: #fef2f2;
-  border: 1px solid #fbd0d2;
-  border-left: 3px solid var(--rouge);
+@keyframes rap-pulse-ambre {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+  100% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
 }
 
-/* ---------- Pilule : verre transparent, animée ---------- */
-
-.rap-ilot-zone {
-  position: sticky;
-  top: 14px;
-  z-index: 5;
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-  pointer-events: none;
+@keyframes rap-pulse-rouge {
+  0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+  100% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
 }
 
-.rap-ilot {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  max-width: 100%;
-  padding: 5px;
-  overflow-x: auto;
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(0, 122, 61, 0.22);
-  border-radius: 999px;
-  box-shadow: 0 10px 30px rgba(0, 122, 61, 0.14), 0 2px 8px rgba(16, 24, 40, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  pointer-events: auto;
-  scrollbar-width: none;
-  animation: rap-ilot-entree 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+/* ---------- Segments : 4 au lieu de 3 ---------- */
+
+.rap-page .spg-pills.rap-pills {
+  grid-template-columns: repeat(4, 1fr);
 }
 
-.rap-ilot::-webkit-scrollbar {
-  display: none;
-}
-
-.rap-segment {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 16px;
-  font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--texte-doux);
-  background: transparent;
-  border: none;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease,
-    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.rap-segment:hover {
-  color: var(--vert);
-  background: rgba(0, 122, 61, 0.12);
-  transform: translateY(-1px);
-}
-
-.rap-segment:active {
-  transform: scale(0.95);
-}
-
-.rap-segment:focus-visible {
-  outline: 2px solid var(--vert);
-  outline-offset: -2px;
-}
-
-.rap-segment.actif {
-  color: #ffffff;
-  background: linear-gradient(135deg, #00a152, #007a3d);
-  box-shadow: 0 4px 14px rgba(0, 122, 61, 0.38);
-  animation: rap-segment-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.rap-segment.actif:hover {
-  color: #ffffff;
-  background: linear-gradient(135deg, #00a152, #006232);
-}
-
-/* « Rejetés » (4e segment) : rouge */
-.rap-segment:nth-child(4):hover {
-  color: var(--rouge);
-  background: rgba(237, 28, 36, 0.1);
-}
-
-.rap-segment:nth-child(4).actif {
-  color: #ffffff;
-  background: linear-gradient(135deg, #f0434a, #ed1c24);
-  box-shadow: 0 4px 14px rgba(237, 28, 36, 0.38);
-}
-
-.rap-segment:nth-child(4).actif:hover {
-  color: #ffffff;
-  background: linear-gradient(135deg, #f0434a, #d4141b);
+.rap-page .rap-pills .spg-pills-indic {
+  width: calc((100% - 10px) / 4);
 }
 
 /* Petit point : quelque chose attend (ambre = décision, rouge = rejeté) */
 .rap-point {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .rap-point.ambre {
-  background: #d98c00;
-  animation: rap-point-ambre 1.8s ease-in-out infinite;
+  background: #f59e0b;
+  animation: rap-pulse-ambre 1.8s ease-out infinite;
 }
 
 .rap-point.rouge {
-  background: var(--rouge);
-  animation: rap-point-rouge 1.8s ease-in-out infinite;
+  background: var(--spg-rouge);
+  animation: rap-pulse-rouge 1.8s ease-out infinite;
 }
 
-.rap-segment.actif .rap-point {
+.rap-pills .spg-pill.active .rap-point {
   background: #ffffff;
   animation: none;
 }
 
-@keyframes rap-ilot-entree {
-  from {
-    opacity: 0;
-    transform: translateY(-14px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+/* ---------- Cartes ---------- */
+
+.rap-carte.a-traiter {
+  border-color: var(--spg-bord-vert);
 }
 
-@keyframes rap-segment-pop {
-  0% {
-    transform: scale(0.9);
-  }
-  60% {
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
-  }
+.rap-carte.a-traiter::before {
+  transform: scaleX(0.55);
 }
 
-@keyframes rap-point-ambre {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(217, 140, 0, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(217, 140, 0, 0);
-  }
+.rap-carte.rejete::before {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
 }
 
-@keyframes rap-point-rouge {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(237, 28, 36, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(237, 28, 36, 0);
-  }
+.rap-carte.rejete:hover {
+  border-color: #fecdd3;
+  box-shadow: 0 16px 36px -18px rgba(225, 29, 72, 0.22);
 }
 
-/* ---------- Liste ---------- */
-
-.rap-cadre {
-  overflow-x: auto;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid var(--bordure);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+.rap-carte.a-traiter:hover::before,
+.rap-carte.rejete:hover::before {
+  transform: scaleX(1);
 }
 
-.rap-tableau {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.92rem;
-}
-
-.rap-tableau th {
-  padding: 12px 16px;
-  text-align: left;
+/* Statut (pastille + texte) */
+.rap-etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.rap-etat::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.rap-etat.GENERE {
+  color: var(--spg-ambre);
+}
+
+.rap-etat.GENERE::before {
+  background: #f59e0b;
+  animation: rap-pulse-ambre 2s ease-out infinite;
+}
+
+.rap-etat.VALIDE {
+  color: var(--spg-vert-fonce);
+}
+
+.rap-etat.VALIDE::before {
+  background: var(--spg-vert-vif);
+  animation: spg-pulse 2s ease-out infinite;
+}
+
+.rap-etat.REJETE {
+  color: var(--spg-rouge);
+}
+
+.rap-etat.REJETE::before {
+  background: var(--spg-rouge);
+}
+
+/* Motif de rejet */
+.spg-site-corps p.rap-motif {
+  display: block;
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--texte-doux);
-  background: #fafcfb;
-  border-bottom: 1px solid var(--bordure);
-  white-space: nowrap;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.rap-tableau td {
-  padding: 14px 16px;
-  vertical-align: middle;
-  border-top: 1px solid var(--bordure);
+/* Jauge de conformité */
+.rap-jauge {
+  height: 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
 }
 
-.rap-tableau tbody tr {
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.rap-tableau tbody tr:first-child td {
-  border-top: none;
-}
-
-.rap-tableau tbody tr:hover {
-  background: #f1f9f4;
-}
-
-.rap-tableau tbody tr:hover td:first-child {
-  box-shadow: inset 3px 0 0 var(--vert);
-}
-
-.rap-tableau tbody tr:focus-visible {
-  outline: 2px solid var(--vert);
-  outline-offset: -2px;
-}
-
-/* Rapport que le Directeur doit traiter */
-.rap-tableau tbody tr.a-traiter {
-  background: #f3faf6;
-}
-
-.rap-tableau tbody tr.a-traiter td:first-child {
-  box-shadow: inset 3px 0 0 var(--vert);
-}
-
-/* Rapport rejeté */
-.rap-tableau tbody tr.rejete {
-  background: #fffafa;
-}
-
-.rap-tableau tbody tr.rejete:hover {
-  background: #fff1f1;
-}
-
-.rap-tableau tbody tr.rejete td:first-child,
-.rap-tableau tbody tr.rejete:hover td:first-child {
-  box-shadow: inset 3px 0 0 var(--rouge);
-}
-
-.rap-date {
-  white-space: nowrap;
-}
-
-.rap-date span {
+.rap-jauge span {
   display: block;
-  text-transform: capitalize;
+  width: var(--w, 0%);
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left;
+  animation: rap-remplit 0.9s var(--spg-ease) both;
+  animation-delay: calc(var(--i, 0) * 65ms + 250ms);
 }
 
-.rap-date small {
-  font-size: 0.78rem;
-  color: var(--texte-doux);
-}
+.rap-jauge span.bon { background: linear-gradient(90deg, #0d9488, #34d399); }
+.rap-jauge span.moyen { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.rap-jauge span.faible { background: linear-gradient(90deg, #e11d48, #fb7185); }
 
-.rap-site strong {
-  display: block;
-  color: var(--texte);
-}
-
-.rap-motif {
-  display: block;
-  max-width: 340px;
-  margin-top: 4px;
-  font-size: 0.82rem;
-  color: #b91c1c;
-}
-
-.rap-lien-pdf {
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--vert);
-  text-decoration: none;
-}
-
-.rap-lien-pdf:hover {
-  text-decoration: underline;
-}
-
-.rap-chevron {
-  width: 32px;
-  font-size: 1.5rem;
-  line-height: 1;
-  text-align: right;
-  color: #9ca3af;
-  transition: color 0.2s ease, transform 0.2s ease;
-}
-
-.rap-tableau tbody tr:hover .rap-chevron {
-  color: var(--vert);
-  transform: translateX(2px);
-}
-
-/* ---------- Score et statut ---------- */
-
+/* Score */
 .rap-score {
   display: inline-block;
-  font-weight: 700;
+  font-weight: 800;
   white-space: nowrap;
 }
 
-.rap-score.bon {
-  color: #006232;
+.spg-site-pied strong.rap-score {
+  font-size: 0.95rem;
 }
 
-.rap-score.moyen {
-  color: #b45309;
-}
-
-.rap-score.faible {
-  color: #b91c1c;
-}
+.rap-score.bon { color: var(--spg-vert-fonce); }
+.rap-score.moyen { color: #b45309; }
+.rap-score.faible { color: #be123c; }
 
 .rap-score.gros {
-  font-size: 1.6rem;
-  line-height: 1.2;
+  font-size: 1.3rem;
+  line-height: 1.15;
 }
 
-.rap-statut {
-  display: inline-block;
-  padding: 3px 11px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-  border: 1px solid transparent;
+/* Lien PDF */
+.rap-pdf-lien {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 13px;
   border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--spg-vert-fonce);
+  background: var(--spg-vert-brume);
+  border: 1px solid var(--spg-bord-vert);
+  transition: background 0.25s, transform 0.35s var(--spg-ressort);
 }
 
-.rap-statut.GENERE {
-  color: #8a6d00;
-  background: #fff8db;
-  border-color: #f1dc8a;
+.rap-pdf-lien:hover {
+  background: var(--spg-vert-clair);
+  transform: translateY(-2px);
 }
 
-.rap-statut.VALIDE {
-  color: #006232;
-  background: #eaf6ef;
-  border-color: #b9dfc9;
+.rap-pdf-lien:active {
+  transform: scale(0.96);
 }
 
-.rap-statut.REJETE {
-  color: #b91c1c;
-  background: #fef2f2;
-  border-color: #fbd0d2;
-}
-
-.rap-vide {
-  margin: 0;
-  padding: 28px 16px;
-  text-align: center;
-  color: var(--texte-doux);
+.rap-pdf-lien:focus-visible {
+  outline: 2px solid var(--spg-vert);
+  outline-offset: 3px;
 }
 
 .rap-note {
-  margin: 14px 2px 0;
-  font-size: 0.86rem;
-  color: var(--texte-doux);
+  margin: 18px 4px 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--spg-txt2);
 }
 
-.rap-chargement {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 24px;
-  color: var(--texte-doux);
+/* ---------- Pop-up ---------- */
+
+.modale .rap-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
-.rap-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(0, 122, 61, 0.25);
-  border-top-color: var(--vert);
-  border-radius: 50%;
-  animation: rap-tourne 0.7s linear infinite;
+.modale .rap-badge.GENERE { background: var(--spg-ambre-clair); color: var(--spg-ambre); }
+.modale .rap-badge.VALIDE { background: var(--spg-vert-clair); color: var(--spg-vert-fonce); }
+.modale .rap-badge.REJETE { background: var(--spg-rouge-clair); color: var(--spg-rouge); }
+
+.modale .sit-infos.rap-infos {
+  grid-template-columns: repeat(3, 1fr);
 }
 
-@keyframes rap-tourne {
-  to {
-    transform: rotate(360deg);
-  }
+.modale .rap-infos .sit-info {
+  animation: rap-monte 0.45s var(--spg-ease) both;
+  animation-delay: calc(var(--i, 0) * 65ms);
 }
 
-/* ---------- Contenu du panneau ---------- */
-
-.rap-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.rap-alerte-rejet {
-  margin-bottom: 18px;
-  padding: 14px 16px;
-  color: #8f1218;
-  background: #fef2f2;
-  border: 1px solid #fbd0d2;
-  border-left: 3px solid var(--rouge);
-  border-radius: 12px;
-}
-
-.rap-alerte-rejet strong {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.rap-alerte-rejet p {
-  margin: 0;
-  font-size: 0.95rem;
-  white-space: pre-wrap;
-}
-
-.rap-infos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin: 0 0 22px;
-}
-
-.rap-info {
-  padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid var(--bordure);
-  border-radius: 16px;
-}
-
-.rap-info.large {
+.modale .rap-infos .rap-info-large {
   grid-column: 1 / -1;
 }
 
-.rap-info dt {
-  margin-bottom: 6px;
+.modale .rap-alerte-rejet {
+  margin-bottom: 14px;
+  padding: 12px 15px;
+  border-radius: 15px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  animation: rap-monte 0.45s var(--spg-ease) both;
+}
+
+.modale .rap-alerte-rejet strong {
+  display: block;
+  margin-bottom: 3px;
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--texte-doux);
+  font-weight: 800;
 }
 
-.rap-info dd {
+.modale .rap-alerte-rejet p {
   margin: 0;
-  font-size: 0.97rem;
-  color: var(--texte);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: pre-wrap;
 }
 
-.rap-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.application .bouton.rap-pdf {
+.modale a.bouton {
   display: inline-flex;
   align-items: center;
-  margin-right: auto;
   text-decoration: none;
 }
 
-.application .bouton.rap-secondaire {
-  color: var(--texte);
-  background: transparent;
-  border: 1px solid var(--bordure);
+.modale .bouton.rap-pdf {
+  margin-right: auto;
 }
 
-.application .bouton.rap-secondaire:hover:not(:disabled) {
-  background: #f6f8f7;
+/* Formulaire de rejet */
+.modale .rap-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
 }
 
-.application .bouton.rap-rejet {
-  color: var(--rouge);
-  background: transparent;
-  border: 1px solid #fbd0d2;
+.modale .rap-champ label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--spg-txt);
 }
 
-.application .bouton.rap-rejet:hover:not(:disabled) {
-  background: #fef2f2;
-}
-
-/* ---------- Formulaire de rejet ---------- */
-
-.rap-formulaire label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--texte);
-}
-
-.rap-formulaire textarea {
+.modale .rap-champ textarea {
   display: block;
   width: 100%;
-  box-sizing: border-box;
-  padding: 12px 14px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: var(--texte);
-  background: #ffffff;
-  border: 1px solid var(--bordure);
+  padding: 10px 13px;
+  border: 1.5px solid #e2e8f0;
   border-radius: 12px;
-  resize: vertical;
-}
-
-.rap-formulaire textarea:focus {
-  outline: 2px solid var(--vert);
-  outline-offset: 1px;
-}
-
-.rap-formulaire textarea[aria-invalid="true"] {
-  border-color: var(--rouge);
-}
-
-.rap-aide {
-  margin: 6px 0 16px;
-  font-size: 0.8rem;
-  color: var(--texte-doux);
-}
-
-.rap-erreur {
-  margin: -6px 0 16px;
+  background: #f8fafc;
+  color: var(--spg-txt);
+  font-family: inherit;
   font-size: 0.85rem;
-  color: #b91c1c;
+  font-weight: 600;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+}
+
+.modale .rap-champ textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--spg-vert);
+  box-shadow: 0 0 0 4px var(--spg-vert-clair);
+}
+
+.modale .rap-champ textarea[aria-invalid="true"] {
+  border-color: var(--spg-rouge);
+  box-shadow: 0 0 0 4px var(--spg-rouge-clair);
+}
+
+.modale .rap-aide {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--spg-txt2);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 860px) {
+  .rap-page .spg-pills.rap-pills {
+    overflow-x: auto;
+  }
+
+  .modale .sit-infos.rap-infos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .modale .sit-infos.rap-infos {
+    grid-template-columns: 1fr;
+  }
+
+  .modale .bouton.rap-pdf {
+    margin-right: 0;
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rap-ilot,
-  .rap-segment.actif,
   .rap-point,
-  .rap-spinner {
+  .rap-etat::before,
+  .rap-jauge span,
+  .modale .rap-infos .sit-info,
+  .modale .rap-alerte-rejet {
     animation: none;
-  }
-  .rap-segment,
-  .rap-segment:hover,
-  .rap-segment:active,
-  .rap-chevron,
-  .rap-tableau tbody tr:hover .rap-chevron {
-    transition: none;
-    transform: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .rap-infos {
-    grid-template-columns: 1fr;
-  }
-  .rap-ilot-zone {
-    justify-content: flex-start;
   }
 }

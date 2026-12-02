@@ -59,6 +59,7 @@ class TypeSiteViewSet(BaseReferentielViewSet):
     # Requis par le routeur pour nommer les routes ; la vraie requête est dans get_queryset()
     queryset = TypeSite.objects.all()
     serializer_class = TypeSiteSerializer
+    filterset_fields = ["est_actif"]
 
     def get_queryset(self):
         # Nombre de sites et de modèles de grille de chaque type, en une seule requête SQL
@@ -81,7 +82,7 @@ class SiteViewSet(BaseReferentielViewSet):
     # Requis par le routeur pour nommer les routes ; la vraie requête est dans get_queryset()
     queryset = Site.objects.all()
     serializer_class = SiteSerializer
-    filterset_fields = ["type_site", "est_actif", "partenaire"]
+    filterset_fields = ["type_site", "est_actif", "partenaire", "appartenance"]
 
     def get_queryset(self):
         # Une seule requête SQL : on compte les contrôles (missions clôturées), les
@@ -137,14 +138,17 @@ class SiteViewSet(BaseReferentielViewSet):
 
 
 class ElementInventaireViewSet(BaseReferentielViewSet):
-    queryset = ElementInventaire.objects.all().order_by("site", "type")
+    queryset = ElementInventaire.objects.select_related("site").order_by("site", "type")
     serializer_class = ElementInventaireSerializer
+    # Permet de charger l'inventaire d'un seul site : /elements-inventaire/?site=3
+    filterset_fields = ["site", "type"]
 
 
 class ModeleGrilleViewSet(BaseReferentielViewSet):
     # Requis par le routeur pour nommer les routes ; la vraie requête est dans get_queryset()
     queryset = ModeleGrille.objects.all()
     serializer_class = ModeleGrilleSerializer
+    filterset_fields = ["type_site", "est_actif"]
 
     def get_queryset(self):
         return (
@@ -183,8 +187,10 @@ class ModeleGrilleViewSet(BaseReferentielViewSet):
 
 
 class CritereControleViewSet(BaseReferentielViewSet):
-    queryset = CritereControle.objects.all()
+    queryset = CritereControle.objects.select_related("modele")
     serializer_class = CritereControleSerializer
+    # Permet de charger les critères d'un seul modèle : /criteres/?modele=2
+    filterset_fields = ["modele", "type_reponse", "est_obligatoire"]
 
     def destroy(self, request, *args, **kwargs):
         """Un critère déjà répondu dans un contrôle ne se supprime pas (l'historique est conservé)."""

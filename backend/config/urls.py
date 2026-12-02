@@ -13,6 +13,6 @@ urlpatterns = [
     path("api/incidents/", include("incidents.urls")),
 ]
 
-# En développement, servir les fichiers envoyés (photos, rapports PDF)
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    

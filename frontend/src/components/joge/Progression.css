@@ -1,0 +1,260 @@
+/* ============================================================
+   Barres de progression & jauge circulaire moderne
+   ============================================================ */
+
+.prg {
+  --prg-encre: #0f172a;
+  --prg-encre-douce: #475569;
+  --prg-vert: #0d9488;
+  --prg-vert-vif: #10b981;
+  --prg-vert-fonce: #0f766e;
+  --prg-vert-pincee: rgba(13, 148, 136, 0.09);
+  --prg-bord: rgba(13, 148, 136, 0.22);
+  --prg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+.prg-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--prg-encre-douce);
+}
+
+.prg-tete span:last-child {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--prg-vert-pincee);
+  color: var(--prg-vert-fonce);
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--prg-bord);
+}
+
+.prg-piste {
+  position: relative;
+  height: 5px;
+  width: 100%;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.prg-barre {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--prg-vert), var(--prg-vert-vif));
+  transition: width 0.22s var(--prg-ease);
+}
+
+.prg-bloc {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--prg-bord);
+  box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.14);
+  animation: prg-entree 0.25s var(--prg-ease) both;
+}
+
+@keyframes prg-entree {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Jauge circulaire centrale moderne ---------- */
+.attente,
+.attente-sans-carte,
+.attente-sans-carte .attente-carte {
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+.attente-sans-carte,
+.attente-sans-carte .attente-carte {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.attente-anneau {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    0 20px 44px -16px rgba(15, 23, 42, 0.16),
+    inset 0 0 0 1px rgba(13, 148, 136, 0.08);
+}
+
+.attente-anneau svg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.attente-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 220deg,
+    rgba(16, 185, 129, 0.22) 310deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+  animation: att-rotation-douce 1.8s linear infinite;
+}
+
+@keyframes att-rotation-douce {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.attente-onde {
+  display: none;
+}
+
+.attente-piste {
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 6.5;
+}
+
+.attente-arc {
+  fill: none;
+  stroke: url(#attGrad);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.attente-pointe {
+  fill: #ffffff;
+  stroke: #0d9488;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 2px 5px rgba(13, 148, 136, 0.35));
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.attente-centre {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #0f766e;
+}
+
+.attente-centre strong {
+  font-size: 2.05rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.attente-centre small {
+  margin-left: 2px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.attente-trait {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: att-trace 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+}
+
+@keyframes att-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.attente-libelle {
+  margin: 2px 0 0;
+  padding: 6px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.14);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+
+.attente.fini .attente-halo {
+  animation: none;
+  opacity: 0;
+}
+
+.attente.fini .attente-anneau {
+  border-color: rgba(16, 185, 129, 0.45);
+  animation: att-pop-fin 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes att-pop-fin {
+  0% {
+    transform: scale(0.96);
+  }
+  55% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.attente.echec .attente-anneau {
+  border-color: rgba(225, 29, 72, 0.35);
+}
+
+.attente.echec .attente-arc {
+  stroke: url(#attGradEchec);
+}
+
+.attente.echec .attente-pointe {
+  stroke: #e11d48;
+}
+
+.attente.echec .attente-centre {
+  color: #e11d48;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prg *,
+  .prg *::before,
+  .prg *::after,
+  .attente,
+  .attente * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

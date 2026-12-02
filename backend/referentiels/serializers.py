@@ -42,15 +42,28 @@ class ElementInventaireSerializer(serializers.ModelSerializer):
 class SiteSerializer(serializers.ModelSerializer):
     # Pour l'affichage : le nom du type, le nom du partenaire et l'inventaire du site
     type_site_libelle = serializers.CharField(source="type_site.libelle", read_only=True)
+
     partenaire_nom = serializers.CharField(
         source="partenaire.nom", read_only=True, allow_null=True
     )
-    # Radio, Télévision ou Radio et télévision (en toutes lettres)
-    service_libelle = serializers.CharField(source="get_service_display", read_only=True)
-    # Nom de la région en toutes lettres (vide si la région n'est pas renseignée)
-    region_libelle = serializers.CharField(source="get_region_display", read_only=True)
-    elements = ElementInventaireSerializer(many=True, read_only=True)
 
+    # Radio, Télévision ou Radio et télévision (en toutes lettres)
+    service_libelle = serializers.CharField(
+        source="get_service_display", read_only=True
+    )
+
+    # Nom de la région en toutes lettres (vide si la région n'est pas renseignée)
+    region_libelle = serializers.CharField(
+        source="get_region_display", read_only=True
+    )
+
+    # Libellé de l'appartenance
+    appartenance_libelle = serializers.CharField(
+        source="get_appartenance_display", read_only=True
+    )
+
+    elements = ElementInventaireSerializer(many=True, read_only=True)
+    
     # Calculés par SiteViewSet (annotations) : présents dans la liste et la fiche,
     # absents des réponses de création / modification
     nombre_controles = serializers.IntegerField(read_only=True)
@@ -70,6 +83,8 @@ class SiteSerializer(serializers.ModelSerializer):
             "est_actif",
             "service",
             "service_libelle",
+            "appartenance",
+            "appartenance_libelle",
             "type_site",
             "type_site_libelle",
             "partenaire",

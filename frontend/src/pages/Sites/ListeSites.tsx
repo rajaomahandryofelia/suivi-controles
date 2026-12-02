@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import api from "../../api/client";
-import BoutonRetour from "../../components/BoutonRetour";
 import PanneauVerre from "../../components/PanneauVerre";
 import type { Utilisateur } from "../../types";
 import { extraireListe, formaterDate } from "../outilsListe";
@@ -310,7 +309,6 @@ export default function ListeControleurs() {
 
   return (
     <div className="ctl-page">
-      <BoutonRetour vers="/" texte="Retour au tableau de bord" />
 
       <div className="entete-page">
         <h1>Contrôleurs</h1>

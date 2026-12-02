@@ -2,10 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
-import BoutonRetour from "../../components/BoutonRetour";
-import Notification from "../../components/Notification";
+import Notification from "../../components/layout/Notification";
 import PanneauVerre from "../../components/PanneauVerre";
-import type { Origine } from "../../components/PanneauIle";
+import type { Origine } from "../../components/layout/PanneauIle";
 import type { Utilisateur } from "../../types";
 import { formaterDate, lienCarte, messagesErreur, nomComplet } from "../Missions/outils";
 import { extraireListe } from "../outilsListe";
@@ -804,7 +803,6 @@ export default function Tournees() {
 
   return (
     <div className="tou-page">
-      <BoutonRetour vers="/" texte="Retour au tableau de bord" />
 
       <div className="entete-page">
         <h1>{estDirecteur ? "Gestion des tournées" : "Mes tournées"}</h1>

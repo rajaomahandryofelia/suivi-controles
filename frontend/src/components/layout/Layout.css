@@ -1,0 +1,584 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+
+.ortm-app {
+  --ortm-police: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --ortm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ortm-ressort: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ortm-blanc: #ffffff;
+  --ortm-fond-clair: #ffffff;
+  --ortm-surface: #f8fafc;
+  --ortm-bord: #e2e8f0;
+  --ortm-txt: #0f172a;
+  --ortm-txt2: #475569;
+  --ortm-txt3: #64748b;
+  --ortm-vert: #0d9488;
+  --ortm-vert-vif: #10b981;
+  --ortm-vert-fonce: #0f766e;
+  --ortm-vert-pincee: rgba(13, 148, 136, 0.08);
+  --ortm-vert-bord: rgba(13, 148, 136, 0.24);
+  --ortm-rouge: #e11d48;
+  --ortm-sidebar-w: 224px;
+
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--ortm-fond-clair);
+  color: var(--ortm-txt);
+  font-family: var(--ortm-police);
+  font-weight: 500;
+}
+
+.ortm-app button,
+.ortm-app input {
+  font-family: inherit;
+}
+
+.ortm-app *,
+.ortm-app *::before,
+.ortm-app *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Colonne verticale gauche (Sidebar rétrécie + pincée de vert) ---------- */
+.ortm-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  width: var(--ortm-sidebar-w);
+  height: 100vh;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ortm-blanc);
+  border-right: 1px solid var(--ortm-bord);
+  z-index: 40;
+}
+
+.ortm-sidebar-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ortm-marque {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--ortm-txt);
+  min-width: 0;
+}
+
+.ortm-logo {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ortm-vert-pincee);
+  border: 1px solid var(--ortm-vert-bord);
+  color: var(--ortm-vert);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.35s var(--ortm-ressort);
+}
+
+.ortm-marque:hover .ortm-logo {
+  transform: scale(1.05);
+}
+
+.ortm-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.ortm-logo-secours {
+  display: grid;
+  place-items: center;
+}
+
+.ortm-marque-texte {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.ortm-marque-texte strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ortm-txt);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ortm-marque-texte span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ortm-txt3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Navigation verticale */
+.ortm-nav-verticale {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 8px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.ortm-groupe-simple {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ortm-lien {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ortm-txt2);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.ortm-lien svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--ortm-txt3);
+  transition: color 0.2s ease;
+}
+
+.ortm-lien:hover {
+  background: var(--ortm-surface);
+  color: var(--ortm-txt);
+}
+
+.ortm-lien:hover svg {
+  color: var(--ortm-vert);
+}
+
+.ortm-lien.actif {
+  background: var(--ortm-vert-pincee);
+  color: var(--ortm-vert-fonce);
+}
+
+.ortm-lien.actif svg {
+  color: var(--ortm-vert);
+}
+
+/* Sections dépliables verticalement */
+.ortm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.ortm-section-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ortm-txt2);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.ortm-section-btn:hover {
+  background: var(--ortm-surface);
+  color: var(--ortm-txt);
+}
+
+.ortm-section-btn.contient {
+  color: var(--ortm-vert-fonce);
+}
+
+.ortm-section-gauche {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ortm-section-gauche svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--ortm-txt3);
+}
+
+.ortm-section-btn.contient .ortm-section-gauche svg {
+  color: var(--ortm-vert);
+}
+
+.ortm-chevron {
+  color: var(--ortm-txt3);
+  transition: transform 0.25s var(--ortm-ease);
+}
+
+.ortm-section.ouverte .ortm-chevron {
+  transform: rotate(180deg);
+}
+
+.ortm-sous-liens {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0 4px 12px;
+  margin-left: 16px;
+  border-left: 1.5px solid #e2e8f0;
+  animation: ortm-deplie 0.25s var(--ortm-ease) both;
+}
+
+@keyframes ortm-deplie {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ortm-sous-lien {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ortm-txt2);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.ortm-sous-lien:hover {
+  background: var(--ortm-surface);
+  color: var(--ortm-txt);
+}
+
+.ortm-puce {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.ortm-sous-lien.actif {
+  background: var(--ortm-vert-pincee);
+  color: var(--ortm-vert-fonce);
+  font-weight: 800;
+}
+
+.ortm-sous-lien.actif .ortm-puce {
+  background: var(--ortm-vert);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
+}
+
+.ortm-lien:focus-visible,
+.ortm-section-btn:focus-visible,
+.ortm-sous-lien:focus-visible,
+.ortm-avatar:focus-visible,
+.ortm-mobile-ouvrir:focus-visible,
+.ortm-mobile-fermer:focus-visible {
+  outline: 2px solid var(--ortm-vert);
+  outline-offset: 2px;
+}
+
+/* ---------- Colonne droite (En-tête blanc + contenu pleine largeur) ---------- */
+.ortm-colonne-droite {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--ortm-blanc);
+}
+
+.ortm-haut {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--ortm-bord);
+}
+
+.ortm-haut-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+}
+
+.ortm-haut-gauche {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ortm-fil-ariane {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--ortm-vert-pincee);
+  color: var(--ortm-vert-fonce);
+}
+
+.ortm-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.ortm-cloche {
+  color: var(--ortm-txt2);
+  display: grid;
+  place-items: center;
+}
+
+/* Profil & menu déroulant */
+.ortm-profil {
+  position: relative;
+}
+
+.ortm-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ortm-vert-bord);
+  background: var(--ortm-vert-pincee);
+  color: var(--ortm-vert-fonce);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.25s var(--ortm-ressort), border-color 0.2s ease, background 0.2s ease;
+}
+
+.ortm-avatar:hover {
+  transform: scale(1.05);
+  border-color: var(--ortm-vert);
+  background: rgba(13, 148, 136, 0.14);
+}
+
+.ortm-avatar.grand {
+  width: 40px;
+  height: 40px;
+  cursor: default;
+  flex-shrink: 0;
+}
+
+.ortm-avatar.grand:hover {
+  transform: none;
+}
+
+.ortm-profil-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 244px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--ortm-blanc);
+  border: 1px solid var(--ortm-bord);
+  color: var(--ortm-txt);
+  box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.16);
+  transform-origin: top right;
+  animation: ortm-pop 0.25s var(--ortm-ease) both;
+}
+
+@keyframes ortm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ortm-profil-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ortm-profil-texte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ortm-profil-texte strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ortm-profil-texte span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ortm-txt3);
+}
+
+.ortm-deconnexion {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ortm-txt2);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.ortm-deconnexion:hover {
+  background: #fff1f2;
+  color: var(--ortm-rouge);
+}
+
+/* Zone principale qui remplit l'espace sans marges latérales excessives */
+.ortm-main {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 20px 44px;
+  background: var(--ortm-blanc);
+  animation: ortm-page 0.35s ease;
+}
+
+.ortm-main > .spg-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+@keyframes ortm-page {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Boutons & voile mobile */
+.ortm-mobile-ouvrir,
+.ortm-mobile-fermer {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--ortm-bord);
+  background: var(--ortm-blanc);
+  color: var(--ortm-txt);
+  cursor: pointer;
+}
+
+.ortm-voile {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .ortm-voile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(15, 23, 42, 0.28);
+    backdrop-filter: blur(2px);
+  }
+
+  .ortm-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform 0.3s var(--ortm-ease);
+    box-shadow: 16px 0 40px -12px rgba(15, 23, 42, 0.18);
+  }
+
+  .ortm-sidebar.ouvert {
+    transform: translateX(0);
+  }
+
+  .ortm-mobile-ouvrir,
+  .ortm-mobile-fermer {
+    display: inline-flex;
+  }
+
+  .ortm-haut-in {
+    padding: 10px 14px;
+  }
+
+  .ortm-main {
+    padding: 12px 14px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ortm-app *,
+  .ortm-app *::before,
+  .ortm-app *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

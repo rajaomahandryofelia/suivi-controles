@@ -1,4 +1,4 @@
-import type { Origine } from "../../components/PanneauIle";
+import type { Origine } from "../../components/layout/PanneauIle";
 
 export type Gravite = "MINEURE" | "MAJEURE" | "CRITIQUE";
 export type StatutNC = "OUVERTE" | "CORRIGEE" | "VERIFIEE";

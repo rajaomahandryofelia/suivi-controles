@@ -15,16 +15,13 @@ import type {
 import "./CreationModele.css";
 
 interface Props {
-  modele?: Modele; // présent = modification, absent = création
+  modele?: Modele;
   types: TypeSite[];
-  // En création, les critères sont envoyés avec le modèle ; en modification, la liste est vide
   onEnvoyer: (donnees: DonneesModele, criteres: DonneesCritere[]) => Promise<void>;
-  // Création rapide du type de site conseillé par un modèle type (création uniquement)
   onCreerType?: (donnees: DonneesTypeSite) => Promise<TypeSite>;
   onAnnuler: () => void;
 }
 
-// Une ligne de la liste de critères (en cours de saisie)
 interface Ligne {
   cle: number;
   libelle: string;
@@ -51,7 +48,6 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
 
   const [nom, setNom] = useState(modele?.nom ?? "");
   const [typeId, setTypeId] = useState(modele ? String(modele.type_site) : "");
-  // Vrai tant que le type de site a été choisi par un modèle type (et non à la main)
   const [typeAuto, setTypeAuto] = useState(false);
   const [description, setDescription] = useState(modele?.description ?? "");
   const [estActif, setEstActif] = useState(modele?.est_actif ?? true);
@@ -61,10 +57,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
 
-  // Un modèle déjà utilisé par des missions garde son type de site
   const typeVerrouille = (modele?.nombre_missions ?? 0) > 0;
-
-  // Seuls les types actifs sont proposés (plus celui que le modèle a déjà)
   const typesChoisissables = types.filter((t) => t.est_actif || String(t.id) === typeId);
 
   const modifie =
@@ -76,7 +69,6 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
 
   const nbObligatoires = lignes.filter((l) => l.est_obligatoire).length;
 
-  // Le modèle type choisi, son type de site conseillé, et son état
   const modeleType = MODELES_TYPES.find((m) => m.cle === typeChoisi);
   const typeExistant = modeleType ? trouverType(types, modeleType) : undefined;
   const typeDesactive = !!typeExistant && !typeExistant.est_actif;
@@ -89,8 +81,6 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
     setLignes(m.criteres.map((c) => nouvelleLigne(c)));
     if (!nom.trim()) setNom(m.titre);
     if (!description.trim()) setDescription(m.description);
-
-    // On choisit le type de site conseillé (s'il est actif), sans écraser un choix fait à la main
     if (typeId === "" || typeAuto) {
       const existant = trouverType(types, m);
       const utilisable = existant && existant.est_actif ? existant : undefined;
@@ -150,10 +140,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
         return;
       }
       const mauvaisPoids = lignes.findIndex(
-        (l) =>
-          l.ponderation.trim() === "" ||
-          !(Number(l.ponderation) >= 0) ||
-          Number(l.ponderation) > 999
+        (l) => l.ponderation.trim() === "" || !(Number(l.ponderation) >= 0) || Number(l.ponderation) > 999
       );
       if (mauvaisPoids >= 0) {
         setErreur(`Le poids du critère n° ${mauvaisPoids + 1} doit être un nombre entre 0 et 999.`);
@@ -179,7 +166,6 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
             }))
           : []
       );
-      // Succès : le panneau change de vue, le bouton reste bloqué d'ici là
     } catch (e) {
       setErreur(
         messagesErreur(
@@ -192,233 +178,236 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
   }
 
   return (
-    <form onSubmit={soumettre}>
-      {erreur && (
-        <div className="ile-erreur" role="alert">
-          {erreur}
-        </div>
-      )}
+    <form onSubmit={soumettre} className="sit-modale-in">
+      <div className="sit-contenu">
+        {erreur && (
+          <div className="ile-erreur" role="alert">
+            {erreur}
+          </div>
+        )}
 
-      {creation && (
-        <div className="crm-section" style={{ marginTop: 0 }}>
-          <p className="crm-titre">Partir d'un modèle type</p>
-          <p className="crm-aide">
-            Choisissez un modèle prêt à l'emploi, puis adaptez-le. Les critères actuels seront remplacés.
-          </p>
-          <div className="crm-puces">
-            {MODELES_TYPES.map((m) => (
-              <button
-                key={m.cle}
-                type="button"
-                className={`crm-puce${typeChoisi === m.cle ? " actif" : ""}`}
-                onClick={() => appliquerModeleType(m)}
-                title={m.description}
+        {creation && (
+          <div className="crm-section" style={{ marginTop: 0 }}>
+            <p className="crm-titre">Partir d'un modèle type</p>
+            <p className="crm-aide">
+              Choisissez un modèle prêt à l'emploi, puis adaptez-le. Les critères actuels seront remplacés.
+            </p>
+            <div className="crm-puces">
+              {MODELES_TYPES.map((m) => (
+                <button
+                  key={m.cle}
+                  type="button"
+                  className={`crm-puce${typeChoisi === m.cle ? " actif" : ""}`}
+                  onClick={() => appliquerModeleType(m)}
+                  title={m.description}
+                >
+                  {m.titre}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="sit-form crm-section">
+          <div className="sit-form-col">
+            <div className="champ">
+              <label htmlFor="gri-nom">Nom du modèle</label>
+              <input
+                id="gri-nom"
+                type="text"
+                value={nom}
+                onChange={(e) => setNom(e.target.value)}
+                maxLength={100}
+                placeholder="Ex. Contrôle d'un pylône"
+                required
+              />
+            </div>
+
+            <div className="champ">
+              <label htmlFor="gri-type">Type de site concerné</label>
+              <select
+                id="gri-type"
+                value={typeId}
+                onChange={(e) => {
+                  setTypeId(e.target.value);
+                  setTypeAuto(false);
+                }}
+                disabled={typeVerrouille}
+                required
               >
-                {m.titre}
-              </button>
-            ))}
+                <option value="">— Choisir un type —</option>
+                {typesChoisissables.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.libelle}
+                    {t.est_actif ? "" : " (inactif)"}
+                  </option>
+                ))}
+              </select>
+
+              {proposerCreationType && modeleType && (
+                <div className="crm-type-propose">
+                  <span>Le type « {modeleType.typeSite.libelle} » n'existe pas encore.</span>
+                  <button
+                    type="button"
+                    className="crm-type-bouton"
+                    onClick={() => creerTypeConseille(modeleType)}
+                    disabled={creationType}
+                  >
+                    {creationType ? "Création…" : "Créer ce type"}
+                  </button>
+                </div>
+              )}
+
+              {signalerTypeDesactive && typeExistant && (
+                <p className="sit-aide alerte">
+                  Le type « {typeExistant.libelle} » est désactivé.
+                </p>
+              )}
+
+              {typesChoisissables.length === 0 && !proposerCreationType && !signalerTypeDesactive && (
+                <p className="sit-aide alerte">
+                  Aucun type de site actif. Créez-en un d'abord.
+                </p>
+              )}
+              {typeVerrouille && (
+                <p className="sit-aide">
+                  Ce modèle est utilisé par des missions : son type ne peut plus changer.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="sit-form-col">
+            <div className="champ">
+              <label htmlFor="gri-description">Description (facultatif)</label>
+              <input
+                id="gri-description"
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={255}
+              />
+            </div>
+
+            <label className="sit-case">
+              <input type="checkbox" checked={estActif} onChange={(e) => setEstActif(e.target.checked)} />
+              <span>
+                Modèle actif
+                <small>Un modèle actif peut être choisi pour une nouvelle mission.</small>
+              </span>
+            </label>
           </div>
         </div>
-      )}
 
-      <div className="sit-grille crm-section">
-        <div className="champ sit-champ-large">
-          <label htmlFor="gri-nom">Nom du modèle</label>
-          <input
-            id="gri-nom"
-            type="text"
-            value={nom}
-            onChange={(e) => setNom(e.target.value)}
-            maxLength={100}
-            placeholder="Ex. Contrôle d'un pylône"
-            required
-          />
-        </div>
-
-        <div className="champ sit-champ-large">
-          <label htmlFor="gri-type">Type de site concerné</label>
-          <select
-            id="gri-type"
-            value={typeId}
-            onChange={(e) => {
-              setTypeId(e.target.value);
-              setTypeAuto(false);
-            }}
-            disabled={typeVerrouille}
-            required
-          >
-            <option value="">— Choisir un type —</option>
-            {typesChoisissables.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.libelle}
-                {t.est_actif ? "" : " (inactif)"}
-              </option>
-            ))}
-          </select>
-
-          {proposerCreationType && modeleType && (
-            <div className="crm-type-propose">
-              <span>Le type « {modeleType.typeSite.libelle} » n'existe pas encore.</span>
-              <button
-                type="button"
-                className="crm-type-bouton"
-                onClick={() => creerTypeConseille(modeleType)}
-                disabled={creationType}
-              >
-                {creationType ? "Création…" : "Créer ce type"}
-              </button>
-            </div>
-          )}
-
-          {signalerTypeDesactive && typeExistant && (
-            <p className="sit-aide alerte">
-              Le type « {typeExistant.libelle} » est désactivé. Réactivez-le dans l'onglet « Types de site »,
-              ou choisissez un autre type.
+        {creation && (
+          <div className="crm-section">
+            <p className="crm-titre">
+              Critères du contrôle
+              <small>
+                {lignes.length} critère{lignes.length > 1 ? "s" : ""} · {nbObligatoires} obligatoire
+                {nbObligatoires > 1 ? "s" : ""}
+              </small>
             </p>
-          )}
 
-          {typesChoisissables.length === 0 && !proposerCreationType && !signalerTypeDesactive && (
-            <p className="sit-aide alerte">
-              Aucun type de site actif. Créez-en un d'abord dans l'onglet « Types de site ».
-            </p>
-          )}
-          {typeVerrouille && (
-            <p className="sit-aide">
-              Ce modèle est utilisé par des missions : son type de site ne peut plus changer.
-            </p>
-          )}
-        </div>
+            <ol className="crm-lignes">
+              {lignes.map((l, i) => (
+                <li key={l.cle} className="crm-ligne">
+                  <span className="crm-numero">{i + 1}</span>
+                  <div className="crm-corps">
+                    <input
+                      type="text"
+                      aria-label={`Libellé du critère ${i + 1}`}
+                      value={l.libelle}
+                      onChange={(e) => changerLigne(l.cle, { libelle: e.target.value })}
+                      maxLength={255}
+                      placeholder="Ex. Balisage lumineux en état de fonctionnement"
+                    />
+                    <div className="crm-reglages">
+                      <select
+                        aria-label={`Type de réponse du critère ${i + 1}`}
+                        value={l.type_reponse}
+                        onChange={(e) => changerLigne(l.cle, { type_reponse: e.target.value as TypeReponse })}
+                      >
+                        {Object.entries(LIBELLES_REPONSE).map(([valeur, texte]) => (
+                          <option key={valeur} value={valeur}>
+                            {texte}
+                          </option>
+                        ))}
+                      </select>
 
-        <div className="champ sit-champ-large">
-          <label htmlFor="gri-description">Description (facultatif)</label>
-          <input
-            id="gri-description"
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={255}
-          />
-        </div>
+                      <label className="crm-poids">
+                        Poids
+                        <input
+                          type="number"
+                          min={0}
+                          max={999}
+                          step="0.5"
+                          value={l.ponderation}
+                          onChange={(e) => changerLigne(l.cle, { ponderation: e.target.value })}
+                          aria-label={`Poids du critère ${i + 1}`}
+                        />
+                      </label>
 
-        <label className="sit-case sit-champ-large">
-          <input type="checkbox" checked={estActif} onChange={(e) => setEstActif(e.target.checked)} />
-          <span>
-            Modèle actif
-            <small>Un modèle actif peut être choisi pour une nouvelle mission.</small>
-          </span>
-        </label>
+                      <label className={`crm-obligatoire${l.est_obligatoire ? " oui" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={l.est_obligatoire}
+                          onChange={(e) => changerLigne(l.cle, { est_obligatoire: e.target.checked })}
+                        />
+                        {l.est_obligatoire ? "Obligatoire" : "Facultatif"}
+                      </label>
+
+                      <span className="crm-actions">
+                        <button
+                          type="button"
+                          onClick={() => deplacer(i, -1)}
+                          disabled={i === 0}
+                          aria-label="Monter ce critère"
+                          title="Monter"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deplacer(i, 1)}
+                          disabled={i === lignes.length - 1}
+                          aria-label="Descendre ce critère"
+                          title="Descendre"
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          className="retirer"
+                          onClick={() => retirer(l.cle)}
+                          aria-label="Retirer ce critère"
+                          title="Retirer"
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <button type="button" className="crm-ajout" onClick={() => setLignes((a) => [...a, nouvelleLigne()])}>
+              + Ajouter un critère
+            </button>
+          </div>
+        )}
       </div>
 
-      {creation && (
-        <div className="crm-section">
-          <p className="crm-titre">
-            Critères du contrôle
-            <small>
-              {lignes.length} critère{lignes.length > 1 ? "s" : ""} · {nbObligatoires} obligatoire
-              {nbObligatoires > 1 ? "s" : ""}
-            </small>
-          </p>
-          <p className="crm-aide">
-            Le poids mesure l'importance du critère dans le score de conformité. Un critère obligatoire doit
-            être rempli pour clôturer la mission.
-          </p>
-
-          <ol className="crm-lignes">
-            {lignes.map((l, i) => (
-              <li key={l.cle} className="crm-ligne">
-                <span className="crm-numero">{i + 1}</span>
-                <div className="crm-corps">
-                  <input
-                    type="text"
-                    aria-label={`Libellé du critère ${i + 1}`}
-                    value={l.libelle}
-                    onChange={(e) => changerLigne(l.cle, { libelle: e.target.value })}
-                    maxLength={255}
-                    placeholder="Ex. Balisage lumineux en état de fonctionnement"
-                  />
-                  <div className="crm-reglages">
-                    <select
-                      aria-label={`Type de réponse du critère ${i + 1}`}
-                      value={l.type_reponse}
-                      onChange={(e) => changerLigne(l.cle, { type_reponse: e.target.value as TypeReponse })}
-                    >
-                      {Object.entries(LIBELLES_REPONSE).map(([valeur, texte]) => (
-                        <option key={valeur} value={valeur}>
-                          {texte}
-                        </option>
-                      ))}
-                    </select>
-
-                    <label className="crm-poids">
-                      Poids
-                      <input
-                        type="number"
-                        min={0}
-                        max={999}
-                        step="0.5"
-                        value={l.ponderation}
-                        onChange={(e) => changerLigne(l.cle, { ponderation: e.target.value })}
-                        aria-label={`Poids du critère ${i + 1}`}
-                      />
-                    </label>
-
-                    <label className={`crm-obligatoire${l.est_obligatoire ? " oui" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={l.est_obligatoire}
-                        onChange={(e) => changerLigne(l.cle, { est_obligatoire: e.target.checked })}
-                      />
-                      {l.est_obligatoire ? "Obligatoire" : "Facultatif"}
-                    </label>
-
-                    <span className="crm-actions">
-                      <button
-                        type="button"
-                        onClick={() => deplacer(i, -1)}
-                        disabled={i === 0}
-                        aria-label="Monter ce critère"
-                        title="Monter"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deplacer(i, 1)}
-                        disabled={i === lignes.length - 1}
-                        aria-label="Descendre ce critère"
-                        title="Descendre"
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        className="retirer"
-                        onClick={() => retirer(l.cle)}
-                        aria-label="Retirer ce critère"
-                        title="Retirer"
-                      >
-                        ✕
-                      </button>
-                    </span>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <button type="button" className="crm-ajout" onClick={() => setLignes((a) => [...a, nouvelleLigne()])}>
-            + Ajouter un critère
+      <div className="sit-pied">
+        <div className="sit-pied-boutons">
+          <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>
+            Annuler
+          </button>
+          <button type="submit" className="bouton" disabled={envoi || !modifie}>
+            {envoi ? "Enregistrement…" : creation ? "Créer le modèle" : "Enregistrer"}
           </button>
         </div>
-      )}
-
-      <div className="ile-actions">
-        <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>
-          Annuler
-        </button>
-        <button type="submit" className="bouton" disabled={envoi || !modifie}>
-          {envoi ? "Enregistrement…" : creation ? "Créer le modèle" : "Enregistrer"}
-        </button>
       </div>
     </form>
   );

@@ -4,7 +4,7 @@ import { messagesErreur } from "../Missions/outils";
 import type { DonneesPartenaire, Partenaire } from "./types";
 
 interface Props {
-  partenaire?: Partenaire; // présent = modification, absent = création
+  partenaire?: Partenaire;
   onEnvoyer: (donnees: DonneesPartenaire) => Promise<void>;
   onAnnuler: () => void;
 }
@@ -17,7 +17,6 @@ export default function FormulairePartenaire({ partenaire, onEnvoyer, onAnnuler 
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
 
-  // En modification : rien à enregistrer tant que rien n'a changé
   const modifie =
     !partenaire ||
     nom.trim() !== partenaire.nom ||
@@ -36,7 +35,7 @@ export default function FormulairePartenaire({ partenaire, onEnvoyer, onAnnuler 
         telephone: telephone.trim(),
         email: email.trim(),
       });
-      // Succès : le panneau se ferme ou change de vue, le bouton reste bloqué d'ici là
+      // Succès : la modale se ferme ou change de vue via le parent
     } catch (e) {
       setErreur(
         messagesErreur(
@@ -51,68 +50,79 @@ export default function FormulairePartenaire({ partenaire, onEnvoyer, onAnnuler 
   }
 
   return (
-    <form onSubmit={soumettre}>
-      {erreur && (
-        <div className="ile-erreur" role="alert">
-          {erreur}
-        </div>
-      )}
+    <form onSubmit={soumettre} className="sit-modale-in">
+      <div className="sit-contenu">
+        {erreur && (
+          <div className="ile-erreur" role="alert">
+            {erreur}
+          </div>
+        )}
 
-      <div className="sit-grille">
-        <div className="champ sit-champ-large">
-          <label htmlFor="pat-nom">Nom du partenaire</label>
-          <input
-            id="pat-nom"
-            type="text"
-            value={nom}
-            onChange={(e) => setNom(e.target.value)}
-            maxLength={100}
-            placeholder="Station de télévision, radio, fournisseur internet…"
-            required
-          />
-        </div>
+        <div className="sit-form">
+          {/* Colonne de gauche */}
+          <div className="sit-form-col">
+            <div className="champ">
+              <label htmlFor="pat-nom">Nom du partenaire</label>
+              <input
+                id="pat-nom"
+                type="text"
+                value={nom}
+                onChange={(e) => setNom(e.target.value)}
+                maxLength={100}
+                placeholder="Station de télévision, radio, fournisseur internet…"
+                required
+              />
+            </div>
 
-        <div className="champ sit-champ-large">
-          <label htmlFor="pat-contact">Personne à contacter (facultatif)</label>
-          <input
-            id="pat-contact"
-            type="text"
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
-            maxLength={100}
-          />
-        </div>
+            <div className="champ">
+              <label htmlFor="pat-contact">Personne à contacter (facultatif)</label>
+              <input
+                id="pat-contact"
+                type="text"
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                maxLength={100}
+              />
+            </div>
+          </div>
 
-        <div className="champ">
-          <label htmlFor="pat-telephone">Téléphone (facultatif)</label>
-          <input
-            id="pat-telephone"
-            type="tel"
-            value={telephone}
-            onChange={(e) => setTelephone(e.target.value)}
-            maxLength={20}
-          />
-        </div>
+          {/* Colonne de droite */}
+          <div className="sit-form-col">
+            <div className="champ">
+              <label htmlFor="pat-telephone">Téléphone (facultatif)</label>
+              <input
+                id="pat-telephone"
+                type="tel"
+                value={telephone}
+                onChange={(e) => setTelephone(e.target.value)}
+                maxLength={20}
+              />
+            </div>
 
-        <div className="champ">
-          <label htmlFor="pat-email">E-mail (facultatif)</label>
-          <input
-            id="pat-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            maxLength={100}
-          />
+            <div className="champ">
+              <label htmlFor="pat-email">E-mail (facultatif)</label>
+              <input
+                id="pat-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                maxLength={100}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="ile-actions">
-        <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>
-          Annuler
-        </button>
-        <button type="submit" className="bouton" disabled={envoi || !modifie}>
-          {envoi ? "Enregistrement…" : partenaire ? "Enregistrer" : "Créer le partenaire"}
-        </button>
+      {/* Pied de la modale avec les boutons */}
+      <div className="sit-pied">
+        <div className="sit-pied-boutons">
+          <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>
+            Annuler
+          </button>
+          <button type="submit" className="bouton" disabled={envoi || !modifie}>
+            {envoi ? "Enregistrement…" : partenaire ? "Enregistrer" : "Créer le partenaire"}
+          </button>
+        </div>
       </div>
     </form>
   );

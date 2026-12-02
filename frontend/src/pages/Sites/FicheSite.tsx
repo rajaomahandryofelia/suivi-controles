@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../../api/client";
-import PanneauIle from "../../components/PanneauIle";
-import type { Origine } from "../../components/PanneauIle";
+import PanneauIle from "../../components/layout/PanneauIle";
+import type { Origine } from "../../components/layout/PanneauIle";
 import { origineDe } from "../outilsListe";
 import FormulaireSite from "./FormulaireSite";
 import type { Option, Site } from "./types";
@@ -84,6 +85,8 @@ const TON_NC: Record<string, Ton> = {
   CORRIGEE: "ambre",
   VERIFIEE: "vert",
 };
+
+const etape = (i: number) => ({ "--fs-i": i }) as CSSProperties;
 
 // Accepte une liste simple ou une réponse paginée de DRF ({ results: [...] })
 function extraireListe<T>(donnees: unknown): T[] {
@@ -210,7 +213,7 @@ export default function FicheSite() {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -249,9 +252,15 @@ export default function FicheSite() {
 
   return (
     <div className="fs-page">
-      {retour}
+      <div className="fs-barre-haut" style={etape(0)}>
+        {retour}
+        <span className="fs-pill-site">
+          <i />
+          {site.type_site_libelle}
+        </span>
+      </div>
 
-      <header className="fs-entete">
+      <header className="fs-entete" style={etape(1)}>
         <div>
           <h1 className="fs-titre">{site.nom}</h1>
           <p className="fs-sous-titre">{site.localisation}</p>
@@ -304,7 +313,7 @@ export default function FicheSite() {
         </div>
       )}
 
-      <section className="fs-carte" aria-labelledby="fs-titre-infos">
+      <section className="fs-carte" style={etape(2)} aria-labelledby="fs-titre-infos">
         <h2 id="fs-titre-infos" className="fs-section-titre">
           Informations
         </h2>
@@ -347,7 +356,7 @@ export default function FicheSite() {
                 className={
                   site.non_conformites_ouvertes
                     ? "fs-badge fs-badge-rouge"
-                    : "fs-badge fs-badge-neutre"
+                    : "fs-badge fs-badge-vert"
                 }
               >
                 {site.non_conformites_ouvertes ?? 0}
@@ -357,7 +366,7 @@ export default function FicheSite() {
         </dl>
       </section>
 
-      <section className="fs-carte" aria-labelledby="fs-titre-inventaire">
+      <section className="fs-carte" style={etape(3)} aria-labelledby="fs-titre-inventaire">
         <h2 id="fs-titre-inventaire" className="fs-section-titre">
           Inventaire <span className="fs-nombre">{site.elements.length}</span>
         </h2>
@@ -387,7 +396,7 @@ export default function FicheSite() {
         )}
       </section>
 
-      <section className="fs-carte" aria-labelledby="fs-titre-missions">
+      <section className="fs-carte" style={etape(4)} aria-labelledby="fs-titre-missions">
         <h2 id="fs-titre-missions" className="fs-section-titre">
           Historique des missions <span className="fs-nombre">{missions.length}</span>
         </h2>
@@ -445,7 +454,7 @@ export default function FicheSite() {
         )}
       </section>
 
-      <section className="fs-carte" aria-labelledby="fs-titre-nc">
+      <section className="fs-carte" style={etape(5)} aria-labelledby="fs-titre-nc">
         <h2 id="fs-titre-nc" className="fs-section-titre">
           Non-conformités <span className="fs-nombre">{nonConformites.length}</span>
         </h2>

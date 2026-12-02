@@ -1,316 +1,448 @@
-/* Vue « Ensemble » du tableau de bord (Directeur) : préfixe « sup- ».
-   Les messages d'erreur et le chargement viennent de TableauDeBord.css (« tdb- »). */
+/* ============================================================
+   Page Incidents — même design que la page Sites
+   Les styles de base (spg-*, modale, sit-*, bouton, attente…)
+   viennent de ../Sites/Sites.css. Ce fichier ajoute seulement
+   ce qui est propre aux incidents (préfixe « inc- »).
+   ============================================================ */
 
-   .sup {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+@keyframes inc-monte {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes inc-pulse-rouge {
+  0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+  100% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+}
+
+/* ---------- Segments : nombre variable ---------- */
+
+.inc-page .spg-pills.inc-pills {
+  grid-template-columns: repeat(var(--nb, 3), 1fr);
+}
+
+.inc-page .inc-pills .spg-pills-indic {
+  width: calc((100% - 10px) / var(--nb, 3));
+}
+
+.inc-point {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--spg-rouge);
+  animation: inc-pulse-rouge 1.8s ease-out infinite;
+}
+
+.inc-pills .spg-pill.active .inc-point {
+  background: #ffffff;
+  animation: none;
+}
+
+/* ---------- Gravité ---------- */
+
+.inc-gravite {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: var(--spg-txt2);
+}
+
+.inc-gravite.MAJEURE { background: var(--spg-ambre-clair); color: var(--spg-ambre); }
+.inc-gravite.CRITIQUE { background: var(--spg-rouge-clair); color: var(--spg-rouge); }
+
+/* ---------- Statut : pastille + texte (cartes) ---------- */
+
+.inc-etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--spg-vert-fonce);
+}
+
+.inc-etat::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--spg-vert-vif);
+}
+
+.inc-etat.EN_COURS { color: var(--spg-rouge); }
+
+.inc-etat.EN_COURS::before {
+  background: var(--spg-rouge);
+  animation: inc-pulse-rouge 2s ease-out infinite;
+}
+
+/* ---------- Cartes ---------- */
+
+.inc-carte.en-cours {
+  border-color: #fecdd3;
+}
+
+.inc-carte.en-cours::before {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+  transform: scaleX(0.55);
+}
+
+.inc-carte.en-cours:hover {
+  border-color: #fda4af;
+  box-shadow: 0 16px 36px -18px rgba(225, 29, 72, 0.24);
+}
+
+.inc-carte.en-cours:hover::before {
+  transform: scaleX(1);
+}
+
+.inc-puces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.inc-recurrent {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--spg-ambre-clair);
+  color: var(--spg-ambre);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.inc-preuves-nb {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--spg-txt3);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.inc-preuves-nb.avec {
+  background: var(--spg-vert-brume);
+  color: var(--spg-vert-fonce);
+}
+
+/* ---------- Pop-up : fiche ---------- */
+
+.modale .inc-statut {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--spg-vert-clair);
+  color: var(--spg-vert-fonce);
+}
+
+.modale .inc-statut.EN_COURS {
+  background: var(--spg-rouge-clair);
+  color: var(--spg-rouge);
+}
+
+.modale .sit-infos.inc-infos {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.modale .inc-infos .sit-info {
+  animation: inc-monte 0.45s var(--spg-ease) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+.modale .inc-infos .sit-info dd {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+.modale .inc-infos .inc-info-large {
+  grid-column: 1 / -1;
+}
+
+.modale .inc-bloc {
+  margin: 0 0 14px;
+  animation: inc-monte 0.45s var(--spg-ease) both;
+}
+
+.modale .inc-bloc h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--spg-txt);
+}
+
+.modale .inc-bloc h3 small {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--spg-vert-clair);
+  color: var(--spg-vert-fonce);
+  font-size: 0.65rem;
+  font-weight: 800;
+}
+
+.modale .inc-texte {
+  margin: 0;
+  padding: 12px 15px;
+  border-radius: 15px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid var(--spg-vert);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--spg-txt);
+  white-space: pre-wrap;
+}
+
+.modale .inc-aide {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--spg-txt2);
+}
+
+/* Preuves */
+.modale .inc-preuves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.modale .inc-preuves a {
+  display: block;
+}
+
+.modale .inc-preuves img,
+.modale .inc-preuve-pdf {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  transition: transform 0.35s var(--spg-ease), box-shadow 0.35s ease;
+}
+
+.modale .inc-preuves img {
+  object-fit: cover;
+}
+
+.modale .inc-preuve-pdf {
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--spg-rouge);
+  background: var(--spg-rouge-clair);
+  border-color: #fecdd3;
+}
+
+.modale .inc-preuves a:hover img,
+.modale .inc-preuves a:hover .inc-preuve-pdf {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 24px -14px rgba(13, 148, 136, 0.35);
+}
+
+.modale .inc-ajout-preuves {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Pop-up : champs (formulaire et rétablissement) ---------- */
+
+.modale .inc-formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modale .inc-ligne {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.modale .inc-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 12px;
+}
+
+.modale .inc-formulaire .inc-champ,
+.modale .inc-ligne .inc-champ {
+  margin-bottom: 0;
+}
+
+.modale .inc-champ > span {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--spg-txt);
+}
+
+.modale .inc-champ input[type="text"],
+.modale .inc-champ input[type="datetime-local"],
+.modale .inc-champ select,
+.modale .inc-champ textarea {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: var(--spg-txt);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: border-color 0.25s, background 0.25s, box-shadow 0.25s, transform 0.3s var(--spg-ease);
+}
+
+.modale .inc-champ textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.modale .inc-champ input:focus,
+.modale .inc-champ select:focus,
+.modale .inc-champ textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--spg-vert);
+  box-shadow: 0 0 0 4px var(--spg-vert-clair);
+  transform: translateY(-1px);
+}
+
+.modale .inc-champ input:disabled,
+.modale .inc-champ select:disabled,
+.modale .inc-champ textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Champ « fichier » */
+.modale input[type="file"] {
+  max-width: 100%;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--spg-txt2);
+}
+
+.modale input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--spg-bord-vert);
+  border-radius: 999px;
+  background: var(--spg-vert-brume);
+  color: var(--spg-vert-fonce);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+
+.modale input[type="file"]::file-selector-button:hover {
+  background: var(--spg-vert-clair);
+}
+
+/* Choix de la gravité */
+.modale .inc-choix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.modale .inc-choix-bouton {
+  padding: 9px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--spg-txt2);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.35s var(--spg-ressort);
+}
+
+.modale .inc-choix-bouton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+}
+
+.modale .inc-choix-bouton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.modale .inc-choix-bouton.actif {
+  color: #ffffff;
+  border-color: transparent;
+  background: linear-gradient(135deg, #64748b, #94a3b8);
+}
+
+.modale .inc-choix-bouton.MAJEURE.actif {
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+}
+
+.modale .inc-choix-bouton.CRITIQUE.actif {
+  background: linear-gradient(135deg, #e11d48, #f43f5e);
+}
+
+/* Rétablissement */
+.modale .inc-retablissement {
+  padding: 14px 16px;
+  border-radius: 15px;
+  background: var(--spg-vert-brume);
+  border: 1px solid var(--spg-bord-vert);
+}
+
+.modale .inc-retablissement h3 {
+  color: var(--spg-vert-fonce);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 860px) {
+  .inc-page .spg-pills.inc-pills {
+    overflow-x: auto;
   }
-  
-  /* ---------- Rangées de cartes ---------- */
-  
-  .sup-rangee {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    gap: 14px;
+
+  .modale .sit-infos.inc-infos {
+    grid-template-columns: repeat(2, 1fr);
   }
-  
-  .sup-carte-bloc {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 280px;
-    padding: 16px 18px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.78);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    backdrop-filter: blur(14px) saturate(140%);
-    border: 1px solid var(--bordure, #e5e7eb);
-    border-radius: 20px;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-    animation: sup-apparition 0.45s ease-out both;
+}
+
+@media (max-width: 560px) {
+  .modale .sit-infos.inc-infos,
+  .modale .inc-ligne {
+    grid-template-columns: 1fr;
   }
-  
-  .sup-carte-bloc h3 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--texte, #343434);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inc-point,
+  .inc-etat::before,
+  .modale .inc-infos .sit-info,
+  .modale .inc-bloc {
+    animation: none;
   }
-  
-  .sup-bloc-tete {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 32px;
-    margin-bottom: 8px;
-  }
-  
-  /* Zone qui prend toute la hauteur restante de la carte */
-  .sup-zone {
-    position: relative;
-    flex: 1 1 0%;
-    min-height: 0;
-  }
-  
-  .sup-zone-interieur {
-    position: absolute;
-    inset: 0;
-  }
-  
-  .sup-vide {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    margin: 0;
-    font-size: 0.92rem;
-    color: var(--texte-doux, #5b6168);
-    background: rgba(250, 252, 251, 0.8);
-    border: 1px dashed var(--bordure, #e5e7eb);
-    border-radius: 14px;
-  }
-  
-  /* ---------- Choix du mois ---------- */
-  
-  .sup-mois {
-    min-height: 44px;
-    margin: -6px 0;
-    padding: 0 14px;
-    font: inherit;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--texte, #343434);
-    background: #ffffff;
-    border: 1px solid var(--bordure, #e5e7eb);
-    border-radius: 14px;
-    cursor: pointer;
-  }
-  
-  .sup-mois:focus-visible {
-    outline: 2px solid var(--vert, #007a3d);
-    outline-offset: 2px;
-  }
-  
-  /* ---------- Jumeau numérique (place réservée) ---------- */
-  
-  .sup-puce-bientot {
-    padding: 3px 10px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--texte-doux, #5b6168);
-    background: #f3f4f6;
-    border-radius: 999px;
-  }
-  
-  .sup-jumeau-vide {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 12px;
-    text-align: center;
-    background: rgba(250, 252, 251, 0.8);
-    border: 1px dashed var(--bordure, #e5e7eb);
-    border-radius: 14px;
-  }
-  
-  .sup-jumeau-vide svg {
-    width: auto;
-    height: 52%;
-    min-height: 48px;
-    max-height: 130px;
-    color: #9ca3af;
-  }
-  
-  .sup-jumeau-vide strong {
-    font-size: 0.95rem;
-    color: var(--texte, #343434);
-  }
-  
-  .sup-jumeau-vide p {
-    max-width: 300px;
-    margin: 0;
-    font-size: 0.82rem;
-    line-height: 1.4;
-    color: var(--texte-doux, #5b6168);
-  }
-  
-  /* ---------- Carte de Madagascar (Leaflet) ---------- */
-  
-  .sup-carte-reelle {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    background: #f3f4f6;
-    border-radius: 14px;
-  }
-  
-  .sup-carte-legende {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 1000;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    margin: 0;
-    padding: 6px 12px;
-    list-style: none;
-    font-size: 0.78rem;
-    color: var(--texte, #343434);
-    background: rgba(255, 255, 255, 0.85);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    border: 1px solid var(--bordure, #e5e7eb);
-    border-radius: 12px;
-  }
-  
-  .sup-carte-legende li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-  }
-  
-  .sup-carte-legende strong {
-    font-weight: 700;
-  }
-  
-  .sup-pastille {
-    flex-shrink: 0;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-  }
-  
-  /* ---------- Anneau de gravité ---------- */
-  
-  .sup-donut-zone {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-  }
-  
-  .sup-donut-graphe {
-    position: relative;
-    flex: 0 0 auto;
-    height: 100%;
-    max-height: 220px;
-    aspect-ratio: 1 / 1;
-  }
-  
-  .sup-donut-centre {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-  }
-  
-  .sup-donut-centre strong {
-    font-size: 1.5rem;
-    font-weight: 800;
-    line-height: 1;
-    color: var(--texte, #343434);
-  }
-  
-  .sup-donut-centre span {
-    margin-top: 4px;
-    font-size: 0.76rem;
-    color: var(--texte-doux, #5b6168);
-  }
-  
-  .sup-donut-legende {
-    display: flex;
-    flex: 1 1 0%;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 200px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  
-  .sup-donut-legende li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 0.86rem;
-    color: var(--texte, #343434);
-  }
-  
-  .sup-donut-nom {
-    flex: 1;
-  }
-  
-  .sup-donut-valeur {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    font-weight: 700;
-  }
-  
-  .sup-donut-valeur small {
-    min-width: 36px;
-    text-align: right;
-    font-size: 0.76rem;
-    font-weight: 500;
-    color: var(--texte-doux, #5b6168);
-  }
-  
-  /* ---------- Page sans défilement : les rangées se partagent la hauteur ---------- */
-  
-  @media (min-width: 1101px) and (min-height: 700px) {
-    .tdb-page--ecran .sup-rangee {
-      flex: 1 1 0%;
-      grid-template-rows: minmax(0, 1fr);
-      min-height: 0;
-    }
-  
-    .tdb-page--ecran .sup-rangee--haut {
-      flex-grow: 1.15;
-    }
-  
-    .tdb-page--ecran .sup-carte-bloc {
-      min-height: 0;
-    }
-  }
-  
-  /* ---------- Adaptation aux écrans ---------- */
-  
-  @media (max-width: 1100px) {
-    .sup-rangee {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  
-  /* ---------- Animation ---------- */
-  
-  @keyframes sup-apparition {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  
-  @media (prefers-reduced-motion: reduce) {
-    .sup-carte-bloc {
-      animation: none;
-    }
-  }
+}

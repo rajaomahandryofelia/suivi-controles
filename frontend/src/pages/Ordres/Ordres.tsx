@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { isAxiosError, isCancel } from "axios";
 import api from "../../api/client";
-import BoutonRetour from "../../components/BoutonRetour";
-import Notification from "../../components/Notification";
-import PanneauIle from "../../components/PanneauIle";
-import type { Origine } from "../../components/PanneauIle";
+import { AttenteCentre } from "../../components/joge/Progression";
+import Notification from "../../components/layout/Notification";
+import PanneauIle from "../../components/layout/PanneauIle";
+import type { Origine } from "../../components/layout/PanneauIle";
 import "./Ordres.css";
 
 type TypeOrdre = "MISSION" | "ROUTE";
@@ -17,7 +17,6 @@ interface Ordre {
   date_emission: string;
   controleur_id: number;
   controleur: string;
-  // TOURNEE : rattaché à une tournée ; MISSION : ordre d'une mission isolée
   portee: "TOURNEE" | "MISSION";
   tournee_id: number | null;
   mission_id: number | null;
@@ -52,6 +51,9 @@ interface EtatNotification {
 }
 
 const TAILLE_PAGE = 15;
+const DUREE_MINI_ATTENTE = 850;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 const LIBELLE_TYPE: Record<TypeOrdre, string> = {
   MISSION: "Ordre de mission",
   ROUTE: "Ordre de route",
@@ -59,22 +61,22 @@ const LIBELLE_TYPE: Record<TypeOrdre, string> = {
 
 const SEGMENTS: { valeur: string; libelle: string }[] = [
   { valeur: "", libelle: "Tous" },
-  { valeur: "MISSION", libelle: "Ordres de mission" },
-  { valeur: "ROUTE", libelle: "Ordres de route" },
+  { valeur: "MISSION", libelle: "Mission" },
+  { valeur: "ROUTE", libelle: "Route" },
 ];
+
+const indice = (i: number) => ({ "--i": i }) as CSSProperties;
 
 function formaterDate(valeur: string): string {
   const [annee, mois, jour] = valeur.slice(0, 10).split("-");
   return annee && mois && jour ? `${jour}/${mois}/${annee}` : valeur;
 }
 
-// Centre d'un élément : point de départ de l'animation du panneau
 function origineDe(el: Element): Origine {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-// Chemin de l'API du PDF : un ordre isolé passe par la mission, les autres par la tournée
 function cheminPdf(ordre: Ordre): string {
   if (ordre.portee === "MISSION") {
     return `/controles/missions/${ordre.mission_id}/ordre-mission/`;
@@ -83,15 +85,50 @@ function cheminPdf(ordre: Ordre): string {
   return `/controles/tournees/${ordre.tournee_id}/${chemin}/`;
 }
 
-// Page du trajet : une mission isolée a son trajet, une tournée enchaîne ceux de ses missions
 function cheminTrajet(ordre: Ordre): string {
   return ordre.portee === "MISSION"
     ? `/trajets/${ordre.mission_id}`
     : `/trajets/tournee/${ordre.tournee_id}`;
 }
 
+function IconeRecherche() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    </svg>
+  );
+}
+
+function IconeUtilisateur() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+    </svg>
+  );
+}
+
 export default function Ordres() {
-  // Filtres (la recherche est retardée de 300 ms pour ne pas interroger le serveur à chaque touche)
   const [saisie, setSaisie] = useState("");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
@@ -109,6 +146,10 @@ export default function Ordres() {
   const [ouverture, setOuverture] = useState<string | null>(null);
   const [panneau, setPanneau] = useState<EtatPanneau | null>(null);
   const [notification, setNotification] = useState<EtatNotification | null>(null);
+
+  const [attenteActif, setAttenteActif] = useState(false);
+  const [attenteLibelle, setAttenteLibelle] = useState<string | undefined>(undefined);
+  const [attenteSucces, setAttenteSucces] = useState(true);
 
   const notifier = useCallback((typeNotif: "succes" | "erreur", texte: string) => {
     setNotification({ cle: Date.now(), type: typeNotif, texte });
@@ -187,23 +228,32 @@ export default function Ordres() {
     setPage(1);
   }
 
-  // Même logique que TelechargerOrdres : appel API en blob puis ouverture du PDF
   async function ouvrirPdf(ordre: Ordre) {
     const cle = `${ordre.type}-${ordre.numero}`;
+    const debut = Date.now();
     setOuverture(cle);
+    setAttenteSucces(true);
+    setAttenteLibelle(`Préparation du PDF ${ordre.numero}…`);
+    setAttenteActif(true);
+
     try {
       const r = await api.get(cheminPdf(ordre), { responseType: "blob" });
       const url = URL.createObjectURL(new Blob([r.data], { type: "application/pdf" }));
+      const reste = DUREE_MINI_ATTENTE - (Date.now() - debut);
+      if (reste > 0) await pause(reste);
       window.open(url, "_blank");
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setAttenteActif(false);
     } catch {
+      setAttenteSucces(false);
+      setAttenteActif(false);
       notifier("erreur", `Le document ${ordre.numero} n'a pas pu être ouvert.`);
     } finally {
       setOuverture(null);
     }
   }
 
-  function surTouche(e: KeyboardEvent<HTMLTableRowElement>, ordre: Ordre) {
+  function surToucheCarte(e: KeyboardEvent<HTMLElement>, ordre: Ordre) {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       setPanneau({ ordre, origine: origineDe(e.currentTarget) });
@@ -212,34 +262,118 @@ export default function Ordres() {
 
   const premiereCharge = chargement && reponse === null;
   const total = reponse?.count ?? 0;
+  const resultats = reponse?.resultats ?? [];
+  const indexSegment = SEGMENTS.findIndex((s) => s.valeur === type);
 
   return (
     <div className="ord-page">
-      <BoutonRetour vers="/" texte="Retour au tableau de bord" />
 
-      <div className="entete-page">
-        <h1>Ordres délivrés</h1>
-      </div>
-      <p className="ord-intro">
-        Registre des ordres de mission et des ordres de route délivrés, avec leur numéro officiel,
-        le contrôleur concerné et la mission associée.
-        {reponse && (
-          <strong className="ord-compte">
-            {total} {total > 1 ? "ordres" : "ordre"}
-            {filtresActifs ? " trouvés" : ""}
-          </strong>
-        )}
-      </p>
+      {/* En-tête */}
+      <header className="ord-topbar">
+        <div className="ord-topbar-left">
+          <div className="ord-pastille">
+            <span className="ord-dot" aria-hidden="true" />
+            {reponse
+              ? `Registre officiel · ${total} ${total > 1 ? "ordres" : "ordre"}`
+              : "Registre officiel"}
+          </div>
+          <h1 className="ord-titre">Ordres délivrés</h1>
+          <p className="ord-sous-titre">
+            Consultez et gérez vos ordres de mission et ordres de route délivrés.
+          </p>
+        </div>
 
-      {/* Pilule : type d'ordre */}
-      <div className="ord-ilot-zone">
-        <div className="ord-ilot" role="group" aria-label="Filtrer par type d'ordre">
+        <div className="ord-topbar-right">
+          {filtresActifs && (
+            <button type="button" className="ord-btn-verre" onClick={reinitialiser}>
+              Réinitialiser
+            </button>
+          )}
+
+          <Link to="/missions" className="ord-btn-primaire">
+            Attribuer une mission
+            <span className="ord-btn-icone" aria-hidden="true">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </span>
+          </Link>
+        </div>
+      </header>
+
+      {/* Barre d'outils UNIFIÉE (recherche + filtres + segments) */}
+      <div className="ord-toolbar">
+        <label className="ord-recherche">
+          <IconeRecherche />
+          <input
+            id="ord-q"
+            type="search"
+            value={saisie}
+            onChange={(e) => setSaisie(e.target.value)}
+            placeholder="Rechercher un numéro, un contrôleur…"
+            aria-label="Rechercher un ordre"
+            autoComplete="off"
+          />
+          {reponse && !chargement && (
+            <span className="ord-compte">
+              {total} résultat{total > 1 ? "s" : ""}
+            </span>
+          )}
+        </label>
+
+        <select
+          className="ord-select"
+          value={controleur}
+          onChange={changer(setControleur)}
+          aria-label="Filtrer par contrôleur"
+        >
+          <option value="">Tous les contrôleurs</option>
+          {controleurs.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nom}
+            </option>
+          ))}
+        </select>
+
+        <input
+          type="date"
+          className="ord-select"
+          value={du}
+          max={au || undefined}
+          onChange={changer(setDu)}
+          aria-label="Délivré du"
+        />
+
+        <input
+          type="date"
+          className="ord-select"
+          value={au}
+          min={du || undefined}
+          onChange={changer(setAu)}
+          aria-label="Délivré au"
+        />
+
+        <div
+          className="ord-pills"
+          style={{ "--n": indexSegment } as CSSProperties}
+          role="group"
+          aria-label="Filtrer par type d'ordre"
+        >
+          <span className="ord-pills-indic" aria-hidden="true" />
           {SEGMENTS.map((s) => (
             <button
               key={s.valeur || "tous"}
               type="button"
               aria-pressed={type === s.valeur}
-              className={`ord-segment${type === s.valeur ? " actif" : ""}`}
+              className={`ord-pill${type === s.valeur ? " active" : ""}`}
               onClick={() => choisirType(s.valeur)}
             >
               {s.libelle}
@@ -248,187 +382,151 @@ export default function Ordres() {
         </div>
       </div>
 
-      {/* Recherche et filtres */}
-      <form className="ord-filtres" role="search" onSubmit={(e) => e.preventDefault()}>
-        <div className="ord-champ ord-champ-large">
-          <label htmlFor="ord-q">Recherche</label>
-          <input
-            id="ord-q"
-            type="search"
-            placeholder="Numéro ou contrôleur…"
-            value={saisie}
-            onChange={(e) => setSaisie(e.target.value)}
-            autoComplete="off"
-          />
-        </div>
-
-        <div className="ord-champ">
-          <label htmlFor="ord-controleur">Contrôleur</label>
-          <select id="ord-controleur" value={controleur} onChange={changer(setControleur)}>
-            <option value="">Tous les contrôleurs</option>
-            {controleurs.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nom}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="ord-champ">
-          <label htmlFor="ord-du">Délivré du</label>
-          <input id="ord-du" type="date" value={du} max={au || undefined} onChange={changer(setDu)} />
-        </div>
-
-        <div className="ord-champ">
-          <label htmlFor="ord-au">au</label>
-          <input id="ord-au" type="date" value={au} min={du || undefined} onChange={changer(setAu)} />
-        </div>
-
-        {filtresActifs && (
-          <button type="button" className="ord-reinit" onClick={reinitialiser}>
-            Réinitialiser
-          </button>
-        )}
-      </form>
-
       <p className="ord-sr" role="status" aria-live="polite">
         {reponse && !chargement ? `${total} résultat${total > 1 ? "s" : ""}` : ""}
       </p>
 
-      {erreur ? (
-        <div className="ord-message erreur" role="alert">
-          <span>{erreur}</span>
-          <button type="button" className="ord-reinit" onClick={() => setTentative((n) => n + 1)}>
-            Réessayer
-          </button>
-        </div>
-      ) : premiereCharge ? (
-        <div className="ord-chargement" role="status" aria-live="polite">
-          <span className="ord-spinner" aria-hidden="true" />
-          Chargement des ordres…
-        </div>
-      ) : reponse && total === 0 ? (
-        <div className="ord-tableau-cadre">
-          <p className="ord-vide">
-            {filtresActifs ? (
-              <>
-                Aucun ordre ne correspond. Modifiez la recherche ou les filtres.{" "}
-                <button type="button" className="ord-lien" onClick={reinitialiser}>
-                  Réinitialiser les filtres
-                </button>
-              </>
-            ) : (
-              <>
-                Aucun ordre délivré pour le moment. Les ordres sont délivrés lorsque vous
-                attribuez une mission, depuis la page Missions.{" "}
-                <Link to="/missions" className="ord-lien">
-                  Aller aux missions
-                </Link>
-              </>
-            )}
-          </p>
-        </div>
-      ) : reponse ? (
-        <div className="ord-tableau-cadre" aria-busy={chargement}>
-          <div className={chargement ? "ord-en-cours" : undefined}>
-            <table className="ord-tableau">
-              <caption className="ord-sr">Ordres de mission et ordres de route délivrés</caption>
-              <thead>
-                <tr>
-                  <th>Type</th>
-                  <th>Numéro</th>
-                  <th>Délivré le</th>
-                  <th>Contrôleur</th>
-                  <th>Date du contrôle</th>
-                  <th>Statut</th>
-                  <th>Document</th>
-                  <th aria-hidden="true" />
-                </tr>
-              </thead>
-              <tbody>
-                {reponse.resultats.map((o) => {
-                  const cle = `${o.type}-${o.numero}`;
-                  const isole = o.portee === "MISSION";
-                  return (
-                    <tr
-                      key={cle}
-                      tabIndex={0}
-                      onClick={(e) => setPanneau({ ordre: o, origine: { x: e.clientX, y: e.clientY } })}
-                      onKeyDown={(e) => surTouche(e, o)}
-                    >
-                      <td>
-                        <span className={`ord-type ${o.type}`}>{LIBELLE_TYPE[o.type]}</span>
-                      </td>
-                      <td className="ord-numero">{o.numero}</td>
-                      <td className="ord-date">{formaterDate(o.date_emission)}</td>
-                      <td>{o.controleur}</td>
-                      <td className="ord-date">
-                        {formaterDate(o.date_tournee)}
-                        {isole && <span className="ord-isole">Mission isolée</span>}
-                      </td>
-                      <td>
-                        <span className={`ord-statut ${o.statut}`}>{o.statut_libelle}</span>
-                      </td>
-                      <td>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                          <button
-                            type="button"
-                            className="bouton"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              ouvrirPdf(o);
-                            }}
-                            disabled={ouverture !== null}
-                            aria-label={`Ouvrir le PDF de ${LIBELLE_TYPE[o.type].toLowerCase()} ${o.numero}`}
-                          >
-                            {ouverture === cle ? "Ouverture…" : "Ouvrir le PDF"}
-                          </button>
-                          <Link
-                            to={cheminTrajet(o)}
-                            className="ord-bouton-lien"
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label={`Voir le trajet de ${LIBELLE_TYPE[o.type].toLowerCase()} ${o.numero}`}
-                          >
-                            Voir le trajet
-                          </Link>
-                        </div>
-                      </td>
-                      <td className="ord-chevron" aria-hidden="true">
-                        ›
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      {/* Contenu principal */}
+      <section className="ord-main">
+        {erreur ? (
+          <div className="ord-erreur" role="alert">
+            <span>{erreur}</span>
+            <button type="button" onClick={() => setTentative((n) => n + 1)}>
+              Réessayer
+            </button>
           </div>
+        ) : premiereCharge ? (
+          <div className="ord-grille" aria-busy="true" aria-label="Chargement des ordres">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="ord-squelette" style={indice(i)}>
+                <span className="l1" />
+                <span className="l2" />
+                <span className="l3" />
+              </div>
+            ))}
+          </div>
+        ) : reponse && total === 0 ? (
+          <div className="ord-vide">
+            <strong>Aucun ordre trouvé</strong>
+            <p>
+              {filtresActifs ? (
+                <>
+                  Modifiez la recherche ou les filtres, ou{" "}
+                  <button type="button" onClick={reinitialiser}>
+                    réinitialisez les filtres
+                  </button>
+                  .
+                </>
+              ) : (
+                <>
+                  Les ordres apparaissent ici lorsque vous attribuez une mission.{" "}
+                  <Link to="/missions">Aller aux missions</Link>
+                </>
+              )}
+            </p>
+          </div>
+        ) : reponse ? (
+          <div aria-busy={chargement} className={chargement ? "ord-en-cours" : undefined}>
+            <div className="ord-grille">
+              {resultats.map((o, i) => {
+                const cle = `${o.type}-${o.numero}`;
+                const isole = o.portee === "MISSION";
+                const estRoute = o.type === "ROUTE";
+                return (
+                  <article
+                    key={cle}
+                    className={`ord-site${estRoute ? " ord-route" : ""}`}
+                    style={indice(Math.min(i, 12))}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) =>
+                      setPanneau({ ordre: o, origine: { x: e.clientX, y: e.clientY } })
+                    }
+                    onKeyDown={(e) => surToucheCarte(e, o)}
+                  >
+                    <div className="ord-site-haut">
+                      <span className="ord-site-type">{LIBELLE_TYPE[o.type]}</span>
+                      <span className={`ord-site-statut ${o.statut}`}>
+                        {o.statut_libelle}
+                      </span>
+                    </div>
 
-          {reponse.pages > 1 && (
-            <nav className="ord-pagination" aria-label="Pagination des ordres">
-              <button
-                type="button"
-                className="ord-page-btn"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={reponse.page <= 1 || chargement}
-              >
-                Précédent
-              </button>
-              <span aria-current="page">
-                Page {reponse.page} sur {reponse.pages}
-              </span>
-              <button
-                type="button"
-                className="ord-page-btn"
-                onClick={() => setPage((p) => Math.min(reponse.pages, p + 1))}
-                disabled={reponse.page >= reponse.pages || chargement}
-              >
-                Suivant
-              </button>
-            </nav>
-          )}
-        </div>
-      ) : null}
+                    <div className="ord-site-corps">
+                      <h3>{o.numero}</h3>
+                      <p>
+                        <IconeUtilisateur />
+                        <span>{o.controleur}</span>
+                      </p>
+                    </div>
 
+                    <div className="ord-site-pied">
+                      <div className="ord-site-pied-info">
+                        <span>
+                          Contrôle le {formaterDate(o.date_tournee)}
+                          {isole ? " · Isolée" : ""}
+                        </span>
+                        <strong>Délivré le {formaterDate(o.date_emission)}</strong>
+                      </div>
+
+                      <div
+                        className="ord-site-actions"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          className="ord-btn-pdf"
+                          onClick={() => ouvrirPdf(o)}
+                          disabled={ouverture !== null}
+                          aria-label={`Ouvrir le PDF de ${LIBELLE_TYPE[
+                            o.type
+                          ].toLowerCase()} ${o.numero}`}
+                        >
+                          {ouverture === cle ? "…" : "PDF"}
+                        </button>
+                        <Link
+                          to={cheminTrajet(o)}
+                          className="ord-pastille-lien"
+                          aria-label={`Voir le trajet de ${LIBELLE_TYPE[
+                            o.type
+                          ].toLowerCase()} ${o.numero}`}
+                        >
+                          Trajet
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {reponse.pages > 1 && (
+              <nav className="ord-pagination" aria-label="Pagination des ordres">
+                <button
+                  type="button"
+                  className="ord-page-btn"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={reponse.page <= 1 || chargement}
+                >
+                  Précédent
+                </button>
+                <span aria-current="page">
+                  Page {reponse.page} sur {reponse.pages}
+                </span>
+                <button
+                  type="button"
+                  className="ord-page-btn"
+                  onClick={() => setPage((p) => Math.min(reponse.pages, p + 1))}
+                  disabled={reponse.page >= reponse.pages || chargement}
+                >
+                  Suivant
+                </button>
+              </nav>
+            )}
+          </div>
+        ) : null}
+      </section>
+
+      {/* Modale / Panneau Détail */}
       {panneau && (
         <PanneauIle
           titre={panneau.ordre.numero}
@@ -443,7 +541,7 @@ export default function Ordres() {
             return (
               <div className="ile-vue">
                 <div className="ord-badges">
-                  <span className={`ord-type ${o.type}`}>{LIBELLE_TYPE[o.type]}</span>
+                  <span className={`ord-tag ${o.type}`}>{LIBELLE_TYPE[o.type]}</span>
                   <span className={`ord-statut ${o.statut}`}>{o.statut_libelle}</span>
                   {isole && <span className="ord-isole-badge">Mission isolée</span>}
                 </div>
@@ -479,7 +577,7 @@ export default function Ordres() {
                 <div className="ord-panneau-actions">
                   <button
                     type="button"
-                    className="bouton"
+                    className="ord-btn-pdf"
                     onClick={() => ouvrirPdf(o)}
                     disabled={ouverture !== null}
                   >
@@ -489,12 +587,20 @@ export default function Ordres() {
                     Voir le trajet
                   </Link>
                   <Link
-                    to={isole ? `/missions?mission=${o.mission_id}` : `/missions?tournee=${o.tournee_id}`}
+                    to={
+                      isole
+                        ? `/missions?mission=${o.mission_id}`
+                        : `/missions?tournee=${o.tournee_id}`
+                    }
                     className="ord-bouton-lien"
                   >
                     Voir la mission
                   </Link>
-                  <button type="button" className="ord-bouton-lien" onClick={fermer}>
+                  <button
+                    type="button"
+                    className="ord-bouton-lien"
+                    onClick={fermer}
+                  >
                     Fermer
                   </button>
                 </div>
@@ -512,6 +618,12 @@ export default function Ordres() {
           onFermer={fermerNotification}
         />
       )}
+
+      <AttenteCentre
+        actif={attenteActif}
+        libelle={attenteLibelle}
+        succes={attenteSucces}
+      />
     </div>
   );
 }

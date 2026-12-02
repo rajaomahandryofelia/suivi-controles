@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
-import Layout from "./components/Layout";
+import Layout from "./components/layout/Layout";
 import Connexion from "./pages/Authentification/Connexion";
 import Inscription from "./pages/Authentification/Inscription";
 import Conventions from "./pages/Conventions/Conventions";

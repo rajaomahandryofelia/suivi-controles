@@ -1,623 +1,288 @@
-/* Page Non-conformités : préfixe « nc- » (même langage visuel que la page Missions) */
+/* ============================================================
+   Page Non-conformités — même design que la page Sites
+   Les styles de base (spg-*, modale, sit-*, bouton, attente…)
+   viennent de ../Sites/Sites.css. Ce fichier ajoute seulement
+   ce qui est propre aux non-conformités (préfixe « nc- »).
+   ============================================================ */
 
-.nc-message {
-  margin-bottom: 18px;
-  padding: 12px 14px;
-  font-size: 0.9rem;
-  border-radius: 8px;
+@keyframes nc-monte {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
-.nc-message.erreur {
-  color: #8f1218;
-  background: #fef2f2;
-  border: 1px solid #fbd0d2;
-  border-left: 3px solid var(--rouge);
+@keyframes nc-pulse-rouge {
+  0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+  100% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
 }
 
-/* ---------- Pilule : verre transparent, animée ---------- */
+@keyframes nc-pulse-ambre {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+  100% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
 
-.nc-ilot-zone {
-  position: sticky;
-  top: 14px;
-  z-index: 5;
+/* ---------- Message « mission filtrée » ---------- */
+
+.nc-filtre-mission {
   display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-  pointer-events: none;
-}
-
-.nc-ilot {
-  display: inline-flex;
   align-items: center;
-  gap: 2px;
-  max-width: 100%;
-  padding: 5px;
-  overflow-x: auto;
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(0, 122, 61, 0.22);
-  border-radius: 999px;
-  box-shadow: 0 10px 30px rgba(0, 122, 61, 0.14), 0 2px 8px rgba(16, 24, 40, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  pointer-events: auto;
-  scrollbar-width: none;
-  animation: nc-ilot-entree 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 11px 18px;
+  border-radius: 16px;
+  background: var(--spg-vert-brume);
+  border: 1px solid var(--spg-bord-vert);
+  color: var(--spg-vert-fonce);
+  font-size: 0.82rem;
+  font-weight: 700;
+  animation: nc-monte 0.5s var(--spg-ease) both;
 }
 
-.nc-ilot::-webkit-scrollbar {
-  display: none;
-}
-
-.nc-segment {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 16px;
-  font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--texte-doux);
-  background: transparent;
-  border: none;
+.nc-filtre-mission button {
+  padding: 6px 14px;
+  border: 0;
   border-radius: 999px;
+  background: var(--spg-vert);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
   cursor: pointer;
-  transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease,
-    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.35s var(--spg-ressort);
 }
 
-/* Le segment sous le curseur se colore en vert */
-.nc-segment:hover {
-  color: var(--vert);
-  background: rgba(0, 122, 61, 0.12);
-  transform: translateY(-1px);
+.nc-filtre-mission button:hover {
+  transform: translateY(-2px);
 }
 
-.nc-segment:active {
-  transform: scale(0.95);
+/* ---------- Segments : nombre variable ---------- */
+
+.nc-page .spg-pills.nc-pills {
+  grid-template-columns: repeat(var(--nb, 4), 1fr);
 }
 
-.nc-segment:focus-visible {
-  outline: 2px solid var(--vert);
-  outline-offset: -2px;
+.nc-page .nc-pills .spg-pills-indic {
+  width: calc((100% - 10px) / var(--nb, 4));
 }
 
-/* Le segment choisi : plein, avec un petit rebond */
-.nc-segment.actif {
-  color: #ffffff;
-  background: linear-gradient(135deg, #00a152, #007a3d);
-  box-shadow: 0 4px 14px rgba(0, 122, 61, 0.38);
-  animation: nc-segment-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+/* Le segment « En retard » colore l'indicateur en rouge */
+.nc-page .nc-pills.sur-retard .spg-pills-indic {
+  background: linear-gradient(135deg, #e11d48, #f43f5e);
+  box-shadow: 0 6px 14px rgba(225, 29, 72, 0.32);
 }
 
-.nc-segment.actif:hover {
-  color: #ffffff;
-  background: linear-gradient(135deg, #00a152, #006232);
-}
-
-/* « En retard » : rouge */
-.nc-segment.retard:hover {
-  color: var(--rouge);
-  background: rgba(237, 28, 36, 0.1);
-}
-
-.nc-segment.retard.actif {
-  color: #ffffff;
-  background: linear-gradient(135deg, #f0434a, #ed1c24);
-  box-shadow: 0 4px 14px rgba(237, 28, 36, 0.38);
-}
-
-.nc-segment.retard.actif:hover {
-  color: #ffffff;
-  background: linear-gradient(135deg, #f0434a, #d4141b);
-}
-
-/* Petit point rouge : des délais sont dépassés */
 .nc-point {
-  width: 8px;
-  height: 8px;
-  background: var(--rouge);
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  animation: nc-point-pulse 1.8s ease-in-out infinite;
+  flex-shrink: 0;
+  background: var(--spg-rouge);
+  animation: nc-pulse-rouge 1.8s ease-out infinite;
 }
 
-.nc-segment.actif .nc-point {
+.nc-pills .spg-pill.active .nc-point {
   background: #ffffff;
   animation: none;
 }
 
-@keyframes nc-ilot-entree {
-  from {
-    opacity: 0;
-    transform: translateY(-14px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
+/* ---------- Gravité (carte et pop-up) ---------- */
 
-@keyframes nc-segment-pop {
-  0% {
-    transform: scale(0.9);
-  }
-  60% {
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes nc-point-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(237, 28, 36, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(237, 28, 36, 0);
-  }
-}
-
-/* ---------- Liste ---------- */
-
-.nc-tableau-cadre {
-  overflow-x: auto;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid var(--bordure);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-}
-
-.nc-tableau {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.92rem;
-}
-
-.nc-tableau th {
-  padding: 12px 16px;
-  text-align: left;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--texte-doux);
-  background: #fafcfb;
-  border-bottom: 1px solid var(--bordure);
-  white-space: nowrap;
-}
-
-.nc-tableau td {
-  padding: 14px 16px;
-  vertical-align: middle;
-  border-top: 1px solid var(--bordure);
-}
-
-.nc-tableau tbody tr {
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.nc-tableau tbody tr:first-child td {
-  border-top: none;
-}
-
-.nc-tableau tbody tr:hover {
-  background: #f1f9f4;
-}
-
-.nc-tableau tbody tr:focus-visible {
-  outline: 2px solid var(--vert);
-  outline-offset: -2px;
-}
-
-/* Délai dépassé */
-.nc-tableau tbody tr.retard {
-  background: #fffafa;
-}
-
-.nc-tableau tbody tr.retard:hover {
-  background: #fff1f1;
-}
-
-.nc-tableau tbody tr.retard td:first-child {
-  box-shadow: inset 3px 0 0 var(--rouge);
-}
-
-.nc-chevron {
-  width: 32px;
-  font-size: 1.5rem;
-  line-height: 1;
-  text-align: right;
-  color: #9ca3af;
-  transition: color 0.2s ease, transform 0.2s ease;
-}
-
-.nc-tableau tbody tr:hover .nc-chevron {
-  color: var(--vert);
-  transform: translateX(2px);
-}
-
-.nc-col-site strong {
-  display: block;
-  color: var(--texte);
-}
-
-.nc-col-site span {
-  font-size: 0.82rem;
-  color: var(--texte-doux);
-}
-
-.nc-col-constat {
-  min-width: 220px;
-  max-width: 380px;
-}
-
-.nc-constat {
-  display: block;
-  color: var(--texte);
-}
-
-/* Consigne au contrôleur : quoi vérifier sur place */
-.nc-indice {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #8a6d00;
-}
-
-/* Gravité : un point de couleur et un mot */
 .nc-gravite {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.86rem;
-  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
   white-space: nowrap;
-  color: var(--texte);
 }
 
 .nc-gravite i {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 
-.nc-gravite.MINEURE i {
-  background: #94a3b8;
+.nc-gravite.MINEURE { background: #f1f5f9; color: var(--spg-txt2); }
+.nc-gravite.MINEURE i { background: #94a3b8; }
+
+.nc-gravite.MAJEURE { background: var(--spg-ambre-clair); color: var(--spg-ambre); }
+.nc-gravite.MAJEURE i { background: #f59e0b; }
+
+.nc-gravite.CRITIQUE { background: var(--spg-rouge-clair); color: var(--spg-rouge); }
+.nc-gravite.CRITIQUE i { background: var(--spg-rouge); }
+
+/* ---------- Cartes ---------- */
+
+.nc-carte.retard {
+  border-color: #fecdd3;
 }
 
-.nc-gravite.MAJEURE i {
-  background: #f59e0b;
+.nc-carte.retard::before {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+  transform: scaleX(0.55);
 }
 
-.nc-gravite.CRITIQUE i {
-  background: var(--rouge);
+.nc-carte.retard:hover {
+  border-color: #fda4af;
+  box-shadow: 0 16px 36px -18px rgba(225, 29, 72, 0.24);
 }
 
-.nc-col-echeance {
-  white-space: nowrap;
+.nc-carte.retard:hover::before {
+  transform: scaleX(1);
 }
 
-.nc-echeance-texte {
-  display: block;
+.nc-carte.verifiee::before {
+  transform: scaleX(1);
 }
 
-.nc-tableau tbody tr.retard .nc-echeance-texte {
-  color: #b91c1c;
-  font-weight: 600;
-}
-
-.nc-echeance {
-  display: inline-block;
-  margin-top: 5px;
-  padding: 2px 9px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  border: 1px solid transparent;
-  border-radius: 999px;
-}
-
-.nc-echeance.retard {
-  color: #b91c1c;
-  background: #fef2f2;
-  border-color: #fbd0d2;
-}
-
-.nc-col-action {
-  white-space: nowrap;
-}
-
-.application .nc-col-action .bouton {
-  padding: 7px 14px;
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
-
-/* Statut */
-.nc-statut {
-  display: inline-block;
-  padding: 3px 11px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-  border: 1px solid transparent;
-  border-radius: 999px;
-}
-
-.nc-statut.OUVERTE {
-  color: #b91c1c;
-  background: #fef2f2;
-  border-color: #fbd0d2;
-}
-
-.nc-statut.CORRIGEE {
-  color: #8a6d00;
-  background: #fff8db;
-  border-color: #f1dc8a;
-}
-
-.nc-statut.VERIFIEE {
-  color: #006232;
-  background: #eaf6ef;
-  border-color: #b9dfc9;
-}
-
-/* ---------- États ---------- */
-
-.nc-vide {
-  margin: 0;
-  padding: 28px 16px;
-  text-align: center;
-  color: var(--texte-doux);
-}
-
-.nc-chargement {
-  display: flex;
+/* Statut : pastille + texte */
+.nc-etat {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 24px;
-  color: var(--texte-doux);
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
-.nc-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(0, 122, 61, 0.25);
-  border-top-color: var(--vert);
+.nc-etat::before {
+  content: "";
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  animation: nc-tourne 0.7s linear infinite;
 }
 
-@keyframes nc-tourne {
-  to {
-    transform: rotate(360deg);
-  }
+.nc-etat.OUVERTE { color: var(--spg-rouge); }
+.nc-etat.OUVERTE::before { background: var(--spg-rouge); animation: nc-pulse-rouge 2s ease-out infinite; }
+
+.nc-etat.CORRIGEE { color: var(--spg-ambre); }
+.nc-etat.CORRIGEE::before { background: #f59e0b; animation: nc-pulse-ambre 2s ease-out infinite; }
+
+.nc-etat.VERIFIEE { color: var(--spg-vert-fonce); }
+.nc-etat.VERIFIEE::before { background: var(--spg-vert-vif); animation: spg-pulse 2s ease-out infinite; }
+
+/* Constat : deux lignes au maximum */
+.spg-site-corps p.nc-constat {
+  display: -webkit-box;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--spg-txt);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
-/* ---------- Contenu du panneau ---------- */
-
-.nc-badges {
+.nc-puces {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 6px;
+  margin-top: 10px;
 }
 
-.nc-badges .nc-retard {
-  padding: 2px 9px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fbd0d2;
+.nc-retard {
+  display: inline-block;
+  padding: 3px 10px;
   border-radius: 999px;
+  background: var(--spg-rouge-clair);
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  font-size: 0.68rem;
+  font-weight: 800;
 }
 
-.nc-constat-detail {
-  margin-bottom: 20px;
-  padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid var(--bordure);
-  border-left: 3px solid var(--vert);
-  border-radius: 16px;
-}
-
-.nc-constat-detail strong,
-.nc-photos-bloc > strong {
-  display: block;
-  margin-bottom: 6px;
+/* Bouton d'action de la carte */
+.nc-action {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #0d9488, #10b981);
+  color: #ffffff;
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--texte-doux);
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 8px 16px -8px rgba(13, 148, 136, 0.55);
+  transition: transform 0.35s var(--spg-ressort), box-shadow 0.3s ease, opacity 0.25s;
 }
 
-.nc-constat-detail p {
+.nc-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 20px -8px rgba(13, 148, 136, 0.6);
+}
+
+.nc-action:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.nc-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.nc-voir {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--spg-vert);
+  transition: transform 0.35s var(--spg-ease);
+}
+
+.nc-carte:hover .nc-voir {
+  transform: translateX(3px);
+}
+
+/* ---------- Pop-up ---------- */
+
+.modale .nc-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.modale .nc-badge.OUVERTE { background: var(--spg-rouge-clair); color: var(--spg-rouge); }
+.modale .nc-badge.CORRIGEE { background: var(--spg-ambre-clair); color: var(--spg-ambre); }
+.modale .nc-badge.VERIFIEE { background: var(--spg-vert-clair); color: var(--spg-vert-fonce); }
+
+.modale .nc-constat-detail {
+  margin-bottom: 14px;
+  padding: 13px 16px;
+  border-radius: 15px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid var(--spg-vert);
+  animation: nc-monte 0.45s var(--spg-ease) both;
+}
+
+.modale .nc-constat-detail strong,
+.modale .nc-photos-bloc > strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--spg-txt3);
+}
+
+.modale .nc-constat-detail p {
   margin: 0;
-  font-size: 0.97rem;
-  color: var(--texte);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--spg-txt);
   white-space: pre-wrap;
 }
 
-/* Parcours : constatée, réparée, vérifiée */
-.nc-etapes {
-  margin: 0 0 22px;
-  padding: 0;
-  list-style: none;
+/* Photos du constat */
+.modale .nc-photos-bloc {
+  margin-bottom: 16px;
 }
 
-.nc-etapes li {
-  position: relative;
-  display: flex;
-  gap: 14px;
-  padding-bottom: 18px;
-}
-
-.nc-etapes li:last-child {
-  padding-bottom: 0;
-}
-
-.nc-etapes li:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 18px;
-  bottom: 0;
-  left: 8px;
-  width: 2px;
-  background: var(--bordure);
-}
-
-.nc-etapes li.fait:not(:last-child)::before {
-  background: var(--vert);
-}
-
-.nc-etape-point {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-  background: #ffffff;
-  border: 2px solid var(--bordure);
-  border-radius: 50%;
-}
-
-.nc-etapes li.fait .nc-etape-point {
-  background: var(--vert);
-  border-color: var(--vert);
-}
-
-.nc-etapes li.attente .nc-etape-point {
-  border-color: #d9a400;
-}
-
-.nc-etapes li.retard .nc-etape-point {
-  border-color: var(--rouge);
-}
-
-.nc-etapes li div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.nc-etapes li strong {
-  font-size: 0.94rem;
-  color: var(--texte);
-}
-
-.nc-etapes li.futur strong {
-  color: var(--texte-doux);
-}
-
-.nc-etapes li span {
-  font-size: 0.84rem;
-  color: var(--texte-doux);
-}
-
-.nc-etapes li.retard span {
-  font-weight: 600;
-  color: #b91c1c;
-}
-
-.nc-infos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin: 0 0 22px;
-}
-
-.nc-info {
-  padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid var(--bordure);
-  border-radius: 16px;
-}
-
-.nc-info.large {
-  grid-column: 1 / -1;
-}
-
-.nc-info dt {
-  margin-bottom: 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--texte-doux);
-}
-
-.nc-info dd {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  font-size: 0.97rem;
-  color: var(--texte);
-}
-
-.nc-info dd small {
-  font-size: 0.85rem;
-  color: var(--texte-doux);
-}
-
-.nc-info dd a {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--vert);
-  text-decoration: none;
-}
-
-.nc-info dd a:hover {
-  text-decoration: underline;
-}
-
-.nc-note {
-  margin: 0 0 18px;
-  padding: 12px 14px;
-  font-size: 0.88rem;
-  color: var(--texte-doux);
-  background: #f6f8f7;
-  border-radius: 12px;
-}
-
-.nc-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.application .bouton.nc-secondaire {
-  color: var(--texte);
-  background: transparent;
-  border: 1px solid var(--bordure);
-}
-
-.application .bouton.nc-secondaire:hover:not(:disabled) {
-  background: rgba(0, 122, 61, 0.06);
-}
-
-.application .bouton.nc-pdf {
-  display: inline-flex;
-  align-items: center;
-  margin-right: auto;
-  text-decoration: none;
-}
-
-/* ---------- Photos du constat ---------- */
-
-.nc-photos-bloc {
-  margin-bottom: 20px;
-}
-
-.nc-photos {
+.modale .nc-photos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
@@ -626,62 +291,294 @@
   list-style: none;
 }
 
-.nc-photos li {
+.modale .nc-photos li {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
 }
 
-.nc-photos img {
+.modale .nc-photos img {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
+  border-radius: 14px;
   background: #f1f5f9;
-  border: 1px solid var(--bordure);
-  border-radius: 12px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid #e2e8f0;
+  transition: transform 0.35s var(--spg-ease), box-shadow 0.35s ease;
 }
 
-.nc-photos a:hover img {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(16, 24, 40, 0.16);
+.modale .nc-photos a:hover img {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 24px -14px rgba(13, 148, 136, 0.35);
 }
 
-.nc-photos span {
+.modale .nc-photos span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--spg-txt2);
+}
+
+/* Parcours : constatée, relancée, réparée, vérifiée */
+.modale .nc-etapes {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.modale .nc-etapes li {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-bottom: 16px;
+  animation: nc-monte 0.45s var(--spg-ease) both;
+}
+
+.modale .nc-etapes li:last-child {
+  padding-bottom: 0;
+}
+
+.modale .nc-etapes li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 8px;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.modale .nc-etapes li.fait:not(:last-child)::before {
+  background: linear-gradient(180deg, #0d9488, #34d399);
+}
+
+.modale .nc-etape-point {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+}
+
+.modale .nc-etapes li.fait .nc-etape-point {
+  background: var(--spg-vert-vif);
+  border-color: var(--spg-vert-vif);
+}
+
+.modale .nc-etapes li.attente .nc-etape-point {
+  border-color: #f59e0b;
+}
+
+.modale .nc-etapes li.retard .nc-etape-point {
+  border-color: var(--spg-rouge);
+}
+
+.modale .nc-etapes li div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.modale .nc-etapes li strong {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--spg-txt);
+}
+
+.modale .nc-etapes li.futur strong {
+  color: var(--spg-txt3);
+}
+
+.modale .nc-etapes li span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--spg-txt3);
+}
+
+.modale .nc-etapes li.retard span {
+  color: #be123c;
+}
+
+.modale .nc-etape-note {
+  margin-top: 3px;
   font-size: 0.78rem;
-  color: var(--texte-doux);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--spg-txt2);
 }
 
-/* ---------- Accessibilité et petits écrans ---------- */
+/* Informations */
+.modale .sit-infos.nc-infos {
+  grid-template-columns: repeat(2, 1fr);
+}
 
-@media (prefers-reduced-motion: reduce) {
-  .nc-ilot,
-  .nc-segment.actif,
-  .nc-point,
-  .nc-spinner {
-    animation: none;
-  }
-  .nc-segment,
-  .nc-segment:hover,
-  .nc-segment:active,
-  .nc-chevron,
-  .nc-photos img,
-  .nc-photos a:hover img {
-    transition: none;
-    transform: none;
+.modale .nc-infos .sit-info {
+  animation: nc-monte 0.45s var(--spg-ease) both;
+  animation-delay: calc(var(--i, 0) * 65ms);
+}
+
+.modale .nc-infos .nc-info-large {
+  grid-column: 1 / -1;
+}
+
+.modale .nc-infos .sit-info dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+  overflow: visible;
+}
+
+.modale .nc-infos .sit-info dd small {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--spg-txt2);
+}
+
+.modale .nc-infos .sit-info dd a {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--spg-vert);
+  text-decoration: none;
+}
+
+.modale .nc-infos .sit-info dd a:hover {
+  text-decoration: underline;
+}
+
+/* Formulaire de relance */
+.modale .nc-relance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border-radius: 15px;
+  background: var(--spg-vert-brume);
+  border: 1px solid var(--spg-bord-vert);
+}
+
+.modale .nc-relance > strong {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--spg-vert-fonce);
+}
+
+.modale .nc-relance > p {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--spg-txt2);
+}
+
+.modale .nc-relance-champs {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+
+.modale .nc-relance-champs label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.modale .nc-relance-champs label span {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--spg-txt);
+}
+
+.modale .nc-relance-champs select,
+.modale .nc-relance-champs input {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--spg-txt);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.3s var(--spg-ease);
+}
+
+.modale .nc-relance-champs select:focus,
+.modale .nc-relance-champs input:focus {
+  outline: none;
+  border-color: var(--spg-vert);
+  box-shadow: 0 0 0 4px var(--spg-vert-clair);
+  transform: translateY(-1px);
+}
+
+.modale .nc-relance-champs select:disabled,
+.modale .nc-relance-champs input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Notes d'aide */
+.modale .nc-note {
+  margin: 0 0 10px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--spg-txt2);
+}
+
+/* Lien PDF dans le pied */
+.modale a.bouton {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.modale .bouton.nc-pdf {
+  margin-right: auto;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 860px) {
+  .nc-page .spg-pills.nc-pills {
+    overflow-x: auto;
   }
 }
 
 @media (max-width: 640px) {
-  .nc-infos {
+  .modale .sit-infos.nc-infos,
+  .modale .nc-relance-champs {
     grid-template-columns: 1fr;
   }
-  .nc-photos {
+
+  .modale .nc-photos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .nc-ilot-zone {
-    justify-content: flex-start;
+
+  .modale .bouton.nc-pdf {
+    margin-right: 0;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nc-point,
+  .nc-etat::before,
+  .nc-filtre-mission,
+  .modale .nc-constat-detail,
+  .modale .nc-etapes li,
+  .modale .nc-infos .sit-info {
+    animation: none;
   }
 }

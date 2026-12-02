@@ -1,4 +1,4 @@
-import type { Origine } from "../../components/PanneauIle";
+import type { Origine } from "../../components/layout/PanneauIle";
 import type { Gravite, MoyenRelance, NonConformite } from "./types";
 
 export const GRAVITES: Record<Gravite, string> = {

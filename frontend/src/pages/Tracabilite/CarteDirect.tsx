@@ -4,7 +4,6 @@ import { isCancel } from "axios";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import api from "../../api/client";
-import BoutonRetour from "../../components/BoutonRetour";
 import { formaterDate, lienCarte, messagesErreur } from "../Missions/outils";
 import type { PointTrajet, ReponseTrajet } from "../Trajets/types";
 import "./CarteDirect.css";
@@ -460,7 +459,7 @@ export default function CarteDirect() {
       .sort((a, b) => new Date(a.releve_le).getTime() - new Date(b.releve_le).getTime())
       .map((p) => [p.latitude, p.longitude] as L.LatLngTuple);
     L.polyline(pts, {
-      color: "#007A3D",
+      color: "#0d9488",
       weight: 5,
       opacity: 0.9,
       lineCap: "round",
@@ -525,15 +524,25 @@ export default function CarteDirect() {
 
   return (
     <div className="cd-page">
-      <BoutonRetour vers="/trajets" texte="Retour aux trajets" />
-
-      <div className="entete-page">
-        <h1>Carte en direct</h1>
-      </div>
-      <p className="cd-intro">
-        Chaque point est un site à contrôler. Cliquez dessus pour voir qui y est, de quelle heure à quelle heure,
-        et où en est le contrôle. Un point qui change d'état clignote quelques secondes.
-      </p>
+      <header className="cd-topbar">
+        <div className="cd-topbar-left">
+          <div className="cd-pastille">
+            <span className="cd-dot" />
+            Suivi en direct · {missions.length} mission{missions.length > 1 ? "s" : ""}
+          </div>
+          <h1 className="cd-titre">Carte en direct</h1>
+          <p className="cd-intro">
+            Chaque point est un site à contrôler. Cliquez dessus pour voir qui y est, de quelle heure à quelle heure,
+            et où en est le contrôle. Un point qui change d'état clignote quelques secondes.
+          </p>
+        </div>
+        <div className="cd-topbar-right">
+          <span className="cd-direct" title="La carte se met à jour toute seule toutes les 15 secondes">
+            <span className="cd-direct-point" aria-hidden="true" />
+            En direct{dernier ? ` · mis à jour à ${dernier}` : ""}
+          </span>
+        </div>
+      </header>
 
       {erreur && (
         <p className="cd-message erreur" role="alert">
@@ -567,10 +576,6 @@ export default function CarteDirect() {
         <button type="button" className="cd-btn" onClick={voirMadagascar}>
           Madagascar
         </button>
-        <span className="cd-direct" title="La carte se met à jour toute seule toutes les 15 secondes">
-          <span className="cd-direct-point" aria-hidden="true" />
-          En direct{dernier ? ` · mis à jour à ${dernier}` : ""}
-        </span>
       </div>
 
       {donnees && (

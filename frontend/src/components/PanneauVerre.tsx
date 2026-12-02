@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { Origine } from "./PanneauIle";
+import type { Origine } from "./layout/PanneauIle";
 import "./PanneauVerre.css";
 
 // Même interface que PanneauIle : on peut remplacer l'un par l'autre sans toucher aux formulaires.

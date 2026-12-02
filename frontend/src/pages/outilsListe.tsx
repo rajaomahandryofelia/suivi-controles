@@ -1,4 +1,4 @@
-import type { Origine } from "../components/PanneauIle";
+import type { Origine } from "../components/layout/PanneauIle";
 
 // Accepte une liste simple ou une réponse paginée de DRF ({ results: [...] })
 export function extraireListe<T>(donnees: unknown): T[] {

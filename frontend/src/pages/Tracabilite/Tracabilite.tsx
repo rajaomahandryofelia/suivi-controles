@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import { isCancel } from "axios";
 import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
-import BoutonRetour from "../../components/BoutonRetour";
 import { formaterDate, lienCarte, messagesErreur } from "../Missions/outils";
 import "./PageTracabilite.css";
 
@@ -293,15 +292,47 @@ export default function Tracabilite() {
 
   return (
     <div className="trp-page">
-      <BoutonRetour vers="/" texte="Retour au tableau de bord" />
+      {/* En-tête */}
+      <header className="trp-topbar">
+        <div className="trp-topbar-left">
+          <div className="trp-pastille">
+            <span className="trp-dot" />
+            {synthese ? `Journal · ${pluriel(synthese.visites, "visite")}` : "Journal des contrôles"}
+          </div>
+          <h1 className="trp-titre">{estDirecteur ? "Traçabilité des contrôles" : "Mon journal de contrôles"}</h1>
+          <p className="trp-sous-titre">
+            {estDirecteur
+              ? "Qui a contrôlé quel site, où, à quelle heure et jusqu'à quand. Chaque carte est une visite de site démarrée."
+              : "Vos visites de sites : l'heure de début et de fin, et l'endroit où vous étiez."}
+          </p>
+        </div>
 
-      <header className="trp-entete">
-        <h1>{estDirecteur ? "Traçabilité des contrôles" : "Mon journal de contrôles"}</h1>
-        <p className="trp-intro">
-          {estDirecteur
-            ? "Qui a contrôlé quel site, où, à quelle heure et jusqu'à quand. Chaque carte est une visite de site démarrée."
-            : "Vos visites de sites : l'heure de début et de fin, et l'endroit où vous étiez."}
-        </p>
+        <div className="trp-topbar-right">
+          {estDirecteur && (
+            <Link to="/tracabilite/carte" className="trp-btn-stats">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              Carte en direct
+            </Link>
+          )}
+          <button
+            type="button"
+            className="trp-btn-primaire"
+            onClick={exporter}
+            disabled={exportEnCours || chargement || visites.length === 0}
+          >
+            {exportEnCours ? "Génération…" : "Exporter en PDF"}
+            <span className="trp-btn-icone">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 4v12" />
+                <path d="m7 11 5 5 5-5" />
+                <path d="M5 20h14" />
+              </svg>
+            </span>
+          </button>
+        </div>
       </header>
 
       {erreur && (
@@ -324,20 +355,20 @@ export default function Tracabilite() {
         </div>
       )}
 
-      {/* Période (contrôle segmenté) + export */}
-      <div className="trp-barre">
+      {/* Période (pilules à curseur glissant) */}
+      <div className="trp-toolbar" style={{ "--i": 1 } as CSSProperties}>
         <div
-          className="trp-segments"
+          className="trp-pills"
           role="group"
           aria-label="Période"
-          style={{ "--i": Math.max(indexActif, 0) } as CSSProperties}
+          style={{ "--n": Math.max(indexActif, 0) } as CSSProperties}
         >
-          {indexActif >= 0 && <span className="trp-curseur" aria-hidden="true" />}
+          {indexActif >= 0 && <span className="trp-pills-indic" aria-hidden="true" />}
           {PERIODES.map((p, i) => (
             <button
               key={p.jours}
               type="button"
-              className={`trp-segment${i === indexActif ? " actif" : ""}`}
+              className={`trp-pill${i === indexActif ? " active" : ""}`}
               aria-pressed={i === indexActif}
               onClick={() => {
                 setDu(jourISO(-p.jours));
@@ -348,34 +379,9 @@ export default function Tracabilite() {
             </button>
           ))}
         </div>
-
-        <div className="trp-actions">
-          <button
-            type="button"
-            className="trp-ajout"
-            onClick={exporter}
-            disabled={exportEnCours || chargement || visites.length === 0}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 4v12" />
-              <path d="m7 11 5 5 5-5" />
-              <path d="M5 20h14" />
-            </svg>
-            {exportEnCours ? "Génération…" : "Exporter en PDF"}
-          </button>
-          {estDirecteur && (
-            <Link to="/tracabilite/carte" className="trp-ajout">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
-                <circle cx="12" cy="10" r="2.5" />
-              </svg>
-              Carte en direct
-            </Link>
-          )}
-        </div>
       </div>
 
-      {/* Filtres : repliés, façon feuille iOS */}
+      {/* Filtres : repliés */}
       <details className="trp-filtres">
         <summary>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -449,16 +455,23 @@ export default function Tracabilite() {
           </button>
         </div>
       ) : chargement && donnees === null ? (
-        <div className="trp-chargement" role="status">
-          <span className="trp-spinner-vert" aria-hidden="true" />
-          Chargement du journal…
+        <div className="trp-grille" role="status" aria-busy="true" aria-label="Chargement du journal">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div className="trp-squelette" key={i} style={{ "--i": i } as CSSProperties}>
+              <span className="l1" />
+              <span className="l2" />
+              <span className="l3" />
+              <span className="l4" />
+            </div>
+          ))}
         </div>
       ) : (
         <div className="trp-contenu" aria-busy={chargement}>
           {visites.length === 0 ? (
-            <p className="trp-vide-page">
-              Aucun contrôle démarré sur cette période. Les visites apparaissent ici dès qu'un site est démarré.
-            </p>
+            <div className="trp-vide-page">
+              <strong>Aucune visite trouvée</strong>
+              <p>Aucun contrôle démarré sur cette période. Les visites apparaissent ici dès qu'un site est démarré.</p>
+            </div>
           ) : (
             jours.map(([jour, liste]) => (
               <section key={jour} className="trp-groupe">
@@ -483,12 +496,18 @@ export default function Tracabilite() {
                       <article
                         key={v.mission}
                         className={enAlerte(v) ? "trp-carte alerte" : "trp-carte"}
-                        style={{ animationDelay: `${Math.min(i, 9) * 40}ms` }}
+                        style={{ "--i": Math.min(i, 9) } as CSSProperties}
                       >
                         <header className="trp-carte-tete">
                           <div className="trp-carte-site">
                             <h3>{v.site}</h3>
-                            <p>{v.localisation}</p>
+                            <p>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                                <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+                                <circle cx="12" cy="10" r="2.5" />
+                              </svg>
+                              <span>{v.localisation}</span>
+                            </p>
                           </div>
                           <span className={`trp-statut trp-statut-${v.statut}`}>
                             <span className="trp-statut-point" aria-hidden="true" />

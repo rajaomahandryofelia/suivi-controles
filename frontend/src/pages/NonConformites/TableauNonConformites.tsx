@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
-import type { Origine } from "../../components/PanneauIle";
+import type { Origine } from "../../components/layout/PanneauIle";
 import { GRAVITES, echeanceTexte, libelleStatut, retardTexte } from "./outils";
 import type { NonConformite } from "./types";
 import "./ListeNC.css";
