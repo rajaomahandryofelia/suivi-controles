@@ -13,10 +13,9 @@ from rest_framework.views import APIView
 from comptes.permissions import est_directeur
 from referentiels.models import Site
 
-from .models import Mission
+from .models import Mission, PointTrajet
 from .tracabilite import SEUIL_ECART_M, _comptes_points, _creneau, _ligne, _nom
 
-# Les états d'un site sur la carte, du plus urgent au plus calme
 ETATS = [
     ("retard", "En retard"),
     ("sur_place", "Contrôleur sur place"),
@@ -27,8 +26,11 @@ ETATS = [
 ]
 LIBELLES = dict(ETATS)
 
-# Une position relevée depuis moins longtemps que cela est considérée « en direct »
 POSITION_RECENTE = timedelta(minutes=5)
+
+# Fenêtre et limite du tracé « d'ambiance » affiché pour chaque mission en cours
+TRAJET_RECENT_FENETRE = timedelta(hours=12)
+TRAJET_RECENT_MAX_POINTS = 300
 
 
 def _fin_prevue(mission):
@@ -50,7 +52,6 @@ def _etat(mission, maintenant):
 
 
 def _position_actuelle(mission, maintenant):
-    """La dernière position relevée d'une mission en cours (None s'il n'y en a pas)."""
     if mission.statut != Mission.Statut.EN_COURS:
         return None
     dernier = mission.points_trajet.order_by("-releve_le").first()
@@ -65,8 +66,49 @@ def _position_actuelle(mission, maintenant):
     }
 
 
+def _trajets_recents(missions, maintenant):
+    """Trajets récents des missions en cours, en UNE SEULE requête.
+
+    Renvoie {mission_id: [points…]} — les points sont remis dans l'ordre chronologique
+    et limités à TRAJET_RECENT_MAX_POINTS par mission pour garder la carte fluide.
+    """
+    actives = [m.pk for m in missions if m.statut == Mission.Statut.EN_COURS]
+    if not actives:
+        return {}
+
+    limite = maintenant - TRAJET_RECENT_FENETRE
+    resultats = {}
+    lignes = (
+        PointTrajet.objects.filter(mission_id__in=actives, releve_le__gte=limite)
+        .order_by("mission_id", "releve_le")
+        .values("mission_id", "latitude", "longitude", "releve_le", "precision_m")
+    )
+    for ligne in lignes.iterator():
+        mid = ligne.pop("mission_id")
+        resultats.setdefault(mid, []).append(ligne)
+
+    for mid, pts in resultats.items():
+        resultats[mid] = pts[-TRAJET_RECENT_MAX_POINTS:]
+
+    return resultats
+
+
+def _serialiser_trajet(points):
+    """Points formatés pour le frontend (coordonnées en string, comme ailleurs)."""
+    if not points:
+        return None
+    return [
+        {
+            "latitude": str(p["latitude"]),
+            "longitude": str(p["longitude"]),
+            "releve_le": p["releve_le"],
+            "precision_m": p["precision_m"],
+        }
+        for p in points
+    ]
+
+
 def _resume(mission):
-    """Une mission en quelques mots, pour la fiche d'un site."""
     rapport = getattr(mission, "rapport", None)
     return {
         "mission": mission.pk,
@@ -112,6 +154,7 @@ class CarteView(APIView):
             )
         )
         comptes = _comptes_points([m.pk for m in missions])
+        trajets = _trajets_recents(missions, maintenant)  # ← nouveau : une seule requête
 
         resultat = []
         sans_coordonnees = 0
@@ -126,12 +169,14 @@ class CarteView(APIView):
                 {
                     "site_latitude": str(site.latitude),
                     "site_longitude": str(site.longitude),
+                    "site_precision_m": getattr(site, "precision_m", None),  # ← bonus si tu l'ajoutes plus tard
                     "etat": etat,
                     "etat_libelle": LIBELLES[etat],
                     "site_id": site.pk,
                     "arrivee_enregistree": mission.latitude_debut is not None,
-                    # Où est le contrôleur en ce moment (dernier point de son trajet)
                     "position_actuelle": _position_actuelle(mission, maintenant),
+                    # ← NOUVEAU : tracé récent, affiché d'office sur la carte
+                    "trajet_recent": _serialiser_trajet(trajets.get(mission.pk)),
                 }
             )
             resultat.append(ligne)
@@ -143,8 +188,6 @@ class CarteView(APIView):
         for ligne in resultat:
             resume[ligne["etat"]] += 1
 
-        # Tous les sites enregistrés (avec coordonnées) : le Directeur voit son réseau en entier,
-        # avec pour chacun le dernier contrôle réalisé et la prochaine mission prévue
         enregistres = list(
             Site.objects.filter(
                 est_actif=True, latitude__isnull=False, longitude__isnull=False
@@ -160,7 +203,7 @@ class CarteView(APIView):
             if m.date_debut_reelle is not None and m.site_id not in dernier:
                 dernier[m.site_id] = _resume(m)
             if m.statut == Mission.Statut.PLANIFIEE and m.date_prevue >= jour:
-                prochaine[m.site_id] = _resume(m)  # tri décroissant : la dernière écrite est la plus proche
+                prochaine[m.site_id] = _resume(m)
 
         sites = [
             {
@@ -169,6 +212,7 @@ class CarteView(APIView):
                 "localisation": s.localisation,
                 "latitude": str(s.latitude),
                 "longitude": str(s.longitude),
+                "precision_m": getattr(s, "precision_m", None),
                 "type": s.type_site.libelle if s.type_site_id else "",
                 "appartenance": s.get_appartenance_display(),
                 "dernier_controle": dernier.get(s.pk),

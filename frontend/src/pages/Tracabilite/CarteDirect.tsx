@@ -18,6 +18,13 @@ interface PositionActuelle {
   recente: boolean;
 }
 
+interface PointTrajetRecent {
+  latitude: string;
+  longitude: string;
+  releve_le: string;
+  precision_m: number | null;
+}
+
 interface SiteCarte {
   mission: number;
   site_id: number;
@@ -27,6 +34,7 @@ interface SiteCarte {
   localisation: string;
   site_latitude: string;
   site_longitude: string;
+  site_precision_m?: number | null;
   etat: Etat;
   etat_libelle: string;
   statut_libelle: string;
@@ -47,6 +55,7 @@ interface SiteCarte {
   nb_non_conformites: number;
   nb_points?: number;
   position_actuelle?: PositionActuelle | null;
+  trajet_recent?: PointTrajetRecent[] | null;  // ← NOUVEAU
   rapport: { statut: string; statut_libelle: string; score: string | number } | null;
 }
 
@@ -69,6 +78,7 @@ interface SiteEnregistre {
   localisation: string;
   latitude: string;
   longitude: string;
+  precision_m?: number | null;
   type: string;
   appartenance: string;
 }
@@ -147,6 +157,9 @@ export default function CarteDirect() {
   const [tentative, setTentative] = useState(0);
   const [trace, setTrace] = useState<Trace | null>(null);
 
+  // Toggle : afficher/masquer les trajets d'ambiance de toutes les missions en cours
+  const [voirTrajets, setVoirTrajets] = useState(true);
+
   const conteneur = useRef<HTMLDivElement | null>(null);
   const carte = useRef<L.Map | null>(null);
   const pastilles = useRef<Map<number, L.Marker>>(new Map());
@@ -154,11 +167,11 @@ export default function CarteDirect() {
   const coucheSites = useRef<L.LayerGroup | null>(null);
   const coucheGps = useRef<L.LayerGroup | null>(null);
   const coucheTrace = useRef<L.LayerGroup | null>(null);
+  const coucheTrajetsAmbiante = useRef<L.LayerGroup | null>(null); // ← NOUVEAU
   const selection = useRef<L.LayerGroup | null>(null);
   const etatsPrecedents = useRef<Map<number, Etat>>(new Map());
   const clignotants = useRef<Set<number>>(new Set());
   const cles = useRef<Map<number, string>>(new Map());
-  const premierCadrage = useRef(true);
   const choisieRef = useRef<number | null>(null);
   const minuteurAnnonce = useRef<number | null>(null);
 
@@ -172,8 +185,15 @@ export default function CarteDirect() {
       ...donnees.missions.map((m) => [Number(m.site_latitude), Number(m.site_longitude)] as [number, number]),
     ];
     if (points.length === 0) c.fitBounds(MADAGASCAR);
-    else if (points.length === 1) c.setView(points[0], 12);
-    else c.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 13 });
+    else if (points.length === 1) c.setView(points[0], 17);  // ← plus proche
+    else c.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 16 });  // ← 16 au lieu de 13
+  }
+
+  // Zoom précis sur un point précis (site ou contrôleur)
+  function zoomerSur(latitude: number, longitude: number, niveau = 17) {
+    const c = carte.current;
+    if (!c) return;
+    c.flyTo([latitude, longitude], Math.max(c.getZoom(), niveau), { duration: 0.8 });
   }
 
   useEffect(() => {
@@ -224,7 +244,9 @@ export default function CarteDirect() {
       attribution: "&copy; les contributeurs d'OpenStreetMap",
     });
     plan.addTo(c);
-    L.control.layers({ Plan: plan, Satellite: satellite, OpenStreetMap: osm }, undefined, { position: "topright" }).addTo(c);
+    L.control
+      .layers({ Plan: plan, Satellite: satellite, OpenStreetMap: osm }, undefined, { position: "topright" })
+      .addTo(c);
 
     const observateur = new ResizeObserver(() => {
       if (touche) c.invalidateSize();
@@ -232,6 +254,7 @@ export default function CarteDirect() {
     });
     observateur.observe(conteneur.current);
     coucheSites.current = L.layerGroup().addTo(c);
+    coucheTrajetsAmbiante.current = L.layerGroup().addTo(c); // ← trajets d'ambiance
     coucheTrace.current = L.layerGroup().addTo(c);
     coucheGps.current = L.layerGroup().addTo(c);
     couche.current = L.layerGroup().addTo(c);
@@ -267,7 +290,6 @@ export default function CarteDirect() {
 
   useEffect(() => {
     const annulation = new AbortController();
-    premierCadrage.current = true;
     etatsPrecedents.current = new Map();
     charger(false, annulation.signal);
     const minuteur = window.setInterval(() => {
@@ -279,6 +301,7 @@ export default function CarteDirect() {
     };
   }, [charger, tentative]);
 
+  // Détection des changements d'état (flash + annonce)
   useEffect(() => {
     if (!donnees) return;
     const avant = etatsPrecedents.current;
@@ -316,6 +339,7 @@ export default function CarteDirect() {
     }
   }, [donnees]);
 
+  // Pins des missions (sites avec mission)
   useEffect(() => {
     const c = carte.current;
     const g = couche.current;
@@ -330,10 +354,21 @@ export default function CarteDirect() {
       const cle = `${m.etat}|${flash}|${choisi}`;
       let pastille = pastilles.current.get(m.mission);
       if (!pastille) {
-        pastille = L.marker(position, { icon: icone(m.etat, flash, choisi), title: m.site, riseOnHover: true });
+        pastille = L.marker(position, {
+          icon: icone(m.etat, flash, choisi),
+          title: m.site,
+          riseOnHover: true,
+        });
+        // Tooltip avec les coordonnées exactes pour vérifier la position
+        pastille.bindTooltip(
+          `<strong>${m.site}</strong><br/><span style="font-size:11px;color:#6b7280">${Number(m.site_latitude).toFixed(6)}, ${Number(m.site_longitude).toFixed(6)}</span>`,
+          { direction: "top", className: "cd-tooltip" }
+        );
         pastille.on("click", () => {
           setChoisie(m.mission);
           setSiteChoisi(null);
+          // Zoom précis : on se place à 17 minimum
+          zoomerSur(Number(m.site_latitude), Number(m.site_longitude), 17);
         });
         pastille.addTo(g);
         pastilles.current.set(m.mission, pastille);
@@ -355,6 +390,7 @@ export default function CarteDirect() {
     }
   }, [donnees, choisie]);
 
+  // Pins des sites enregistrés (sans mission du jour)
   useEffect(() => {
     const g = coucheSites.current;
     if (!g || !donnees) return;
@@ -366,15 +402,20 @@ export default function CarteDirect() {
         icon: icone("site", false, siteChoisi === site.id),
         title: site.nom,
       });
-      repere.bindTooltip(site.nom, { direction: "top" });
+      repere.bindTooltip(
+        `<strong>${site.nom}</strong><br/><span style="font-size:11px;color:#6b7280">${Number(site.latitude).toFixed(6)}, ${Number(site.longitude).toFixed(6)}</span>`,
+        { direction: "top", className: "cd-tooltip" }
+      );
       repere.on("click", () => {
         setSiteChoisi(site.id);
         setChoisie(null);
+        zoomerSur(Number(site.latitude), Number(site.longitude), 18);  // ← 18 pour bien voir le bâtiment
       });
       repere.addTo(g);
     }
   }, [donnees, siteChoisi]);
 
+  // Point GPS live du contrôleur (position actuelle)
   useEffect(() => {
     const g = coucheGps.current;
     if (!g || !donnees) return;
@@ -392,20 +433,53 @@ export default function CarteDirect() {
       }
       if (!position) continue;
 
-      L.marker(position, {
-        icon: iconeGps(),
-        title: m.controleur,
-        zIndexOffset: 500,
+      L.marker(position, { icon: iconeGps(), title: m.controleur, zIndexOffset: 500 })
+        .bindTooltip(m.controleur, {
+          permanent: true,
+          direction: "right",
+          offset: [12, 0],
+          className: "cd-etiquette",
+        })
+        .on("click", () => {
+          setChoisie(m.mission);
+          setSiteChoisi(null);
+          zoomerSur(position![0], position![1], 17);
+        })
+        .addTo(g);
+    }
+  }, [donnees]);
+
+  // ← NOUVEAU : trajets d'ambiance (toutes les missions en cours, en pointillé)
+  useEffect(() => {
+    const g = coucheTrajetsAmbiante.current;
+    if (!g) return;
+    g.clearLayers();
+    if (!voirTrajets || !donnees) return;
+
+    for (const m of donnees.missions) {
+      if (m.mission === choisie) continue; // le trajet sélectionné est en gras plus bas
+      const points = m.trajet_recent;
+      if (!points || points.length < 2) continue;
+      const latlngs = points.map(
+        (p) => [Number(p.latitude), Number(p.longitude)] as L.LatLngTuple
+      );
+      L.polyline(latlngs, {
+        color: m.etat === "retard" ? "#ed1c24" : "#007a3d",
+        weight: 4,
+        opacity: 0.55,
+        dashArray: "6 6",
+        lineCap: "round",
       })
-        .bindTooltip(m.controleur, { permanent: true, direction: "right", offset: [12, 0], className: "cd-etiquette" })
+        .bindTooltip(`${m.controleur} · ${m.site}`, { sticky: true })
         .on("click", () => {
           setChoisie(m.mission);
           setSiteChoisi(null);
         })
         .addTo(g);
     }
-  }, [donnees]);
+  }, [donnees, choisie, voirTrajets]);
 
+  // Chargement du trajet complet de la mission sélectionnée
   useEffect(() => {
     if (choisie === null) {
       setTrace(null);
@@ -427,6 +501,7 @@ export default function CarteDirect() {
     return () => annulation.abort();
   }, [donnees, choisie]);
 
+  // Tracé du trajet sélectionné (en gras)
   useEffect(() => {
     const g = coucheTrace.current;
     if (!g) return;
@@ -435,15 +510,38 @@ export default function CarteDirect() {
     const pts = [...trace.points]
       .sort((a, b) => new Date(a.releve_le).getTime() - new Date(b.releve_le).getTime())
       .map((p) => [p.latitude, p.longitude] as L.LatLngTuple);
+
     L.polyline(pts, {
       color: "#007a3d",
-      weight: 5,
-      opacity: 0.9,
+      weight: 6,
+      opacity: 0.95,
       lineCap: "round",
       lineJoin: "round",
     }).addTo(g);
+
+    // Points de départ et d'arrivée
+    const [premier, dernier] = [pts[0], pts[pts.length - 1]];
+    L.circleMarker(premier, {
+      radius: 7,
+      color: "#ffffff",
+      weight: 3,
+      fillColor: "#007a3d",
+      fillOpacity: 1,
+    })
+      .bindTooltip("Début du trajet", { direction: "top" })
+      .addTo(g);
+    L.circleMarker(dernier, {
+      radius: 7,
+      color: "#ffffff",
+      weight: 3,
+      fillColor: "#ed1c24",
+      fillOpacity: 1,
+    })
+      .bindTooltip("Dernier point", { direction: "top" })
+      .addTo(g);
   }, [trace, choisie]);
 
+  // Marqueurs d'arrivée/clôture (écarts au site)
   useEffect(() => {
     const s = selection.current;
     if (!s) return;
@@ -479,9 +577,7 @@ export default function CarteDirect() {
   function choisir(m: SiteCarte) {
     setChoisie(m.mission);
     setSiteChoisi(null);
-    carte.current?.flyTo([Number(m.site_latitude), Number(m.site_longitude)], Math.max(carte.current.getZoom(), 14), {
-      duration: 0.8,
-    });
+    zoomerSur(Number(m.site_latitude), Number(m.site_longitude), 17);
   }
 
   function voirMadagascar() {
@@ -554,6 +650,16 @@ export default function CarteDirect() {
         <button type="button" className="cd-btn" onClick={voirMadagascar}>
           Madagascar
         </button>
+        {/* ← NOUVEAU : toggle trajets */}
+        <button
+          type="button"
+          className={`cd-btn${voirTrajets ? " cd-btn-plein" : ""}`}
+          onClick={() => setVoirTrajets((v) => !v)}
+          aria-pressed={voirTrajets}
+          title="Afficher ou masquer les trajets des contrôleurs en cours"
+        >
+          {voirTrajets ? "✓ Trajets visibles" : "Trajets masqués"}
+        </button>
       </div>
 
       {donnees && (
@@ -568,6 +674,15 @@ export default function CarteDirect() {
             <span className="cd-puce cd-site" aria-hidden="true" />
             <strong>{sites.length}</strong> site{sites.length > 1 ? "s" : ""} enregistré{sites.length > 1 ? "s" : ""}
           </li>
+          {voirTrajets && (
+            <li>
+              <span className="cd-puce cd-trajet" aria-hidden="true" />
+              <strong>
+                {missions.filter((m) => (m.trajet_recent?.length ?? 0) >= 2).length}
+              </strong>{" "}
+              trajet{missions.filter((m) => (m.trajet_recent?.length ?? 0) >= 2).length > 1 ? "s" : ""} en cours
+            </li>
+          )}
         </ul>
       )}
 
@@ -577,7 +692,9 @@ export default function CarteDirect() {
           {chargement && !donnees && <div className="cd-carte-voile">Chargement de la carte…</div>}
           {donnees && missions.length === 0 && (
             <div className="cd-carte-voile">
-              {sites.length > 0 ? "Aucune mission ce jour-là : les sites enregistrés sont affichés." : "Aucun site enregistré avec des coordonnées GPS."}
+              {sites.length > 0
+                ? "Aucune mission ce jour-là : les sites enregistrés sont affichés."
+                : "Aucun site enregistré avec des coordonnées GPS."}
             </div>
           )}
         </div>
@@ -693,6 +810,12 @@ export default function CarteDirect() {
                   <dt>Appartenance</dt>
                   <dd>{siteDetail.appartenance}</dd>
                 </div>
+                <div style={{ gridColumn: "span 2" }}>
+                  <dt>Coordonnées</dt>
+                  <dd style={{ fontSize: 12, fontFamily: "monospace" }}>
+                    {Number(siteDetail.latitude).toFixed(6)}, {Number(siteDetail.longitude).toFixed(6)}
+                  </dd>
+                </div>
               </dl>
               <div className="cd-historique">
                 <h3>Dernier contrôle</h3>
@@ -747,25 +870,29 @@ export default function CarteDirect() {
           )}
 
           <ul className="cd-liste">
-            {missions.map((m) => (
-              <li key={m.mission}>
-                <button
-                  type="button"
-                  className={`cd-ligne${m.mission === choisie ? " actif" : ""}`}
-                  onClick={() => choisir(m)}
-                >
-                  <span className={`cd-puce cd-${m.etat}`} aria-hidden="true" />
-                  <span className="cd-ligne-texte">
-                    <strong>{m.site}</strong>
-                    <span>
-                      {m.controleur}
-                      {m.creneau ? ` · ${m.creneau}` : ""}
+            {missions.map((m) => {
+              const aTrajet = (m.trajet_recent?.length ?? 0) >= 2;
+              return (
+                <li key={m.mission}>
+                  <button
+                    type="button"
+                    className={`cd-ligne${m.mission === choisie ? " actif" : ""}`}
+                    onClick={() => choisir(m)}
+                  >
+                    <span className={`cd-puce cd-${m.etat}`} aria-hidden="true" />
+                    <span className="cd-ligne-texte">
+                      <strong>{m.site}</strong>
+                      <span>
+                        {m.controleur}
+                        {m.creneau ? ` · ${m.creneau}` : ""}
+                        {aTrajet && " · trajet"}
+                      </span>
                     </span>
-                  </span>
-                  <span className="cd-ligne-etat">{m.etat_libelle}</span>
-                </button>
-              </li>
-            ))}
+                    <span className="cd-ligne-etat">{m.etat_libelle}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           {donnees && donnees.sans_coordonnees > 0 && (
             <p className="cd-aide">
