@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { CSSProperties, KeyboardEvent } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import type { CSSProperties, ReactNode } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
-
+import BoutonRetour from "../../components/BoutonRetour";
 import Notification from "../../components/layout/Notification";
-import ServiceBadge from "../../components/ServiceBadge";
-
 import type { Utilisateur } from "../../types";
 
 import Modale from "../Sites/Modale";
@@ -17,20 +15,17 @@ import FicheMission from "./FicheMission";
 import FormulaireGrille from "./FormulaireGrille";
 import FormulaireAttribution from "./FormulaireAttribution";
 import type { DonneesAttribution } from "./FormulaireAttribution";
-import FormulaireMission from "./FormulaireMission";
 import {
   SEGMENTS,
   correspond,
-  creneauCourt,
   echeanceDe,
   formaterDate,
-  formaterHeure,
   joursDeRetard,
   nomComplet,
   rangDe,
 } from "./outils";
-import { libelleOuverture, missionOuverte as grilleOuverte } from "./horaire";
-import type { DonneesMission, Mission, ModePanneau, Modele, Site } from "./types";
+import { missionOuverte as grilleOuverte } from "./horaire";
+import type { DonneesMission, Mission, Modele, Site } from "./types";
 import "../Sites/Sites.css";
 import "./Missions.css";
 import "./Horaire.css";
@@ -38,8 +33,10 @@ import "./Creneau.css";
 import "./Grille.css";
 import "./PageMissions.css";
 
-interface EtatPanneau {
-  mode: ModePanneau;
+type ModeModale = "creer" | "grille" | "cloture";
+
+interface EtatModale {
+  mode: ModeModale;
   mission?: Mission;
 }
 
@@ -49,20 +46,21 @@ interface EtatNotification {
   texte: string;
 }
 
-// Animation progressive des cartes
-const indice = (i: number) => ({ "--i": i }) as CSSProperties;
-
-// Une ligne de la liste : une mission (un ou plusieurs sites) ou une ancienne mission isolée
 interface Ligne {
   cle: string;
-  // Représente toute la mission : mêmes date et contrôleur, état d'ensemble
   resume: Mission;
   membres: Mission[];
 }
 
 type MissionRangee = Mission & { ordre_dans_tournee?: number | null };
 
-// Le service d'une mission à plusieurs sites : radio, télévision, ou les deux
+function initialesSite(nom: string): string {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "?";
+  if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+  return `${mots[0].charAt(0)}${mots[1].charAt(0)}`.toUpperCase();
+}
+
 function serviceDe(membres: Mission[]): string | undefined {
   const services = membres.map((m) => m.site_service).filter(Boolean);
   if (services.length === 0) return undefined;
@@ -72,7 +70,6 @@ function serviceDe(membres: Mission[]): string | undefined {
   return radio ? "RADIO" : "TELEVISION";
 }
 
-// Réunit les sites d'une même mission : une seule ligne au lieu d'une par site
 function regrouper(missions: Mission[]): Ligne[] {
   const parMission = new Map<number, MissionRangee[]>();
   const lignes: Ligne[] = [];
@@ -92,7 +89,6 @@ function regrouper(missions: Mission[]): Ligne[] {
     const premier = membres[0];
     const statuts = new Set(membres.map((m) => m.statut));
 
-    // Même règle que le backend : toutes planifiées, toutes clôturées, sinon en cours
     let statut = "EN_COURS";
     let libelle = "En cours";
     if (statuts.size === 1 && statuts.has("PLANIFIEE")) {
@@ -120,16 +116,157 @@ function regrouper(missions: Mission[]): Ligne[] {
   return lignes;
 }
 
+function Svg({ taille = 16, epaisseur = 2.4, children }: { taille?: number; epaisseur?: number; children: ReactNode }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={epaisseur} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function IconeEtatMission({ etat }: { etat: "valide" | "retard" | "planifiee" | "cloturee" }) {
+  return (
+    <Svg taille={14} epaisseur={2.6}>
+      {etat === "cloturee" && <path d="M5 12.5l4.5 4.5L19 7.5" />}
+      {etat === "valide" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </>
+      )}
+      {etat === "planifiee" && <path d="M5 12h14" />}
+      {etat === "retard" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5M12 16h.01" />
+        </>
+      )}
+    </Svg>
+  );
+}
+
+// ---------- Dynamic Island ----------
+
+function IleMissions({
+  retards,
+  chargement,
+  aujourdhui,
+}: {
+  retards: Ligne[];
+  chargement: boolean;
+  aujourdhui: string;
+}) {
+  const [ouverte, setOuverte] = useState(false);
+  const deploye = ouverte && retards.length > 0;
+  const n = retards.length;
+
+  const texte = chargement
+    ? "Chargement…"
+    : n > 0
+      ? `${n} mission${n > 1 ? "s" : ""} en retard`
+      : "Aucune mission en retard";
+
+  return (
+    <div className={`mpg-ile${deploye ? " ouverte" : ""}`} onKeyDown={(e) => e.key === "Escape" && setOuverte(false)}>
+      <button type="button" className="mpg-ile-tete" onClick={() => setOuverte((o) => !o)} aria-expanded={deploye}>
+        <span className={`mpg-ile-point${n > 0 ? " alerte" : ""}`} aria-hidden="true" />
+        <span key={texte} className="mpg-ile-texte" role="status">
+          {texte}
+        </span>
+        {n > 0 && <span className="mpg-ile-chevron" aria-hidden="true" />}
+      </button>
+
+      <div className="mpg-ile-corps">
+        <ul>
+          {retards.map((l) => {
+            const m = l.resume;
+            const j = joursDeRetard(m.date_prevue, aujourdhui);
+            return (
+              <li key={l.cle}>
+                <Link to={`?id=${l.cle}`} onClick={() => setOuverte(false)}>
+                  <span className="mpg-photo" aria-hidden="true">
+                    {initialesSite(m.site_nom)}
+                  </span>
+                  <strong>{m.site_nom}</strong>
+                  <span>{j} j de retard</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Badge cliquable (identique à Rond dans ListeControleurs) ----------
+
+function RondMission({
+  ligne,
+  rang,
+  aujourdhui,
+}: {
+  ligne: Ligne;
+  rang: number;
+  aujourdhui: string;
+}) {
+  const m = ligne.resume;
+  const ech = echeanceDe(m, aujourdhui);
+  const jours = ech === "retard" ? joursDeRetard(m.date_prevue, aujourdhui) : 0;
+
+  const etat: "valide" | "retard" | "planifiee" | "cloturee" =
+    ech === "retard"
+      ? "retard"
+      : m.statut === "CLOTUREE"
+        ? "cloturee"
+        : m.statut === "EN_COURS" || ech === "aujourdhui"
+          ? "valide"
+          : "planifiee";
+
+  const pilule =
+    ech === "retard"
+      ? `Retard ${jours} j`
+      : ech === "aujourdhui"
+        ? "Aujourd'hui"
+        : m.statut === "CLOTUREE"
+          ? "Clôturée"
+          : formaterDate(m.date_prevue);
+
+  return (
+    <li style={{ "--i": Math.min(rang, 14) } as CSSProperties}>
+      <Link
+        to={`?id=${ligne.cle}`}
+        className={`mpg-rond mpg-rond-${etat}`}
+        aria-label={`${m.site_nom}, ${m.statut_libelle}`}
+        title={`${m.site_nom} · ${m.controleur_nom} · ${formaterDate(m.date_prevue)}`}
+      >
+        <span className="mpg-rond-bande" aria-hidden="true" />
+        <span className="mpg-rond-cercle">
+          <span className="mpg-photo" aria-hidden="true">
+            {initialesSite(m.site_nom)}
+          </span>
+          <span className={`mpg-etat mpg-etat-${etat}`} aria-hidden="true">
+            <IconeEtatMission etat={etat} />
+          </span>
+        </span>
+        <span className="mpg-rond-nom">{m.site_nom}</span>
+        <span className="mpg-rond-delai">{pilule}</span>
+      </Link>
+    </li>
+  );
+}
+
+// ---------- Page ----------
+
 export default function Missions() {
   const { estDirecteur } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  // Lien venant du registre « Ordres délivrés » : /missions?mission=ID
   const [parametres, setParametres] = useSearchParams();
+
+  const idOuvert = parametres.get("id");
   const missionDemandee = parametres.get("mission");
-  // Lien venant du registre pour une mission à plusieurs sites : /missions?tournee=ID
   const tourneeDemandee = parametres.get("tournee");
-  // Lien « Remplir la grille » de l'accueil du contrôleur : /missions?mission=ID&action=grille
   const actionDemandee = parametres.get("action");
 
   const [missions, setMissions] = useState<Mission[]>([]);
@@ -139,7 +276,9 @@ export default function Missions() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
   const [segment, setSegment] = useState("");
-  const [panneau, setPanneau] = useState<EtatPanneau | null>(null);
+  const [recherche, setRecherche] = useState("");
+  const [modale, setModale] = useState<EtatModale | null>(null);
+  const [ouvert, setOuvert] = useState(false);
   const [notification, setNotification] = useState<EtatNotification | null>(null);
 
   const aujourdhui = new Date().toLocaleDateString("sv-SE");
@@ -148,12 +287,9 @@ export default function Missions() {
     setNotification({ cle: Date.now(), type, texte });
   }, []);
   const fermerNotification = useCallback(() => setNotification(null), []);
-  const [ouvert, setOuvert] = useState(false);
-  // Ferme la fenêtre en jouant son animation de sortie, puis la retire
-  const fermerPanneau = useCallback(() => setOuvert(false), []);
-  const apresSortie = useCallback(() => setPanneau(null), []);
 
-  // ---- Chargement des données (synchronisées avec le backend) ----
+  const fermerModale = useCallback(() => setOuvert(false), []);
+  const apresSortie = useCallback(() => setModale(null), []);
 
   const chargerMissions = useCallback(async (silencieux = false) => {
     try {
@@ -179,7 +315,7 @@ export default function Missions() {
       setModeles((m.data as Modele[]).filter((x) => x.est_actif));
       setControleurs(c.data);
     } catch {
-      // Silencieux : la liste des missions reste utilisable
+      // Silencieux
     }
   }, [estDirecteur]);
 
@@ -188,7 +324,10 @@ export default function Missions() {
     chargerReferentiels();
   }, [chargerMissions, chargerReferentiels]);
 
-  // Rafraîchissement automatique : toutes les 30 s et au retour sur l'onglet
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [idOuvert]);
+
   useEffect(() => {
     const rafraichir = () => {
       if (document.visibilityState === "visible") chargerMissions(true);
@@ -203,9 +342,6 @@ export default function Missions() {
     };
   }, [chargerMissions]);
 
-  // ---- Opérations (CRUD) ----
-
-  // Une mission = un contrôleur, un créneau et un ou plusieurs sites, attribués en une action
   async function creer(donnees: DonneesAttribution) {
     await api.post("/controles/missions/attribuer/", donnees);
     const controleur = controleurs.find((c) => c.id === donnees.controleur);
@@ -220,9 +356,8 @@ export default function Missions() {
   }
 
   async function modifier(id: number, donnees: DonneesMission) {
-    const reponse = await api.patch(`/controles/missions/${id}/`, donnees);
+    await api.patch(`/controles/missions/${id}/`, donnees);
     notifier("succes", "La mission a été modifiée. Le contrôleur a été notifié.");
-    setPanneau((p) => (p ? { ...p, mode: "voir", mission: reponse.data } : p));
     await chargerMissions(true);
   }
 
@@ -230,174 +365,242 @@ export default function Missions() {
     await api.delete(`/controles/missions/${id}/`);
     notifier("succes", "La mission a été supprimée. Le contrôleur a été notifié.");
     await chargerMissions(true);
+    navigate(location.pathname);
   }
 
-  // ---- Panneau ----
-
-  function ouvrir(mode: ModePanneau, mission?: Mission) {
-    if (mode === "creer" || mode === "modifier") chargerReferentiels();
-    setPanneau({ mode, mission });
+  function ouvrirModale(mode: ModeModale, mission?: Mission) {
+    if (mode === "creer") chargerReferentiels();
+    setModale({ mode, mission });
     setOuvert(true);
   }
 
-  function changerMode(mode: ModePanneau) {
-    if (mode === "modifier") chargerReferentiels();
-    setPanneau((p) => (p ? { ...p, mode } : p));
-  }
-
-  // Ouvre la grille ou la clôture d'un site précis de la mission affichée
-  function choisirEtape(mode: ModePanneau, etape: Mission) {
-    setPanneau((p) => (p ? { ...p, mode, mission: etape } : p));
-  }
-
-  function surTouche(e: KeyboardEvent<HTMLElement>, mission: Mission) {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      ouvrir("voir", mission);
-    }
-  }
-
-  // Arrivée depuis le tableau de bord (bouton « Nouvelle mission ») : le formulaire s'ouvre directement
   useEffect(() => {
     if (estDirecteur && (location.state as { creer?: boolean } | null)?.creer) {
-      ouvrir("creer");
-      // On efface la demande : un rechargement de la page ne rouvre pas le formulaire
+      ouvrirModale("creer");
       navigate(location.pathname, { replace: true, state: null });
     }
-    // Une seule fois, à l'arrivée sur la page
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Arrivée depuis le registre des ordres (/missions?mission=ID) : le détail de la mission s'ouvre
-  useEffect(() => {
-    if (chargement || (!missionDemandee && !tourneeDemandee)) return;
-    // Le chargement a échoué : le message d'erreur de la page suffit, on garde le lien tel quel
-    if (erreur) return;
-
-    const id = Number(missionDemandee ?? tourneeDemandee);
-    const trouvee = Number.isInteger(id)
-      ? missionDemandee
-        ? missions.find((m) => m.id === id)
-        : missions.find((m) => m.tournee === id)
-      : undefined;
-    if (trouvee) {
-      // Le contrôleur arrive pour remplir la grille : on l'ouvre directement si c'est possible
-      const versGrille =
-        actionDemandee === "grille" && !estDirecteur && trouvee.statut === "EN_COURS" && grilleOuverte(trouvee);
-      ouvrir(versGrille ? "grille" : "voir", trouvee);
-    } else {
-      notifier("erreur", "Cette mission est introuvable.");
-    }
-    // On retire le paramètre : un rechargement de la page ne rouvre pas la mission
-    setParametres({}, { replace: true });
-    // `ouvrir` change à chaque rendu : on ne réagit qu'aux données utiles
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chargement, erreur, missionDemandee, tourneeDemandee, actionDemandee, missions]);
-
-  // La mission affichée dans le panneau suit toujours la dernière version reçue
-  const missionOuverte = panneau?.mission
-    ? missions.find((m) => m.id === panneau.mission?.id) ?? panneau.mission
-    : undefined;
-
-  let titrePanneau = "";
-  let sousTitrePanneau: string | undefined;
-  if (panneau?.mode === "creer") {
-    titrePanneau = "Nouvelle mission";
-    sousTitrePanneau = "Attribuez un ou plusieurs sites à un contrôleur, sur un même créneau";
-  } else if (panneau?.mode === "modifier" && missionOuverte) {
-    titrePanneau = "Modifier la mission";
-    sousTitrePanneau = missionOuverte.site_nom;
-  } else if (panneau?.mode === "grille" && missionOuverte) {
-    titrePanneau = "Grille de contrôle";
-    sousTitrePanneau = `${missionOuverte.site_nom} · ${missionOuverte.modele_grille_nom}`;
-  } else if (panneau?.mode === "cloture" && missionOuverte) {
-    titrePanneau = "Clôturer la mission";
-    sousTitrePanneau = missionOuverte.site_nom;
-  } else if (missionOuverte) {
-    const heure = formaterHeure(missionOuverte.heure_prevue);
-    const quand = `${formaterDate(missionOuverte.date_prevue)}${heure ? ` à ${heure}` : ""}`;
-    if (missionOuverte.tournee) {
-      // Une mission à un ou plusieurs sites : la fiche réunit tout
-      titrePanneau = `Mission du ${quand}`;
-      sousTitrePanneau = missionOuverte.controleur_nom;
-    } else {
-      titrePanneau = missionOuverte.site_nom;
-      sousTitrePanneau = `Mission du ${quand}`;
-    }
-  }
-
-  // ---- Filtrage et tri ----
-
-  // Une ligne par mission : les sites d'une même mission sont réunis
   const lignes = useMemo(() => regrouper(missions), [missions]);
 
-  const nombrePour = (valeur: string) =>
-    lignes.filter((l) => correspond(l.resume, valeur, aujourdhui)).length;
+  useEffect(() => {
+    if (chargement || (!missionDemandee && !tourneeDemandee) || erreur) return;
 
-  const visibles = lignes
-    .filter((l) => correspond(l.resume, segment, aujourdhui))
-    .sort((la, lb) => {
-      const a = la.resume;
-      const b = lb.resume;
-      const ra = rangDe(a, aujourdhui);
-      const rb = rangDe(b, aujourdhui);
-      if (ra !== rb) return ra - rb;
-      const heureA = a.heure_prevue ?? "";
-      const heureB = b.heure_prevue ?? "";
-      // Les clôturées : la plus récente en premier ; les autres : la plus ancienne d'abord
-      return ra === 4
-        ? b.date_prevue.localeCompare(a.date_prevue) || heureB.localeCompare(heureA)
-        : a.date_prevue.localeCompare(b.date_prevue) || heureA.localeCompare(heureB);
+    const id = Number(missionDemandee ?? tourneeDemandee);
+    const ligneTrouvee = Number.isInteger(id)
+      ? missionDemandee
+        ? lignes.find((l) => l.membres.some((m) => m.id === id))
+        : lignes.find((l) => l.cle === `t${id}`)
+      : undefined;
+
+    if (ligneTrouvee) {
+      const etape = missionDemandee
+        ? ligneTrouvee.membres.find((m) => m.id === id) ?? ligneTrouvee.resume
+        : ligneTrouvee.resume;
+      setParametres({ id: ligneTrouvee.cle }, { replace: true });
+      if (actionDemandee === "grille" && !estDirecteur && etape.statut === "EN_COURS" && grilleOuverte(etape)) {
+        ouvrirModale("grille", etape);
+      }
+    } else {
+      notifier("erreur", "Cette mission est introuvable.");
+      setParametres({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chargement, erreur, missionDemandee, tourneeDemandee, actionDemandee, lignes]);
+
+  const ligneOuverte = idOuvert ? lignes.find((l) => l.cle === idOuvert) ?? null : null;
+
+  const terme = recherche.trim().toLowerCase();
+  const lignesFiltreTexte = useMemo(() => {
+    if (!terme) return lignes;
+    return lignes.filter((l) => {
+      const m = l.resume;
+      return [m.site_nom, m.site_localisation, m.controleur_nom, m.modele_grille_nom]
+        .join(" ")
+        .toLowerCase()
+        .includes(terme);
     });
+  }, [lignes, terme]);
 
-  const ilYADesRetards = nombrePour("RETARD") > 0;
+  const nombrePour = (valeur: string) =>
+    lignesFiltreTexte.filter((l) => correspond(l.resume, valeur, aujourdhui)).length;
+
+  const visibles = useMemo(
+    () =>
+      lignesFiltreTexte
+        .filter((l) => correspond(l.resume, segment, aujourdhui))
+        .sort((la, lb) => {
+          const a = la.resume;
+          const b = lb.resume;
+          const ra = rangDe(a, aujourdhui);
+          const rb = rangDe(b, aujourdhui);
+          if (ra !== rb) return ra - rb;
+          const heureA = a.heure_prevue ?? "";
+          const heureB = b.heure_prevue ?? "";
+          return ra === 4
+            ? b.date_prevue.localeCompare(a.date_prevue) || heureB.localeCompare(heureA)
+            : a.date_prevue.localeCompare(b.date_prevue) || heureA.localeCompare(heureB);
+        }),
+    [lignesFiltreTexte, segment, aujourdhui]
+  );
+
+  const groupes = [
+    {
+      id: "surveiller",
+      titre: "En retard",
+      membres: visibles.filter((l) => echeanceDe(l.resume, aujourdhui) === "retard"),
+    },
+    {
+      id: "encours",
+      titre: "Aujourd'hui & En cours",
+      membres: visibles.filter(
+        (l) =>
+          echeanceDe(l.resume, aujourdhui) !== "retard" &&
+          (echeanceDe(l.resume, aujourdhui) === "aujourdhui" || l.resume.statut === "EN_COURS")
+      ),
+    },
+    {
+      id: "planifiees",
+      titre: "Planifiées",
+      membres: visibles.filter(
+        (l) =>
+          echeanceDe(l.resume, aujourdhui) !== "retard" &&
+          echeanceDe(l.resume, aujourdhui) !== "aujourdhui" &&
+          l.resume.statut === "PLANIFIEE"
+      ),
+    },
+    {
+      id: "cloturees",
+      titre: "Clôturées",
+      membres: visibles.filter(
+        (l) =>
+          echeanceDe(l.resume, aujourdhui) !== "retard" &&
+          echeanceDe(l.resume, aujourdhui) !== "aujourdhui" &&
+          l.resume.statut === "CLOTUREE"
+      ),
+    },
+  ].filter((g) => g.membres.length > 0);
+
+  const retards = useMemo(
+    () =>
+      lignes
+        .filter((l) => echeanceDe(l.resume, aujourdhui) === "retard")
+        .sort((a, b) => a.resume.date_prevue.localeCompare(b.resume.date_prevue)),
+    [lignes, aujourdhui]
+  );
+
+  const ilYADesRetards = retards.length > 0;
   const indexSegment = Math.max(
     0,
     SEGMENTS.findIndex((s) => s.valeur === segment)
   );
   const nombreMissions = lignes.length;
 
+  let titreModale = "";
+  let sousTitreModale: string | undefined;
+  if (modale?.mode === "creer") {
+    titreModale = "Nouvelle mission";
+    sousTitreModale = "Attribuez un ou plusieurs sites à un contrôleur, sur un même créneau";
+  } else if (modale?.mode === "grille" && modale.mission) {
+    titreModale = "Grille de contrôle";
+    sousTitreModale = `${modale.mission.site_nom} · ${modale.mission.modele_grille_nom}`;
+  } else if (modale?.mode === "cloture" && modale.mission) {
+    titreModale = "Clôturer la mission";
+    sousTitreModale = modale.mission.site_nom;
+  }
+
   return (
     <div className="mpg-page">
-      {/* En-tête */}
-      <header className="mpg-topbar">
-        <div className="mpg-topbar-left">
-          <div className="mpg-pastille">
-            <span className="mpg-dot" />
-            Suivi en direct · {nombreMissions} mission{nombreMissions > 1 ? "s" : ""}
+      {idOuvert ? (
+        <>
+          <div className="mpg-ile-zone">
+            <IleMissions retards={retards} chargement={chargement} aujourdhui={aujourdhui} />
+          </div>
+          <div className="mpg-retour">
+            <BoutonRetour vers={location.pathname} texte="Retour aux missions" />
+          </div>
+        </>
+      ) : (
+        <header className="mpg-topbar">
+          <div className="mpg-bulles" aria-hidden="true">
+            <span className="mpg-bulle mpg-bulle-1" />
+            <span className="mpg-bulle mpg-bulle-2" />
           </div>
 
-          <h1 className="mpg-titre">{estDirecteur ? "Missions" : "Mes missions"}</h1>
+          <div className="mpg-entete-haut">
+            <div>
+              <h1 className="mpg-titre">{estDirecteur ? "Missions" : "Mes missions"}</h1>
+              {!chargement && !erreur && (
+                <p className="mpg-sous-titre">
+                  {nombreMissions} mission{nombreMissions > 1 ? "s" : ""}
+                </p>
+              )}
+            </div>
 
-          <p className="mpg-sous-titre">
-            {estDirecteur
-              ? "Attribuez les missions de contrôle, suivez leur avancement et clôturez-les."
-              : "Retrouvez les missions qui vous sont confiées et remplissez vos grilles de contrôle."}
-          </p>
-        </div>
+            <div className="mpg-topbar-right">
+              <label className="mpg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Site, contrôleur, grille…"
+                  aria-label="Rechercher une mission"
+                />
+              </label>
 
-        {estDirecteur && (
-          <div className="mpg-topbar-right">
-            <button type="button" className="mpg-btn-primaire" onClick={() => ouvrir("creer")}>
-              Nouvelle mission
-              <span className="mpg-btn-icone">
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              </span>
-            </button>
+              {estDirecteur && (
+                <button type="button" className="mpg-btn-primaire" onClick={() => ouvrirModale("creer")}>
+                  Nouvelle mission
+                  <span className="mpg-btn-icone">
+                    <Svg taille={13} epaisseur={3}>
+                      <path d="M12 5v14M5 12h14" />
+                    </Svg>
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
-        )}
-      </header>
+
+          <div className="mpg-ile-zone">
+            <IleMissions retards={retards} chargement={chargement} aujourdhui={aujourdhui} />
+          </div>
+
+          <div className="mpg-filtres-zone">
+            <div
+              className="mpg-pills"
+              role="group"
+              aria-label="Filtrer les missions"
+              style={{ "--n": indexSegment, "--nb": SEGMENTS.length } as CSSProperties}
+            >
+              <span className="mpg-pills-indic" aria-hidden="true" />
+              {SEGMENTS.map((s) => {
+                const nombre = nombrePour(s.valeur);
+                return (
+                  <button
+                    key={s.valeur}
+                    type="button"
+                    aria-pressed={segment === s.valeur}
+                    className={`mpg-pill${segment === s.valeur ? " active" : ""}`}
+                    onClick={() => setSegment(s.valeur)}
+                    title={`${nombre} mission${nombre > 1 ? "s" : ""}`}
+                  >
+                    {s.libelle}
+                    <small>{nombre}</small>
+                    {s.valeur === "RETARD" && ilYADesRetards && (
+                      <span className="mpg-point" aria-label="Il y a des missions en retard" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </header>
+      )}
 
       {erreur && (
         <div className="mpg-erreur" role="alert">
@@ -405,172 +608,86 @@ export default function Missions() {
         </div>
       )}
 
-      {/* Filtres : pilules à curseur glissant */}
-      <div className="mpg-toolbar" style={indice(1)}>
-        <div
-          className="mpg-pills"
-          role="group"
-          aria-label="Filtrer les missions"
-          style={{ "--n": indexSegment, "--nb": SEGMENTS.length } as CSSProperties}
-        >
-          <span className="mpg-pills-indic" aria-hidden="true" />
-
-          {SEGMENTS.map((s) => {
-            const nombre = nombrePour(s.valeur);
-            return (
-              <button
-                key={s.valeur}
-                type="button"
-                aria-pressed={segment === s.valeur}
-                className={`mpg-pill${segment === s.valeur ? " active" : ""}`}
-                onClick={() => setSegment(s.valeur)}
-                title={`${nombre} mission${nombre > 1 ? "s" : ""}`}
-              >
-                {s.libelle}
-                <small>{nombre}</small>
-                {s.valeur === "RETARD" && ilYADesRetards && (
-                  <span className="mpg-point" aria-label="Il y a des missions en retard" />
-                )}
-              </button>
-            );
-          })}
+      {chargement ? (
+        <div className="mpg-squelettes" aria-busy="true" aria-label="Chargement des missions">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className="mpg-sq" />
+          ))}
         </div>
-      </div>
-
-      <section className="mpg-main">
-        {chargement ? (
-          <div className="mpg-grille" aria-busy="true" aria-label="Chargement des missions">
-            {Array.from({ length: 6 }, (_, i) => (
-              <div className="mpg-squelette" key={i} style={indice(i)}>
-                <span className="l1" />
-                <span className="l2" />
-                <span className="l3" />
-              </div>
-            ))}
-          </div>
-        ) : visibles.length === 0 ? (
-          <div className="mpg-vide">
-            <strong>Aucune mission trouvée</strong>
-            <p>
-              {missions.length === 0
-                ? estDirecteur
-                  ? "Aucune mission pour l'instant. Cliquez sur « Nouvelle mission »."
-                  : "Aucune mission ne vous est confiée pour l'instant."
-                : "Aucune mission dans cette catégorie."}
-            </p>
-          </div>
+      ) : idOuvert ? (
+        ligneOuverte ? (
+          ligneOuverte.resume.tournee ? (
+            <FicheMission
+              key={ligneOuverte.cle}
+              tourneeId={ligneOuverte.resume.tournee}
+              estDirecteur={estDirecteur}
+              onRemplir={(etape) => ouvrirModale("grille", etape)}
+              onCloturer={(etape) => ouvrirModale("cloture", etape)}
+              onNotifier={notifier}
+              onChange={() => chargerMissions(true)}
+              onFermer={() => navigate(location.pathname)}
+            />
+          ) : (
+            <DetailMission
+              key={ligneOuverte.cle}
+              mission={ligneOuverte.resume}
+              estDirecteur={estDirecteur}
+              aujourdhui={aujourdhui}
+              sites={sites}
+              modeles={modeles}
+              controleurs={controleurs}
+              onRemplir={() => ouvrirModale("grille", ligneOuverte.resume)}
+              onCloturer={() => ouvrirModale("cloture", ligneOuverte.resume)}
+              onModifier={(donnees) => modifier(ligneOuverte.resume.id, donnees)}
+              onSupprimer={() => supprimer(ligneOuverte.resume.id)}
+              onNotifier={notifier}
+              onActualiser={() => chargerMissions(true)}
+            />
+          )
         ) : (
-          <div className="mpg-grille">
-            {visibles.map((l, i) => {
-              const m = l.resume;
-              const ech = echeanceDe(m, aujourdhui);
-              const jours = ech === "retard" ? joursDeRetard(m.date_prevue, aujourdhui) : 0;
-              const creneau = creneauCourt(m);
-              return (
-                <div
-                  key={l.cle}
-                  className={`mpg-carte${ech === "retard" || ech === "aujourdhui" ? ` ${ech}` : ""}`}
-                  style={indice(Math.min(i, 12))}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => ouvrir("voir", m)}
-                  onKeyDown={(e) => surTouche(e, m)}
-                >
-                  {/* En-tête de la carte : date et statut */}
-                  <div className="mpg-carte-haut">
-                    <span className="mpg-date">
-                      {formaterDate(m.date_prevue)}
-                      {creneau && <small>{creneau}</small>}
-                    </span>
+          !erreur && (
+            <div className="mpg-vide">
+              <strong>Mission introuvable</strong>
+            </div>
+          )
+        )
+      ) : groupes.length === 0 ? (
+        <div className="mpg-vide">
+          <strong>Aucune mission trouvée</strong>
+          <p>
+            {missions.length === 0
+              ? estDirecteur
+                ? "Aucune mission pour l'instant. Cliquez sur « Nouvelle mission »."
+                : "Aucune mission ne vous est confiée pour l'instant."
+              : "Aucune mission dans cette catégorie."}
+          </p>
+        </div>
+      ) : (
+        groupes.map((g) => (
+          <section key={g.id} className={`mpg-groupe mpg-groupe-${g.id}`}>
+            <h2>
+              {g.titre} <span>{g.membres.length}</span>
+            </h2>
+            <ul>
+              {g.membres.map((l, i) => (
+                <RondMission key={l.cle} ligne={l} rang={i} aujourdhui={aujourdhui} />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
 
-                    <span className={`mpg-statut ${m.statut}`}>{m.statut_libelle}</span>
-                  </div>
-
-                  {(ech === "retard" || ech === "aujourdhui") && (
-                    <div className="mpg-echeances">
-                      {ech === "retard" && (
-                        <span className="mpg-echeance retard">
-                          En retard de {jours} jour{jours > 1 ? "s" : ""}
-                        </span>
-                      )}
-                      {ech === "aujourdhui" && <span className="mpg-echeance aujourdhui">Aujourd'hui</span>}
-                    </div>
-                  )}
-
-                  {/* Informations principales */}
-                  <div className="mpg-carte-corps">
-                    <h3>{m.site_nom}</h3>
-
-                    <p>
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
-                        <circle cx="12" cy="10" r="2.5" />
-                      </svg>
-                      {m.site_localisation}
-                    </p>
-
-                    <ServiceBadge service={m.site_service} />
-
-                    {estDirecteur && <p className="mpg-carte-controleur">{m.controleur_nom}</p>}
-                  </div>
-
-                  {/* Pied de la carte : grille et action */}
-                  <div className="mpg-carte-pied">
-                    <div>
-                      <span>Grille</span>
-                      <strong>{l.membres.length > 1 ? "Selon le site" : m.modele_grille_nom}</strong>
-                    </div>
-
-                    {!estDirecteur && m.statut === "PLANIFIEE" && (
-                      <span className="mis-ouverture">{libelleOuverture(m)}</span>
-                    )}
-                    {!estDirecteur && m.statut === "EN_COURS" && grilleOuverte(m) && (
-                      <button
-                        type="button"
-                        className="mpg-bouton"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Un seul site : la grille s'ouvre directement ; sinon la fiche de la mission
-                          if (l.membres.length === 1) {
-                            ouvrir("grille", l.membres[0]);
-                          } else {
-                            ouvrir("voir", m);
-                          }
-                        }}
-                      >
-                        {l.membres.length === 1 ? "Remplir la grille" : "Ouvrir la mission"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Fenêtre : création, détail, modification, grille, clôture */}
-      {panneau && (
+      {modale && (
         <Modale
           ouvert={ouvert}
-          titre={titrePanneau}
-          sousTitre={sousTitrePanneau}
-          largeur={
-            panneau.mode === "voir" || panneau.mode === "grille" || panneau.mode === "cloture" ? 900 : 800
-          }
-          onDemandeFermer={fermerPanneau}
+          titre={titreModale}
+          sousTitre={sousTitreModale}
+          largeur={modale.mode === "grille" || modale.mode === "cloture" ? 900 : 800}
+          onDemandeFermer={fermerModale}
           onSortie={apresSortie}
         >
-          <div className="modale-anim mpg-vue" key={panneau.mode}>
-            {panneau.mode === "creer" && (
+          <div className="modale-anim mpg-vue" key={modale.mode}>
+            {modale.mode === "creer" && (
               <FormulaireAttribution
                 sites={sites}
                 modeles={modeles}
@@ -578,71 +695,29 @@ export default function Missions() {
                 aujourdhui={aujourdhui}
                 onEnvoyer={async (donnees) => {
                   await creer(donnees);
-                  fermerPanneau();
+                  fermerModale();
                 }}
-                onAnnuler={fermerPanneau}
+                onAnnuler={fermerModale}
               />
             )}
 
-            {panneau.mode === "modifier" && missionOuverte && (
-              <FormulaireMission
-                mission={missionOuverte}
-                sites={sites}
-                modeles={modeles}
-                controleurs={controleurs}
-                aujourdhui={aujourdhui}
-                onEnvoyer={(donnees) => modifier(missionOuverte.id, donnees)}
-                onAnnuler={() => changerMode("voir")}
-              />
-            )}
-
-            {panneau.mode === "voir" && missionOuverte && missionOuverte.tournee && (
-              <FicheMission
-                tourneeId={missionOuverte.tournee}
-                estDirecteur={estDirecteur}
-                onRemplir={(etape) => choisirEtape("grille", etape)}
-                onCloturer={(etape) => choisirEtape("cloture", etape)}
-                onNotifier={notifier}
-                onChange={() => chargerMissions(true)}
-                onFermer={fermerPanneau}
-              />
-            )}
-
-            {panneau.mode === "voir" && missionOuverte && !missionOuverte.tournee && (
-              <DetailMission
-                mission={missionOuverte}
-                estDirecteur={estDirecteur}
-                aujourdhui={aujourdhui}
-                onRemplir={() => changerMode("grille")}
-                onCloturer={() => changerMode("cloture")}
-                onModifier={() => changerMode("modifier")}
-                onSupprimer={async () => {
-                  await supprimer(missionOuverte.id);
-                  fermerPanneau();
-                }}
-                onFermer={fermerPanneau}
-                onNotifier={notifier}
-                onActualiser={() => chargerMissions(true)}
-              />
-            )}
-
-            {panneau.mode === "grille" && missionOuverte && (
+            {modale.mode === "grille" && modale.mission && (
               <FormulaireGrille
-                mission={missionOuverte}
+                mission={modale.mission}
                 onNotifier={notifier}
-                onRetour={() => changerMode("voir")}
-                onCloturer={() => changerMode("cloture")}
+                onRetour={fermerModale}
+                onCloturer={() => setModale({ mode: "cloture", mission: modale.mission })}
               />
             )}
 
-            {panneau.mode === "cloture" && missionOuverte && (
+            {modale.mode === "cloture" && modale.mission && (
               <ClotureMission
-                mission={missionOuverte}
+                mission={modale.mission}
                 onNotifier={notifier}
-                onRetour={() => changerMode("voir")}
-                onRemplir={() => changerMode("grille")}
+                onRetour={fermerModale}
+                onRemplir={() => setModale({ mode: "grille", mission: modale.mission })}
                 onTerminee={() => chargerMissions(true)}
-                onFermer={fermerPanneau}
+                onFermer={fermerModale}
               />
             )}
           </div>

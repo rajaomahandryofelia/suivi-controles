@@ -1,0 +1,51 @@
+.bouton-retour {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background-color: #ffffff;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.bouton-retour-icone {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Effets au survol */
+.bouton-retour:hover {
+  background-color: #f0fdf4;
+  border-color: #86efac;
+  color: #16a34a;
+  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.12);
+  transform: translateY(-1px);
+}
+
+.bouton-retour:hover .bouton-retour-icone {
+  transform: translateX(-3px);
+}
+
+/* Effet au clic */
+.bouton-retour:active {
+  transform: translateY(0) scale(0.95);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
+}
+
+/* Accessibilité au clavier */
+.bouton-retour:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}

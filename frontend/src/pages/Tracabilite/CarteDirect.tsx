@@ -10,7 +10,6 @@ import "./CarteDirect.css";
 
 type Etat = "retard" | "sur_place" | "demarree" | "prevue" | "cloturee" | "validee";
 
-// Dernière position connue d'un contrôleur en mission (« recente » : moins de 5 minutes)
 interface PositionActuelle {
   latitude: number | string;
   longitude: number | string;
@@ -46,7 +45,6 @@ interface SiteCarte {
   nb_criteres: number;
   nb_reponses: number;
   nb_non_conformites: number;
-  // Trajet du contrôleur (tâche 1)
   nb_points?: number;
   position_actuelle?: PositionActuelle | null;
   rapport: { statut: string; statut_libelle: string; score: string | number } | null;
@@ -85,17 +83,13 @@ interface Reponse {
   maj: string;
 }
 
-// Le tracé de la mission choisie, avec le numéro de mission pour ne jamais afficher celui d'une autre
 interface Trace {
   mission: number;
   points: PointTrajet[];
 }
 
-// Madagascar : sud-ouest et nord-est de l'île. La carte ne sort pas de cette zone.
 const MADAGASCAR = L.latLngBounds([-25.8, 42.9], [-11.8, 50.7]);
-// Limite de déplacement : large, pour que l'île reste centrée quelle que soit la forme de la carte
 const ZONE = L.latLngBounds([-36, 28], [-2, 64]);
-
 const ACTUALISATION_MS = 15000;
 const FLASH_MS = 9000;
 
@@ -113,8 +107,6 @@ function distanceTexte(metres: number) {
     : `${(metres / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km`;
 }
 
-// L'épingle posée sur la carte : sa classe donne la couleur et l'animation.
-// « site » = site enregistré sans mission ce jour-là.
 function icone(etat: Etat | "site", flash: boolean, choisi: boolean) {
   const fini = etat === "cloturee" || etat === "validee";
   const symbole = fini
@@ -135,7 +127,6 @@ function icone(etat: Etat | "site", flash: boolean, choisi: boolean) {
   });
 }
 
-// Le point bleu d'un contrôleur sur le terrain (comme sur un GPS)
 function iconeGps() {
   return L.divIcon({
     className: "cd-pin-conteneur",
@@ -185,7 +176,6 @@ export default function CarteDirect() {
     else c.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 13 });
   }
 
-  // ---- La carte (créée une seule fois) ----
   useEffect(() => {
     if (!conteneur.current || carte.current) return;
     const c = L.map(conteneur.current, {
@@ -194,21 +184,20 @@ export default function CarteDirect() {
       maxBounds: ZONE,
       maxBoundsViscosity: 1,
     });
-    // Toute l'île, centrée, quelle que soit la taille de la carte
     const cadrerMadagascar = () => {
       c.invalidateSize();
       c.fitBounds(MADAGASCAR, { padding: [10, 10], animate: false });
       c.setMinZoom(c.getZoom() - 0.5);
     };
     cadrerMadagascar();
-    // Tant que l'utilisateur n'a pas touché la carte, on la recentre si sa taille change
+
     let touche = false;
     const marquer = () => {
       touche = true;
     };
     conteneur.current.addEventListener("pointerdown", marquer);
     conteneur.current.addEventListener("wheel", marquer, { passive: true });
-    // Trois fonds au choix, sans clé : plan routier (comme un GPS), satellite, OpenStreetMap
+
     const esri = "https://server.arcgisonline.com/ArcGIS/rest/services";
     const plan = L.tileLayer(`${esri}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`, {
       minZoom: 5,
@@ -236,7 +225,7 @@ export default function CarteDirect() {
     });
     plan.addTo(c);
     L.control.layers({ Plan: plan, Satellite: satellite, OpenStreetMap: osm }, undefined, { position: "topright" }).addTo(c);
-    // La carte se redimensionne avec la fenêtre
+
     const observateur = new ResizeObserver(() => {
       if (touche) c.invalidateSize();
       else cadrerMadagascar();
@@ -256,7 +245,6 @@ export default function CarteDirect() {
     };
   }, []);
 
-  // ---- Chargement et actualisation automatique ----
   const charger = useCallback(
     async (silencieux: boolean, signal?: AbortSignal) => {
       if (!silencieux) setChargement(true);
@@ -291,7 +279,6 @@ export default function CarteDirect() {
     };
   }, [charger, tentative]);
 
-  // ---- Détection des changements : le site qui vient de changer d'état clignote ----
   useEffect(() => {
     if (!donnees) return;
     const avant = etatsPrecedents.current;
@@ -329,7 +316,6 @@ export default function CarteDirect() {
     }
   }, [donnees]);
 
-  // ---- Les pastilles sur la carte ----
   useEffect(() => {
     const c = carte.current;
     const g = couche.current;
@@ -354,14 +340,12 @@ export default function CarteDirect() {
         cles.current.set(m.mission, cle);
       } else {
         pastille.setLatLng(position);
-        // On ne recrée l'icône que si quelque chose a changé : l'animation ne repart pas à chaque actualisation
         if (cles.current.get(m.mission) !== cle) {
           pastille.setIcon(icone(m.etat, flash, choisi));
           cles.current.set(m.mission, cle);
         }
       }
     }
-    // Une mission qui n'est plus dans la liste disparaît de la carte
     for (const [id, p] of pastilles.current) {
       if (!presentes.has(id)) {
         g.removeLayer(p);
@@ -369,17 +353,15 @@ export default function CarteDirect() {
         cles.current.delete(id);
       }
     }
-
   }, [donnees, choisie]);
 
-  // ---- Les sites enregistrés (ceux qui n'ont pas de mission ce jour-là) ----
   useEffect(() => {
     const g = coucheSites.current;
     if (!g || !donnees) return;
     g.clearLayers();
     const avecMission = new Set(donnees.missions.map((m) => m.site_id));
     for (const site of donnees.sites) {
-      if (avecMission.has(site.id)) continue; // le point coloré de la mission le remplace
+      if (avecMission.has(site.id)) continue;
       const repere = L.marker([Number(site.latitude), Number(site.longitude)], {
         icon: icone("site", false, siteChoisi === site.id),
         title: site.nom,
@@ -393,8 +375,6 @@ export default function CarteDirect() {
     }
   }, [donnees, siteChoisi]);
 
-  // ---- Les contrôleurs sur le terrain : un point bleu à leur position GPS ----
-  // Position actuelle quand elle est récente (moins de 5 min), sinon position d'arrivée.
   useEffect(() => {
     const g = coucheGps.current;
     if (!g || !donnees) return;
@@ -426,7 +406,6 @@ export default function CarteDirect() {
     }
   }, [donnees]);
 
-  // ---- Le tracé de la mission choisie : rechargé à chaque actualisation de la carte ----
   useEffect(() => {
     if (choisie === null) {
       setTrace(null);
@@ -443,13 +422,11 @@ export default function CarteDirect() {
       .then((r) => setTrace({ mission: choisie, points: r.data.points }))
       .catch((e) => {
         if (isCancel(e)) return;
-        // Le tracé est un plus : sans lui, la carte reste utilisable
         setTrace(null);
       });
     return () => annulation.abort();
   }, [donnees, choisie]);
 
-  // ---- Le dessin du tracé (vert) ----
   useEffect(() => {
     const g = coucheTrace.current;
     if (!g) return;
@@ -459,7 +436,7 @@ export default function CarteDirect() {
       .sort((a, b) => new Date(a.releve_le).getTime() - new Date(b.releve_le).getTime())
       .map((p) => [p.latitude, p.longitude] as L.LatLngTuple);
     L.polyline(pts, {
-      color: "#0d9488",
+      color: "#007a3d",
       weight: 5,
       opacity: 0.9,
       lineCap: "round",
@@ -467,7 +444,6 @@ export default function CarteDirect() {
     }).addTo(g);
   }, [trace, choisie]);
 
-  // ---- Le site choisi : position réelle du contrôleur et trait vers le site ----
   useEffect(() => {
     const s = selection.current;
     if (!s) return;
@@ -525,21 +501,23 @@ export default function CarteDirect() {
   return (
     <div className="cd-page">
       <header className="cd-topbar">
-        <div className="cd-topbar-left">
-          <div className="cd-pastille">
-            <span className="cd-dot" />
-            Suivi en direct · {missions.length} mission{missions.length > 1 ? "s" : ""}
-          </div>
+        <div className="cd-bulles" aria-hidden="true">
+          <span className="cd-bulle cd-bulle-1" />
+          <span className="cd-bulle cd-bulle-2" />
+        </div>
+
+        <div>
           <h1 className="cd-titre">Carte en direct</h1>
           <p className="cd-intro">
-            Chaque point est un site à contrôler. Cliquez dessus pour voir qui y est, de quelle heure à quelle heure,
-            et où en est le contrôle. Un point qui change d'état clignote quelques secondes.
+            {missions.length} mission{missions.length > 1 ? "s" : ""} · chaque point est un site à contrôler. Cliquez
+            dessus pour voir qui y est et où en est le contrôle.
           </p>
         </div>
+
         <div className="cd-topbar-right">
           <span className="cd-direct" title="La carte se met à jour toute seule toutes les 15 secondes">
             <span className="cd-direct-point" aria-hidden="true" />
-            En direct{dernier ? ` · mis à jour à ${dernier}` : ""}
+            En direct{dernier ? ` · ${dernier}` : ""}
           </span>
         </div>
       </header>

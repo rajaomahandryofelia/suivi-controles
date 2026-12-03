@@ -16,7 +16,6 @@ interface Props {
   onAjouterCritere: () => void;
   onModifierCritere: (critere: Critere) => void;
   onReordonner: (ids: number[]) => Promise<void>;
-  /** Le panneau des critères pivote pour montrer le formulaire */
   retournee: boolean;
   dos: ReactNode;
   fete: boolean;
@@ -90,7 +89,7 @@ export default function DetailModele({
   const message = fete
     ? "Youpi, c'est enregistré !"
     : !modele.est_actif
-      ? "Zzz… ce modèle est désactivé."
+      ? "Ce modèle est désactivé."
       : incomplet
         ? "Il manque des critères !"
         : "Ce modèle est prêt !";
@@ -172,8 +171,12 @@ export default function DetailModele({
                 }
               >
                 {confirmation === "desactiver"
-                  ? enCours ? "Désactivation…" : "Oui, désactiver"
-                  : enCours ? "Suppression…" : "Oui, supprimer"}
+                  ? enCours
+                    ? "Désactivation…"
+                    : "Oui, désactiver"
+                  : enCours
+                    ? "Suppression…"
+                    : "Oui, supprimer"}
               </button>
             </div>
           </div>

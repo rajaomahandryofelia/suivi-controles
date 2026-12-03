@@ -5,12 +5,12 @@
    ============================================================ */
 
    .ctl-page {
-    --ctl-vert: var(--ortm-vert, #007a3d);
-    --ctl-vert-fonce: var(--ortm-vert-fonce, #00612f);
-    --ctl-fond-vert: #e3efe8;
-    --ctl-vert-pale: #e8f5ee;
-    --ctl-vert-bord: rgba(0, 122, 61, 0.28);
-    --ctl-vert-lumiere: #3ccf82;
+    --ctl-vert: var(--ortm-vert, #18181b);
+    --ctl-vert-fonce: var(--ortm-vert-fonce, #09090b);
+    --ctl-fond-vert: #f4f4f5;
+    --ctl-vert-pale: #e4e4e7;
+    --ctl-vert-bord: rgba(24, 24, 27, 0.25);
+    --ctl-vert-lumiere: #52525b;
     --ctl-rouge: #ed1c24;
     --ctl-rouge-texte: #c4121a;
     --ctl-rouge-pale: #fdecec;

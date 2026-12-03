@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { isAxiosError } from "axios";
 import api from "../../api/client";
@@ -9,8 +9,6 @@ import { formaterDate, formaterHeure, lienCarte, messagesErreur, obtenirPosition
 import type { Mission } from "./types";
 import "../Tournees/Tournees.css";
 import "./FicheMission.css";
-
-// ---------- Ce que renvoie le backend (une mission d'ensemble) ----------
 
 type Appartenance = "MINISTERE" | "HORS_MINISTERE";
 
@@ -94,14 +92,20 @@ interface Props {
   onRemplir: (etape: Mission) => void;
   onCloturer: (etape: Mission) => void;
   onNotifier: (type: "succes" | "erreur", texte: string) => void;
-  // Appelé quand la mission a changé (validation, refus) : la liste doit se recharger
   onChange: () => void;
   onFermer: () => void;
 }
 
-// ---------- Icônes (SVG intégrés) ----------
-
 type NomIcone = "route" | "check" | "clock" | "pin" | "card" | "file" | "road" | "x" | "alert" | "map";
+
+const reduit = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function initiales(nom: string): string {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "?";
+  if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+  return `${mots[0].charAt(0)}${mots[1].charAt(0)}`.toUpperCase();
+}
 
 const CHEMINS: Record<NomIcone, ReactNode> = {
   route: (
@@ -155,30 +159,14 @@ const CHEMINS: Record<NomIcone, ReactNode> = {
 
 function Icone({ nom, taille = 18 }: { nom: NomIcone; taille?: number }) {
   return (
-    <svg
-      className="tou-icone"
-      width={taille}
-      height={taille}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
+    <svg className="tou-icone" width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {CHEMINS[nom]}
     </svg>
   );
 }
 
-// ---------- Utilitaires d'affichage ----------
-
 function km(valeur: number | string) {
-  return `${Number(valeur).toLocaleString("fr-FR", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  })} km`;
+  return `${Number(valeur).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 }
 
 function dureeMinutes(minutes: number) {
@@ -187,58 +175,24 @@ function dureeMinutes(minutes: number) {
   return h > 0 ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 }
 
-// Ce que l'algorithme change par rapport à l'ordre chronologique des sites
 function texteEcart(m: MissionEnsemble): { texte: string; ton: "mieux" | "pire" | "neutre" } | null {
   const reference = m.distance_reference_km;
   const reel = Number(m.distance_estimee_km);
   if (!(reference > 0.05)) return null;
-
   const ecart = reel - reference;
   const pourcentage = Math.abs((ecart / reference) * 100);
-  if (Math.abs(ecart) < 0.05) {
-    return { texte: "Même distance que l'ordre chronologique des sites.", ton: "neutre" };
-  }
-  if (ecart < 0) {
-    return {
-      texte: `${km(Math.abs(ecart))} de moins que l'ordre chronologique (−${pourcentage.toFixed(0)} %).`,
-      ton: "mieux",
-    };
-  }
-  return {
-    texte: `${km(ecart)} de plus que l'ordre chronologique (+${pourcentage.toFixed(0)} %) : les sites les plus risqués passent en premier.`,
-    ton: "pire",
-  };
+  if (Math.abs(ecart) < 0.05) return { texte: "Même distance que l'ordre chronologique des sites.", ton: "neutre" };
+  if (ecart < 0) return { texte: `${km(Math.abs(ecart))} de moins que l'ordre chronologique (−${pourcentage.toFixed(0)} %).`, ton: "mieux" };
+  return { texte: `${km(ecart)} de plus que l'ordre chronologique (+${pourcentage.toFixed(0)} %) : les sites les plus risqués passent en premier.`, ton: "pire" };
 }
 
-// ---------- Dossier officiel du contrôleur ----------
-
 type EtatPiece = "ok" | "manquant" | "expire" | "attente";
+const LIBELLE_ETAT: Record<EtatPiece, string> = { ok: "Valide", manquant: "Manquant", expire: "Expirée", attente: "En attente" };
 
-const LIBELLE_ETAT: Record<EtatPiece, string> = {
-  ok: "Valide",
-  manquant: "Manquant",
-  expire: "Expirée",
-  attente: "En attente",
-};
-
-function Piece({
-  icone,
-  etat,
-  libelle,
-  titre,
-  detail,
-}: {
-  icone: NomIcone;
-  etat: EtatPiece;
-  libelle?: string;
-  titre: string;
-  detail: string;
-}) {
+function Piece({ icone, etat, libelle, titre, detail }: { icone: NomIcone; etat: EtatPiece; libelle?: string; titre: string; detail: string }) {
   return (
     <li className={`tou-piece ${etat}`}>
-      <span className="tou-piece-icone">
-        <Icone nom={icone} />
-      </span>
+      <span className="tou-piece-icone"><Icone nom={icone} /></span>
       <div className="tou-piece-texte">
         <strong>{titre}</strong>
         <span>{detail}</span>
@@ -253,10 +207,8 @@ function PiecesOfficielles({ mission }: { mission: MissionEnsemble }) {
   const ordreMission = mission.ordre_mission;
   const ordreRoute = mission.ordre_route;
   const proposee = mission.statut === "PROPOSEE";
-  // Avant validation, un ordre non délivré n'est pas une erreur : il est simplement en attente
   const etatOrdre = (delivre: boolean): EtatPiece => (delivre ? "ok" : proposee ? "attente" : "manquant");
   const aDelivrer = proposee ? "À délivrer à la validation" : "Non délivré";
-
   const etatCarte: EtatPiece = !carte ? "manquant" : carte.valide ? "ok" : "expire";
 
   return (
@@ -271,26 +223,16 @@ function PiecesOfficielles({ mission }: { mission: MissionEnsemble }) {
             ? "Aucune carte enregistrée pour ce contrôleur"
             : carte.valide
               ? `N° ${carte.numero} · valable jusqu'au ${formaterDate(carte.date_expiration)}`
-              : `N° ${carte.numero} · expirée ou non valable le jour de la mission (${formaterDate(carte.date_expiration)})`
+              : `N° ${carte.numero} · expirée (${formaterDate(carte.date_expiration)})`
         }
       />
-      <Piece
-        icone="file"
-        etat={etatOrdre(!!ordreMission)}
-        libelle={ordreMission ? "Délivré" : undefined}
-        titre="Ordre de mission"
-        detail={ordreMission ? `N° ${ordreMission.numero}` : aDelivrer}
-      />
+      <Piece icone="file" etat={etatOrdre(!!ordreMission)} libelle={ordreMission ? "Délivré" : undefined} titre="Ordre de mission" detail={ordreMission ? `N° ${ordreMission.numero}` : aDelivrer} />
       <Piece
         icone="road"
         etat={etatOrdre(!!ordreRoute)}
         libelle={ordreRoute ? "Délivré" : undefined}
         titre="Ordre de route"
-        detail={
-          ordreRoute
-            ? `N° ${ordreRoute.numero} · ${ordreRoute.depart} → ${ordreRoute.destination} (${ordreRoute.transport})`
-            : aDelivrer
-        }
+        detail={ordreRoute ? `N° ${ordreRoute.numero} · ${ordreRoute.depart} → ${ordreRoute.destination} (${ordreRoute.transport})` : aDelivrer}
       />
     </ul>
   );
@@ -305,23 +247,16 @@ function Condition({ ok, texte }: { ok: boolean; texte: string }) {
   );
 }
 
-// ---------- Le parcours d'une visite : où elle en est, et la prochaine action ----------
-
 const PAS_PARCOURS = ["Attribuée", "Ordre délivré", "Sur place", "Grille remplie", "Rapport envoyé", "Validé"];
 
 interface ParcoursVisite {
   faits: boolean[];
-  actuel: number; // premier pas non fait (-1 si tout est fait)
+  actuel: number;
   refuse: boolean;
   action: string;
 }
 
-function parcoursVisite(
-  e: Etape,
-  etape: Mission | undefined,
-  ordreDelivre: boolean,
-  estDirecteur: boolean
-): ParcoursVisite {
+function parcoursVisite(e: Etape, etape: Mission | undefined, ordreDelivre: boolean, estDirecteur: boolean): ParcoursVisite {
   const brut = [
     true,
     ordreDelivre,
@@ -330,7 +265,6 @@ function parcoursVisite(
     !!e.rapport,
     e.rapport?.statut === "VALIDE",
   ];
-  // Un pas franchi prouve que les précédents le sont aussi (ex. grille remplie sans « Je suis arrivé »)
   const faits = brut.map((_, i) => brut.slice(i).some(Boolean));
   const actuel = faits.findIndex((f) => !f);
   const refuse = e.rapport?.statut === "REJETE";
@@ -341,9 +275,7 @@ function parcoursVisite(
       ? "Le rapport a été rejeté : le contrôleur doit corriger puis le renvoyer."
       : "Votre rapport a été rejeté : corrigez-le selon le motif indiqué, puis renvoyez-le.";
   } else if (actuel === 1) {
-    action = estDirecteur
-      ? "Validez la mission pour délivrer l'ordre de mission au contrôleur."
-      : "En attente de la validation de la mission par le Directeur.";
+    action = estDirecteur ? "Validez la mission pour délivrer l'ordre de mission au contrôleur." : "En attente de la validation de la mission par le Directeur.";
   } else if (actuel === 2) {
     action = estDirecteur
       ? "En attente de l'arrivée du contrôleur sur le site."
@@ -355,13 +287,9 @@ function parcoursVisite(
       ? `Le contrôleur remplit la grille (${e.nb_reponses}/${e.nb_criteres} critères).`
       : `Remplissez la grille (${e.nb_reponses}/${e.nb_criteres} critères), puis clôturez la visite.`;
   } else if (actuel === 4) {
-    action = estDirecteur
-      ? "En attente de la clôture de la visite par le contrôleur."
-      : "Clôturez la visite pour envoyer le rapport.";
+    action = estDirecteur ? "En attente de la clôture de la visite par le contrôleur." : "Clôturez la visite pour envoyer le rapport.";
   } else if (actuel === 5) {
-    action = estDirecteur
-      ? "Rapport reçu : ouvrez la page Rapports pour le valider ou le rejeter."
-      : "Rapport envoyé : en attente de la validation du Directeur.";
+    action = estDirecteur ? "Rapport reçu : ouvrez la page Rapports pour le valider ou le rejeter." : "Rapport envoyé : en attente de la validation du Directeur.";
   }
   return { faits, actuel, refuse, action };
 }
@@ -390,8 +318,6 @@ function Parcours({ parcours }: { parcours: ParcoursVisite }) {
   );
 }
 
-// ---------- La fiche : tout sur la mission, sans changer de page ----------
-
 export default function FicheMission({
   tourneeId,
   estDirecteur,
@@ -401,6 +327,7 @@ export default function FicheMission({
   onChange,
   onFermer,
 }: Props) {
+  const cv = useRef<HTMLDivElement>(null);
   const [mission, setMission] = useState<MissionEnsemble | null>(null);
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(true);
@@ -408,7 +335,6 @@ export default function FicheMission({
   const [confirmation, setConfirmation] = useState(false);
   const [depart, setDepart] = useState("");
   const [transport, setTransport] = useState("");
-  // Site pour lequel l'arrivée est en cours d'enregistrement
   const [arrivee, setArrivee] = useState<number | null>(null);
 
   const charger = useCallback(
@@ -436,7 +362,6 @@ export default function FicheMission({
     charger();
   }, [charger]);
 
-  // Rafraîchissement automatique : toutes les 30 s et au retour sur l'onglet
   useEffect(() => {
     const rafraichir = () => {
       if (document.visibilityState === "visible") charger(true);
@@ -459,10 +384,7 @@ export default function FicheMission({
         depart: depart.trim(),
         transport: transport.trim(),
       });
-      onNotifier(
-        "succes",
-        `Mission validée. Ordre de mission et ordre de route délivrés à ${mission.controleur_nom}.`
-      );
+      onNotifier("succes", `Mission validée. Ordre de mission et ordre de route délivrés à ${mission.controleur_nom}.`);
       await charger(true);
       onChange();
     } catch (e) {
@@ -472,7 +394,6 @@ export default function FicheMission({
     }
   }
 
-  // « Je suis arrivé » : heure réelle + position GPS du contrôleur sur le site
   async function signalerArrivee(etape: Mission) {
     setArrivee(etape.id);
     try {
@@ -502,29 +423,46 @@ export default function FicheMission({
     }
   }
 
+  function suivre(e: ReactPointerEvent<HTMLElement>) {
+    if (reduit()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    e.currentTarget.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  }
+
+  function bougerCv(e: ReactPointerEvent<HTMLDivElement>) {
+    const el = cv.current;
+    if (!el || reduit()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    el.style.setProperty("--rx", `${((0.5 - y) * 14).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${((x - 0.5) * 18).toFixed(2)}deg`);
+    el.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+    el.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+  }
+
+  function quitterCv() {
+    const el = cv.current;
+    if (!el) return;
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
+    el.style.setProperty("--mx", "30%");
+    el.style.setProperty("--my", "0%");
+  }
+
   if (chargement) {
     return (
-      <div className="tou-chargement">
-        <span className="tou-spinner-vert" aria-hidden="true" />
-        Chargement de la mission…
+      <div className="mpg-squelettes" aria-busy="true" aria-label="Chargement de la mission">
+        {Array.from({ length: 4 }, (_, i) => (
+          <span key={i} className="mpg-sq" />
+        ))}
       </div>
     );
   }
 
   if (erreur || !mission) {
-    return (
-      <section className="tou-detail">
-        <p className="tou-alerte" role="alert">
-          <Icone nom="alert" />
-          {erreur || "Mission introuvable."}
-        </p>
-        <div className="tou-actions">
-          <button type="button" className="tou-btn tou-btn-secondaire" onClick={onFermer}>
-            Fermer
-          </button>
-        </div>
-      </section>
-    );
+    return <div className="mpg-erreur" role="alert">{erreur || "Mission introuvable."}</div>;
   }
 
   const ecart = texteEcart(mission);
@@ -547,298 +485,281 @@ export default function FicheMission({
     : "";
 
   const etapeMission = (id: number) => mission.missions.find((m) => m.id === id);
+  const ratio = mission.nb_etapes > 0 ? Math.min(1, mission.nb_etapes_cloturees / mission.nb_etapes) : 0;
+  const R = 36;
+  const C = 2 * Math.PI * R;
+  const styleAnneau = { "--c": C, "--off": C * (1 - ratio) } as CSSProperties;
 
   return (
-    <section className="tou-detail" aria-label="Détail de la mission">
-      <div className="tou-badges">
-        <span className={`mis-statut ${mission.statut_global}`}>{mission.statut_global_libelle}</span>
-        {proposee && <span className="tou-statut tou-statut-proposee">{mission.statut_libelle}</span>}
+    <article className="mis-detail" onPointerMove={suivre}>
+      <div className="mis-liquide" aria-hidden="true">
+        {[1, 2, 3, 4].map((n) => (
+          <span key={n} className={`mis-goutte mis-goutte-${n}`} />
+        ))}
       </div>
 
-      <p className="fm-ligne">
-        <strong>{formaterDate(mission.date)}</strong>
-        {creneau && <span>{creneau}</span>}
-        <span>Contrôleur : {mission.controleur_nom}</span>
-        <span>
-          {mission.nb_etapes_cloturees}/{mission.nb_etapes} site{mission.nb_etapes > 1 ? "s" : ""} clôturé
-          {mission.nb_etapes_cloturees > 1 ? "s" : ""}
-        </span>
-      </p>
-
-      <div className="tou-resume">
-        <div className="tou-indicateur">
-          <Icone nom="pin" />
+      {/* Colonne gauche : Identité, Stats, Pièces officielles */}
+      <div className="mis-detail-infos">
+        <div className="mis-profil">
+          <span className="mpg-photo" aria-hidden="true">
+            {initiales(mission.controleur_nom)}
+          </span>
           <div>
-            <strong>{mission.etapes.length}</strong>
-            <span>site{mission.etapes.length > 1 ? "s" : ""} à contrôler</span>
-          </div>
-        </div>
-        <div className="tou-indicateur">
-          <Icone nom="map" />
-          <div>
-            <strong>{km(mission.distance_estimee_km)}</strong>
-            <span>entre les sites</span>
-          </div>
-        </div>
-        <div className="tou-indicateur">
-          <Icone nom="clock" />
-          <div>
-            <strong>{dureeMinutes(mission.duree_estimee_min)}</strong>
-            <span>trajets et contrôles</span>
-          </div>
-        </div>
-      </div>
-
-      {peutDecider && !carteOk && (
-        <p className="tou-alerte" role="alert">
-          <Icone nom="alert" />
-          Validation impossible : la carte professionnelle du contrôleur est absente ou expirée.
-        </p>
-      )}
-
-      <div className="tou-colonnes">
-        {/* ---- Itinéraire et avancement de chaque site ---- */}
-        <div className="tou-colonne">
-          <h3 className="tou-colonne-titre">
-            <Icone nom="route" taille={16} /> Sites et itinéraire
-          </h3>
-
-          {ecart && <p className={`tou-ecart tou-ecart-${ecart.ton}`}>{ecart.texte}</p>}
-
-          <ol className="tou-timeline">
-            {mission.etapes.map((e) => {
-              const etape = etapeMission(e.mission);
-              const score = e.rapport ? Math.round(Number(e.rapport.score_conformite)) : null;
-              return (
-                <li key={e.mission} className="tou-etape">
-                  <span className="tou-rang">{e.rang}</span>
-                  <div className="tou-etape-carte">
-                    <div className="tou-etape-tete">
-                      <strong>{e.site_nom}</strong>
-                      <span className="tou-etape-badges">
-                        {e.appartenance && (
-                          <span
-                            className={`tou-type-site ${e.appartenance === "MINISTERE" ? "ministere" : "hors"}`}
-                          >
-                            {e.appartenance === "MINISTERE" ? "Ministère" : "Hors ministère"}
-                          </span>
-                        )}
-                        {e.niveau && e.risque !== null ? (
-                          <span className={`tou-risque tou-risque-${e.niveau.toLowerCase()}`}>
-                            {e.niveau_libelle} · {Math.round(e.risque)}
-                          </span>
-                        ) : (
-                          <span className="tou-risque tou-risque-inconnu">Risque non calculé</span>
-                        )}
-                      </span>
-                    </div>
-                    <p className="tou-etape-lieu">
-                      <Icone nom="pin" taille={14} /> {e.site_localisation}
-                    </p>
-                    <p className="tou-etape-explication">{e.explication}</p>
-                    <p className="tou-etape-meta">
-                      <span>
-                        {e.distance_depuis_precedent_km !== null
-                          ? `${km(e.distance_depuis_precedent_km)} depuis le site précédent`
-                          : "Point de départ"}
-                      </span>
-                      <a href={lienCarte(e.latitude, e.longitude)} target="_blank" rel="noopener noreferrer">
-                        <Icone nom="map" taille={14} /> Voir sur la carte
-                      </a>
-                    </p>
-
-                    {/* Avancement du contrôle de ce site */}
-                    <div className="fm-etat">
-                      <span className={`mis-statut ${e.statut}`}>{e.statut_libelle}</span>
-                      {e.nb_criteres > 0 && (
-                        <span>
-                          {e.nb_reponses}/{e.nb_criteres} critères
-                        </span>
-                      )}
-                      {e.nb_non_conformites > 0 && (
-                        <Link to={`/non-conformites?mission=${e.mission}`} className="fm-nc">
-                          {e.nb_non_conformites} non-conformité{e.nb_non_conformites > 1 ? "s" : ""}
-                        </Link>
-                      )}
-                      {e.rapport && (
-                        <Link to="/rapports" className="fm-rapport">
-                          Rapport {e.rapport.statut_libelle.toLowerCase()}
-                          {score !== null ? ` · ${score} %` : ""}
-                        </Link>
-                      )}
-                    </div>
-                    {e.derogation_convention && (
-                      <p className="fm-derogation">
-                        Dérogation (convention absente){e.motif_derogation ? ` : ${e.motif_derogation}` : ""}
-                      </p>
-                    )}
-
-                    <Parcours
-                      parcours={parcoursVisite(e, etape, mission.statut === "VALIDEE", estDirecteur)}
-                    />
-
-                    {/* Actions du contrôleur sur ce site */}
-                    {!estDirecteur && etape && (
-                      <div className="fm-actions">
-                        {e.statut === "PLANIFIEE" && (
-                          <span className="mis-ouverture">{libelleOuverture(etape)}</span>
-                        )}
-                        {e.statut === "EN_COURS" && !etape.latitude_debut && (
-                          <button
-                            type="button"
-                            className="bouton"
-                            onClick={() => signalerArrivee(etape)}
-                            disabled={arrivee !== null}
-                          >
-                            {arrivee === etape.id ? "Localisation…" : "Je suis arrivé"}
-                          </button>
-                        )}
-                        {e.statut === "EN_COURS" && etape.latitude_debut && etape.date_debut_reelle && (
-                          <span className="mis-ouverture">
-                            Arrivée enregistrée à {new Date(etape.date_debut_reelle).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
-                          </span>
-                        )}
-                        {e.statut === "EN_COURS" && grilleOuverte(etape) && (
-                          <>
-                            <button type="button" className="bouton" onClick={() => onRemplir(etape)}>
-                              Remplir la grille
-                            </button>
-                            <button type="button" className="bouton secondaire" onClick={() => onCloturer(etape)}>
-                              Clôturer ce site
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-
-          <details className="tou-methode">
-            <summary>Comment l'ordre est choisi</summary>
+            <h1>Mission du {formaterDate(mission.date)}</h1>
             <p>
-              On part du site le plus risqué. À chaque étape, on va vers le site qui combine le mieux
-              proximité et risque : un site risqué paraît « plus proche » qu'il ne l'est, donc il passe plus
-              tôt. Les distances sont à vol d'oiseau (formule de Haversine). La vitesse moyenne, la durée
-              d'un contrôle et l'influence du risque se règlent dans les paramètres du score.
+              {mission.controleur_nom}
+              {creneau ? ` · ${creneau}` : ""}
             </p>
-          </details>
+            <div className="mis-badges-detail">
+              <span className={`mis-statut ${mission.statut_global}`}>{mission.statut_global_libelle}</span>
+              {proposee && <span className="tou-statut tou-statut-proposee">{mission.statut_libelle}</span>}
+            </div>
+          </div>
         </div>
 
-        {/* ---- Dossier officiel ---- */}
-        <div className="tou-colonne">
-          <h3 className="tou-colonne-titre">
-            <Icone nom="file" taille={16} /> Dossier officiel
-          </h3>
+        <dl className="mis-stats">
+          <div className="mis-stat">
+            <dt>Sites</dt>
+            <dd>{mission.etapes.length}</dd>
+          </div>
+          <div className="mis-stat">
+            <dt>Distance</dt>
+            <dd>{km(mission.distance_estimee_km)}</dd>
+          </div>
+          <div className="mis-stat">
+            <dt>Durée estimée</dt>
+            <dd>{dureeMinutes(mission.duree_estimee_min)}</dd>
+          </div>
+        </dl>
 
-          <PiecesOfficielles mission={mission} />
+        {peutDecider && !carteOk && (
+          <p className="tou-alerte" role="alert">
+            <Icone nom="alert" />
+            Validation impossible : la carte professionnelle du contrôleur est absente ou expirée.
+          </p>
+        )}
 
-          <TelechargerOrdres
-            tourneeId={mission.id}
-            aOrdreMission={!!mission.ordre_mission}
-            aOrdreRoute={!!mission.ordre_route}
-          />
+        <PiecesOfficielles mission={mission} />
 
-          {peutDecider && !confirmation && (
-            <fieldset className="tou-route-form" disabled={enCours}>
-              <legend>Ordre de route</legend>
-              <p>La destination sera le premier site de la mission.</p>
-              <div className="tou-route-champs">
-                <label className="tou-champ">
-                  <span>
-                    Point de départ <em aria-hidden="true">*</em>
-                  </span>
-                  <input
-                    value={depart}
-                    onChange={(e) => setDepart(e.target.value)}
-                    placeholder="Ex. Antananarivo, ORTM Anosy"
-                    required
-                  />
-                </label>
-                <label className="tou-champ">
-                  <span>
-                    Moyen de transport <em aria-hidden="true">*</em>
-                  </span>
-                  <input
-                    value={transport}
-                    onChange={(e) => setTransport(e.target.value)}
-                    placeholder="Ex. Véhicule de service"
-                    required
-                  />
-                </label>
-              </div>
-              <ul className="tou-conditions" aria-label="Conditions de validation">
-                <Condition ok={carteOk} texte="Carte professionnelle valide" />
-                <Condition ok={departOk} texte="Point de départ renseigné" />
-                <Condition ok={transportOk} texte="Moyen de transport renseigné" />
-              </ul>
-            </fieldset>
-          )}
-        </div>
+        <TelechargerOrdres
+          tourneeId={mission.id}
+          aOrdreMission={!!mission.ordre_mission}
+          aOrdreRoute={!!mission.ordre_route}
+        />
       </div>
 
-      {/* ---- Barre d'actions ---- */}
-      <footer className="tou-pied">
-        {peutDecider ? (
-          confirmation ? (
-            <>
-              <p className="tou-pied-danger">
-                <Icone nom="alert" /> Refuser cette proposition ? Les missions restent planifiées, sans
-                regroupement.
-              </p>
-              <div className="tou-actions">
-                <button
-                  type="button"
-                  className="tou-btn tou-btn-secondaire"
-                  onClick={() => setConfirmation(false)}
-                  disabled={enCours}
-                >
+      {/* Colonne droite : Carte 3D + Validation */}
+      <div className="mis-detail-carte">
+        <div className="mis-cv-scene" onPointerMove={bougerCv} onPointerLeave={quitterCv}>
+          <div ref={cv} className="mis-cv">
+            <span className="mis-cv-reflet" aria-hidden="true" />
+
+            <div className="mis-cv-haut">
+              <span className="mis-cv-titre">Mission d'ensemble</span>
+              <span className={`mis-statut ${mission.statut_global}`}>{mission.statut_global_libelle}</span>
+            </div>
+
+            <div className="mis-cv-milieu">
+              <div className="mis-cv-champs">
+                <div>
+                  <small>Contrôleur</small>
+                  <strong>{mission.controleur_nom}</strong>
+                </div>
+                <div>
+                  <small>Avancement</small>
+                  <strong>
+                    {mission.nb_etapes_cloturees}/{mission.nb_etapes} site{mission.nb_etapes > 1 ? "s" : ""} clôturé
+                    {mission.nb_etapes_cloturees > 1 ? "s" : ""}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="mis-anneau">
+                <svg viewBox="0 0 88 88" aria-hidden="true">
+                  <circle className="mis-anneau-piste" cx="44" cy="44" r={R} />
+                  <circle className="mis-anneau-arc" cx="44" cy="44" r={R} style={styleAnneau} />
+                </svg>
+                <div className="mis-anneau-texte">
+                  <b>{Math.round(ratio * 100)}%</b>
+                  <span>sites</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mis-cv-bas">
+              <div>
+                <small>Distance totale</small>
+                <strong>{km(mission.distance_estimee_km)}</strong>
+              </div>
+              <div>
+                <small>Durée estimée</small>
+                <strong>{dureeMinutes(mission.duree_estimee_min)}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {peutDecider && !confirmation && (
+          <fieldset className="tou-route-form" disabled={enCours}>
+            <legend>Ordre de route</legend>
+            <p>La destination sera le premier site de la mission.</p>
+            <div className="tou-route-champs">
+              <label className="tou-champ">
+                <span>Point de départ <em aria-hidden="true">*</em></span>
+                <input value={depart} onChange={(e) => setDepart(e.target.value)} placeholder="Ex. Antananarivo, ORTM Anosy" required />
+              </label>
+              <label className="tou-champ">
+                <span>Moyen de transport <em aria-hidden="true">*</em></span>
+                <input value={transport} onChange={(e) => setTransport(e.target.value)} placeholder="Ex. Véhicule de service" required />
+              </label>
+            </div>
+            <ul className="tou-conditions" aria-label="Conditions de validation">
+              <Condition ok={carteOk} texte="Carte professionnelle valide" />
+              <Condition ok={departOk} texte="Point de départ renseigné" />
+              <Condition ok={transportOk} texte="Moyen de transport renseigné" />
+            </ul>
+          </fieldset>
+        )}
+
+        {peutDecider &&
+          (confirmation ? (
+            <div className="mis-confirmation-bloc">
+              <p>Refuser cette proposition ? Les missions restent planifiées, sans regroupement.</p>
+              <div className="mis-detail-actions">
+                <button type="button" className="mis-btn-annuler" onClick={() => setConfirmation(false)} disabled={enCours}>
                   Annuler
                 </button>
-                <button type="button" className="tou-btn tou-btn-danger" onClick={refuser} disabled={enCours}>
-                  {enCours ? <span className="tou-spinner" aria-hidden="true" /> : null}
+                <button type="button" className="mis-btn-annuler mis-btn-danger" onClick={refuser} disabled={enCours}>
                   {enCours ? "Refus…" : "Oui, refuser"}
                 </button>
               </div>
-            </>
+            </div>
           ) : (
-            <>
-              <p>
-                {peutValider
-                  ? "Tout est prêt : la validation délivre l'ordre de mission et l'ordre de route."
-                  : "Complétez les conditions ci-dessus pour valider."}
-              </p>
-              <div className="tou-actions">
-                <button
-                  type="button"
-                  className="tou-btn tou-btn-contour-danger"
-                  onClick={() => setConfirmation(true)}
-                  disabled={enCours}
-                >
-                  Refuser
-                </button>
-                <button
-                  type="button"
-                  className="tou-btn tou-btn-principal"
-                  onClick={valider}
-                  disabled={enCours || !peutValider}
-                >
-                  {enCours ? <span className="tou-spinner" aria-hidden="true" /> : <Icone nom="check" />}
-                  {enCours ? "Validation…" : "Valider et délivrer les ordres"}
-                </button>
-              </div>
-            </>
-          )
-        ) : (
-          <div className="tou-actions">
-            <button type="button" className="tou-btn tou-btn-secondaire" onClick={onFermer}>
-              Fermer
-            </button>
-          </div>
-        )}
-      </footer>
-    </section>
+            <div className="mis-detail-actions">
+              <button type="button" className="mis-btn-annuler mis-btn-danger" onClick={() => setConfirmation(true)} disabled={enCours}>
+                Refuser
+              </button>
+              <button type="button" className="mis-btn-enregistrer" onClick={valider} disabled={enCours || !peutValider}>
+                {enCours ? "Validation…" : "Valider et délivrer les ordres"}
+              </button>
+            </div>
+          ))}
+      </div>
+
+      {/* Plaque basse pleine largeur : Sites et itinéraire */}
+      <div className="mis-detail-bas">
+        <h3 className="tou-colonne-titre" style={{ margin: 0 }}>
+          <Icone nom="route" taille={16} /> Sites et itinéraire
+        </h3>
+
+        {ecart && <p className={`tou-ecart tou-ecart-${ecart.ton}`}>{ecart.texte}</p>}
+
+        <ol className="tou-timeline">
+          {mission.etapes.map((e) => {
+            const etape = etapeMission(e.mission);
+            const score = e.rapport ? Math.round(Number(e.rapport.score_conformite)) : null;
+            return (
+              <li key={e.mission} className="tou-etape">
+                <span className="tou-rang">{e.rang}</span>
+                <div className="tou-etape-carte">
+                  <div className="tou-etape-tete">
+                    <strong>{e.site_nom}</strong>
+                    <span className="tou-etape-badges">
+                      {e.appartenance && (
+                        <span className={`tou-type-site ${e.appartenance === "MINISTERE" ? "ministere" : "hors"}`}>
+                          {e.appartenance === "MINISTERE" ? "Ministère" : "Hors ministère"}
+                        </span>
+                      )}
+                      {e.niveau && e.risque !== null ? (
+                        <span className={`tou-risque tou-risque-${e.niveau.toLowerCase()}`}>
+                          {e.niveau_libelle} · {Math.round(e.risque)}
+                        </span>
+                      ) : (
+                        <span className="tou-risque tou-risque-inconnu">Risque non calculé</span>
+                      )}
+                    </span>
+                  </div>
+                  <p className="tou-etape-lieu">
+                    <Icone nom="pin" taille={14} /> {e.site_localisation}
+                  </p>
+                  <p className="tou-etape-explication">{e.explication}</p>
+                  <p className="tou-etape-meta">
+                    <span>
+                      {e.distance_depuis_precedent_km !== null
+                        ? `${km(e.distance_depuis_precedent_km)} depuis le site précédent`
+                        : "Point de départ"}
+                    </span>
+                    <a href={lienCarte(e.latitude, e.longitude)} target="_blank" rel="noopener noreferrer">
+                      <Icone nom="map" taille={14} /> Voir sur la carte
+                    </a>
+                  </p>
+
+                  <div className="fm-etat">
+                    <span className={`mis-statut ${e.statut}`}>{e.statut_libelle}</span>
+                    {e.nb_criteres > 0 && (
+                      <span>
+                        {e.nb_reponses}/{e.nb_criteres} critères
+                      </span>
+                    )}
+                    {e.nb_non_conformites > 0 && (
+                      <Link to={`/non-conformites?mission=${e.mission}`} className="fm-nc">
+                        {e.nb_non_conformites} non-conformité{e.nb_non_conformites > 1 ? "s" : ""}
+                      </Link>
+                    )}
+                    {e.rapport && (
+                      <Link to={`/rapports?id=${e.rapport.id}`} className="fm-rapport">
+                        Rapport {e.rapport.statut_libelle.toLowerCase()}
+                        {score !== null ? ` · ${score} %` : ""}
+                      </Link>
+                    )}
+                  </div>
+
+                  {e.derogation_convention && (
+                    <p className="fm-derogation">
+                      Dérogation (convention absente){e.motif_derogation ? ` : ${e.motif_derogation}` : ""}
+                    </p>
+                  )}
+
+                  <Parcours parcours={parcoursVisite(e, etape, mission.statut === "VALIDEE", estDirecteur)} />
+
+                  {!estDirecteur && etape && (
+                    <div className="fm-actions">
+                      {e.statut === "PLANIFIEE" && <span className="mis-ouverture">{libelleOuverture(etape)}</span>}
+                      {e.statut === "EN_COURS" && !etape.latitude_debut && (
+                        <button type="button" className="mis-btn-enregistrer" onClick={() => signalerArrivee(etape)} disabled={arrivee !== null}>
+                          {arrivee === etape.id ? "Localisation…" : "Je suis arrivé"}
+                        </button>
+                      )}
+                      {e.statut === "EN_COURS" && etape.latitude_debut && etape.date_debut_reelle && (
+                        <span className="mis-ouverture">
+                          Arrivée enregistrée à {new Date(etape.date_debut_reelle).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      )}
+                      {e.statut === "EN_COURS" && grilleOuverte(etape) && (
+                        <>
+                          <button type="button" className="mis-btn-enregistrer" onClick={() => onRemplir(etape)}>
+                            Remplir la grille
+                          </button>
+                          <button type="button" className="mis-btn-annuler" onClick={() => onCloturer(etape)}>
+                            Clôturer ce site
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        <details className="tou-methode">
+          <summary>Comment l'ordre est choisi</summary>
+          <p>
+            On part du site le plus risqué. À chaque étape, on va vers le site qui combine le mieux proximité et risque : un site risqué paraît « plus proche » qu'il ne l'est, donc il passe plus tôt. Les distances sont à vol d'oiseau (formule de Haversine).
+          </p>
+        </details>
+      </div>
+    </article>
   );
 }

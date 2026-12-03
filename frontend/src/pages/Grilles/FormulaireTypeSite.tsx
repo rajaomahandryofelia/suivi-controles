@@ -117,7 +117,7 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
           </div>
         )}
 
-        <div className="gri-form crm-section">
+        <div className="gri-form">
           <div className="gri-col">
             <div className="ctl-champ">
               <label htmlFor="typ-libelle">Nom du type</label>
@@ -150,9 +150,7 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
                 <input type="checkbox" checked={estActif} onChange={(e) => setEstActif(e.target.checked)} />
                 <span>
                   Type actif
-                  <small>
-                    Un type inactif n'est plus proposé pour de nouveaux sites ou modèles.
-                  </small>
+                  <small>Un type inactif n'est plus proposé pour de nouveaux sites ou modèles.</small>
                 </span>
               </label>
             )}
@@ -162,8 +160,8 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
         {!creation && utilise && (
           <p className="gri-aide">
             Ce type est utilisé par {nombreSites} site{nombreSites > 1 ? "s" : ""} et {nombreModeles} modèle
-            {nombreModeles > 1 ? "s" : ""} de grille : il ne peut pas être supprimé. Désactivez-le pour ne
-            plus le proposer.
+            {nombreModeles > 1 ? "s" : ""} de grille : il ne peut pas être supprimé. Désactivez-le pour ne plus le
+            proposer.
           </p>
         )}
       </div>

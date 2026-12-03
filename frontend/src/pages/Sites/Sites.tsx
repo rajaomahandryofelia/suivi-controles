@@ -1,16 +1,12 @@
-
-import { useCallback, useEffect, useState } from "react";
-import type {
-  CSSProperties,
-  KeyboardEvent as ToucheReact,
-} from "react";
-import { useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
+import BoutonRetour from "../../components/BoutonRetour";
 import { messagesErreur } from "../Missions/outils";
-import ServiceBadge from "../../components/ServiceBadge";
-import { extraireListe, formaterDate } from "../outilsListe";
+import { extraireListe } from "../outilsListe";
 
 import DetailSite from "./DetailSite";
 import FormulaireSite from "./FormulaireSite";
@@ -36,58 +32,177 @@ import "../Liste.css";
 import "./Sites.css";
 
 type Segment = "actifs" | "inactifs" | "tous";
+type EtatSite = "valide" | "alerte" | "inactif";
 
-const SEGMENTS: {
-  valeur: Segment;
-  libelle: string;
-}[] = [
+const SEGMENTS: { valeur: Segment; libelle: string }[] = [
   { valeur: "actifs", libelle: "Suivis" },
   { valeur: "inactifs", libelle: "Non suivis" },
   { valeur: "tous", libelle: "Tous" },
 ];
 
-// Durée minimale d'affichage de l'écran d'attente
+const GROUPES: { id: string; titre: string; etats: EtatSite[] }[] = [
+  { id: "surveiller", titre: "À surveiller", etats: ["alerte"] },
+  { id: "valides", titre: "Suivis", etats: ["valide"] },
+  { id: "inactifs", titre: "Non suivis", etats: ["inactif"] },
+];
+
 const DUREE_MINI_ATTENTE = 1300;
-
-// Animation progressive des éléments
-const indice = (i: number) =>
-  ({ "--i": i }) as CSSProperties;
-
-// Pause pour rendre l'attente plus fluide
-const pause = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 interface EtatPanneau {
-  mode: ModePanneau;
+  mode: Exclude<ModePanneau, "voir">;
   site?: Site;
 }
 
-// Vérifie le segment sélectionné
+function etatDuSite(s: Site): EtatSite {
+  if (!s.est_actif) return "inactif";
+  if ((s.non_conformites_ouvertes ?? 0) > 0) return "alerte";
+  return "valide";
+}
+
+function initialesSite(nom: string): string {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "?";
+  if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+  return `${mots[0].charAt(0)}${mots[1].charAt(0)}`.toUpperCase();
+}
+
 function correspond(s: Site, segment: Segment): boolean {
   if (segment === "actifs") return s.est_actif;
   if (segment === "inactifs") return !s.est_actif;
   return true;
 }
 
-// Le filtre Radio inclut également Radio et télévision.
-// Le filtre Télévision inclut également Radio et télévision.
-function diffuse(
-  service: string | undefined,
-  filtre: string
-): boolean {
+function diffuse(service: string | undefined, filtre: string): boolean {
   if (!filtre) return true;
+  return service === filtre || service === "RADIO_TELEVISION";
+}
 
+// ---------- Icônes ----------
+
+function Svg({ taille = 16, epaisseur = 2.4, children }: { taille?: number; epaisseur?: number; children: ReactNode }) {
   return (
-    service === filtre ||
-    service === "RADIO_TELEVISION"
+    <svg
+      width={taille}
+      height={taille}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={epaisseur}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
   );
 }
 
+function IconeEtatSite({ etat, taille = 14 }: { etat: EtatSite; taille?: number }) {
+  return (
+    <Svg taille={taille} epaisseur={2.6}>
+      {etat === "valide" && <path d="M5 12.5l4.5 4.5L19 7.5" />}
+      {etat === "alerte" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5M12 16h.01" />
+        </>
+      )}
+      {etat === "inactif" && <path d="M6 12h12" />}
+    </Svg>
+  );
+}
+
+// ---------- Dynamic Island ----------
+
+function IleSites({ alertes, chargement }: { alertes: Site[]; chargement: boolean }) {
+  const [ouverte, setOuverte] = useState(false);
+  const deploye = ouverte && alertes.length > 0;
+  const n = alertes.length;
+
+  const texte = chargement
+    ? "Chargement…"
+    : n > 0
+      ? `${n} site${n > 1 ? "s" : ""} à surveiller`
+      : "Aucun site à surveiller";
+
+  return (
+    <div className={`sit-ile${deploye ? " ouverte" : ""}`} onKeyDown={(e) => e.key === "Escape" && setOuverte(false)}>
+      <button type="button" className="sit-ile-tete" onClick={() => setOuverte((o) => !o)} aria-expanded={deploye}>
+        <span className={`sit-ile-point${n > 0 ? " alerte" : ""}`} aria-hidden="true" />
+        <span key={texte} className="sit-ile-texte" role="status">
+          {texte}
+        </span>
+        {n > 0 && <span className="sit-ile-chevron" aria-hidden="true" />}
+      </button>
+
+      <div className="sit-ile-corps">
+        <ul>
+          {alertes.map((s) => {
+            const nc = s.non_conformites_ouvertes ?? 0;
+            return (
+              <li key={s.id}>
+                <Link to={`?id=${s.id}`} onClick={() => setOuverte(false)}>
+                  <span className="spg-photo" aria-hidden="true">
+                    {initialesSite(s.nom)}
+                  </span>
+                  <strong>{s.nom}</strong>
+                  <span>{nc > 0 ? `${nc} NC` : "Jamais contrôlé"}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Badge cliquable (identique à Rond dans ListeControleurs) ----------
+
+function RondSite({ s, rang }: { s: Site; rang: number }) {
+  const etat = etatDuSite(s);
+  const ouvertes = s.non_conformites_ouvertes ?? 0;
+  const libelle =
+    etat === "inactif"
+      ? "Non suivi"
+      : etat === "alerte"
+        ? `${ouvertes} NC`
+        : "Suivi";
+
+  return (
+    <li style={{ "--i": Math.min(rang, 14) } as CSSProperties}>
+      <Link
+        to={`?id=${s.id}`}
+        className={`spg-rond spg-rond-${etat}`}
+        aria-label={`${s.nom}, ${libelle}`}
+        title={`${s.nom} · ${s.type_site_libelle} · ${s.localisation}`}
+      >
+        <span className="spg-rond-bande" aria-hidden="true" />
+        <span className="spg-rond-cercle">
+          <span className="spg-photo" aria-hidden="true">
+            {initialesSite(s.nom)}
+          </span>
+          <span className={`spg-etat spg-etat-${etat}`} aria-hidden="true">
+            <IconeEtatSite etat={etat} />
+          </span>
+        </span>
+        <span className="spg-rond-nom">{s.nom}</span>
+        <span className="spg-rond-sub">{s.localisation}</span>
+        <span className="spg-rond-delai">{libelle}</span>
+      </Link>
+    </li>
+  );
+}
+
+// ---------- La page ----------
+
 export default function Sites() {
   const { utilisateur } = useAuth();
-
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
   const q = params.get("q");
+  const idOuvert = params.get("id");
 
   const [sites, setSites] = useState<Site[]>([]);
   const [types, setTypes] = useState<Option[]>([]);
@@ -97,14 +212,11 @@ export default function Sites() {
   const [erreur, setErreur] = useState("");
 
   const [segment, setSegment] = useState<Segment>("actifs");
-
   const [recherche, setRecherche] = useState(q ?? "");
   const [filtreType, setFiltreType] = useState("");
   const [filtreService, setFiltreService] = useState("");
 
-  const [panneau, setPanneau] =
-    useState<EtatPanneau | null>(null);
-
+  const [panneau, setPanneau] = useState<EtatPanneau | null>(null);
   const [ouvert, setOuvert] = useState(false);
   const [statsOuvertes, setStatsOuvertes] = useState(false);
 
@@ -112,77 +224,40 @@ export default function Sites() {
   const [issue, setIssue] = useState<"ok" | "echec">("ok");
   const [libelleTache, setLibelleTache] = useState("");
 
-  // Fermer le panneau avec son animation de sortie
-  const retourListe = useCallback(() => {
-    setOuvert(false);
-  }, []);
+  const retourModale = useCallback(() => setOuvert(false), []);
+  const apresSortie = useCallback(() => setPanneau(null), []);
 
-  // Retirer le panneau après son animation
-  const apresSortie = useCallback(() => {
-    setPanneau(null);
-  }, []);
-
-  // Charger les sites
-  const chargerSites = useCallback(
-    async (silencieux = false) => {
-      try {
-        const reponse = await api.get(URL_SITES);
-
-        setSites(extraireListe<Site>(reponse.data));
-        setErreur("");
-      } catch {
-        if (!silencieux) {
-          setErreur("Impossible de charger les sites.");
-        }
-      } finally {
-        if (!silencieux) {
-          setChargement(false);
-        }
-      }
-    },
-    []
-  );
-
-  // Charger les types et les partenaires
-  const chargerReferentiels = useCallback(async () => {
+  const chargerSites = useCallback(async (silencieux = false) => {
     try {
-      const [t, p] = await Promise.all([
-        api.get(URL_TYPES),
-        api.get(URL_PARTENAIRES),
-      ]);
-
-      setTypes(
-        extraireListe<{
-          id: number;
-          libelle: string;
-        }>(t.data).map((x) => ({
-          id: x.id,
-          libelle: x.libelle,
-        }))
-      );
-
-      setPartenaires(
-        extraireListe<{
-          id: number;
-          nom: string;
-        }>(p.data).map((x) => ({
-          id: x.id,
-          libelle: x.nom,
-        }))
-      );
+      const reponse = await api.get(URL_SITES);
+      setSites(extraireListe<Site>(reponse.data));
+      setErreur("");
     } catch {
-      // Les listes restent vides.
-      // Le formulaire affiche un message explicatif.
+      if (!silencieux) setErreur("Impossible de charger les sites.");
+    } finally {
+      if (!silencieux) setChargement(false);
     }
   }, []);
 
-  // Chargement initial
+  const chargerReferentiels = useCallback(async () => {
+    try {
+      const [t, p] = await Promise.all([api.get(URL_TYPES), api.get(URL_PARTENAIRES)]);
+      setTypes(extraireListe<{ id: number; libelle: string }>(t.data).map((x) => ({ id: x.id, libelle: x.libelle })));
+      setPartenaires(extraireListe<{ id: number; nom: string }>(p.data).map((x) => ({ id: x.id, libelle: x.nom })));
+    } catch {
+      // Le formulaire affiche un message explicatif
+    }
+  }, []);
+
   useEffect(() => {
     chargerSites();
     chargerReferentiels();
   }, [chargerSites, chargerReferentiels]);
 
-  // Recherche provenant de la barre supérieure
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [idOuvert]);
+
   useEffect(() => {
     if (q !== null) {
       setRecherche(q);
@@ -191,27 +266,15 @@ export default function Sites() {
     }
   }, [q]);
 
-  // Exécuter une action avec écran d'attente central
-  async function executer(
-    libelle: string,
-    action: () => Promise<void>,
-    erreurParDefaut: string
-  ) {
+  async function executer(libelle: string, action: () => Promise<void>, erreurParDefaut: string) {
     const debut = Date.now();
-
     setLibelleTache(libelle);
     setIssue("ok");
     setOccupe(true);
-
     try {
       await action();
-
-      const reste =
-        DUREE_MINI_ATTENTE - (Date.now() - debut);
-
-      if (reste > 0) {
-        await pause(reste);
-      }
+      const reste = DUREE_MINI_ATTENTE - (Date.now() - debut);
+      if (reste > 0) await pause(reste);
     } catch (e) {
       setIssue("echec");
       setErreur(messagesErreur(e, erreurParDefaut));
@@ -221,7 +284,6 @@ export default function Sites() {
     }
   }
 
-  // Créer un site
   async function creer(donnees: DonneesSite) {
     await executer(
       "Création du site en cours…",
@@ -233,11 +295,7 @@ export default function Sites() {
     );
   }
 
-  // Modifier un site
-  async function modifier(
-    id: number,
-    donnees: DonneesSite
-  ) {
+  async function modifier(id: number, donnees: DonneesSite) {
     await executer(
       "Enregistrement des modifications…",
       async () => {
@@ -246,66 +304,25 @@ export default function Sites() {
       },
       "Le site n'a pas pu être modifié."
     );
-
-    setPanneau((p) =>
-      p ? { ...p, mode: "voir" } : p
-    );
   }
 
-  // Changer le statut d'un site
-  async function changerStatut(
-    site: Site,
-    actif: boolean
-  ) {
+  async function changerStatut(site: Site, actif: boolean) {
     await executer(
-      actif
-        ? "Réactivation du site…"
-        : "Désactivation du site…",
+      actif ? "Réactivation du site…" : "Désactivation du site…",
       async () => {
-        await api.patch(
-          `${URL_SITES}${site.id}/`,
-          { est_actif: actif }
-        );
-
+        await api.patch(`${URL_SITES}${site.id}/`, { est_actif: actif });
         await chargerSites(true);
       },
       "Le changement de statut a échoué."
     );
   }
 
-  // Ouvrir un panneau
-  function ouvrir(mode: ModePanneau, site?: Site) {
-    if (mode === "creer" || mode === "modifier") {
-      chargerReferentiels();
-    }
-
+  function ouvrirFormulaire(mode: "creer" | "modifier", site?: Site) {
+    chargerReferentiels();
     setPanneau({ mode, site });
     setOuvert(true);
   }
 
-  // Changer le contenu du panneau
-  function changerMode(mode: ModePanneau) {
-    if (mode === "modifier") {
-      chargerReferentiels();
-    }
-
-    setPanneau((p) =>
-      p ? { ...p, mode } : p
-    );
-  }
-
-  // Navigation au clavier dans les cartes
-  function surTouche(
-    e: ToucheReact<HTMLElement>,
-    site: Site
-  ) {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      ouvrir("voir", site);
-    }
-  }
-
-  // Réinitialiser tous les filtres
   function reinitialiser() {
     setRecherche("");
     setSegment("actifs");
@@ -313,482 +330,303 @@ export default function Sites() {
     setFiltreService("");
   }
 
-  // Récupérer le site actuellement ouvert
-  const siteOuvert = panneau?.site
-    ? sites.find(
-        (s) => s.id === panneau.site?.id
-      ) ?? panneau.site
+  const courant = sites.find((s) => String(s.id) === idOuvert) ?? null;
+
+  const siteEdition = panneau?.site
+    ? sites.find((s) => s.id === panneau.site?.id) ?? panneau.site
     : undefined;
 
-  // Statistiques
+  const alertes = useMemo(
+    () =>
+      sites
+        .filter((s) => (s.non_conformites_ouvertes ?? 0) > 0 || !s.dernier_controle)
+        .sort((a, b) => (b.non_conformites_ouvertes ?? 0) - (a.non_conformites_ouvertes ?? 0)),
+    [sites]
+  );
+
+  const terme = recherche.trim().toLowerCase();
+
+  const visibles = useMemo(
+    () =>
+      sites.filter((s) => {
+        if (!correspond(s, segment)) return false;
+        if (filtreType && String(s.type_site) !== filtreType) return false;
+        if (!diffuse(s.service, filtreService)) return false;
+        if (!terme) return true;
+        return [s.nom, s.localisation, s.type_site_libelle, s.partenaire_nom ?? ""]
+          .join(" ")
+          .toLowerCase()
+          .includes(terme);
+      }),
+    [sites, segment, filtreType, filtreService, terme]
+  );
+
+  const groupes = GROUPES.map((g) => ({
+    ...g,
+    membres: visibles.filter((s) => g.etats.includes(etatDuSite(s))),
+  })).filter((g) => g.membres.length > 0);
+
+  // Compteurs des segments en tenant compte de la recherche et des filtres type/service
   const nombrePour = (valeur: Segment) =>
-    sites.filter((s) => correspond(s, valeur)).length;
+    sites.filter((s) => {
+      if (!correspond(s, valeur)) return false;
+      if (filtreType && String(s.type_site) !== filtreType) return false;
+      if (!diffuse(s.service, filtreService)) return false;
+      if (!terme) return true;
+      return [s.nom, s.localisation, s.type_site_libelle, s.partenaire_nom ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .includes(terme);
+    }).length;
 
-  const total = sites.length;
-
-  const totalAlertes = sites.filter(
-    (s) =>
-      (s.non_conformites_ouvertes ?? 0) > 0 ||
-      !s.dernier_controle
-  ).length;
-
-  // Vérifier si au moins un filtre est actif
   const filtresActifs =
     recherche.trim() !== "" ||
     segment !== "actifs" ||
     filtreType !== "" ||
     filtreService !== "";
 
-  // Recherche et filtrage
-  const terme = recherche.trim().toLowerCase();
+  const prenom = utilisateur?.first_name || utilisateur?.username || "";
+  const indexSegment = SEGMENTS.findIndex((s) => s.valeur === segment);
+  const totalAlertes = alertes.length;
 
-  const visibles = sites.filter((s) => {
-    if (!correspond(s, segment)) return false;
-
-    if (
-      filtreType &&
-      String(s.type_site) !== filtreType
-    ) {
-      return false;
-    }
-
-    if (!diffuse(s.service, filtreService)) {
-      return false;
-    }
-
-    if (!terme) return true;
-
-    return [
-      s.nom,
-      s.localisation,
-      s.type_site_libelle,
-      s.partenaire_nom ?? "",
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(terme);
-  });
-
-  const prenom =
-    utilisateur?.first_name ||
-    utilisateur?.username ||
-    "";
-
-  const indexSegment = SEGMENTS.findIndex(
-    (s) => s.valeur === segment
-  );
-
-  // Titres de la modale
   let titreModale = "";
   let sousTitreModale: string | undefined;
-
   if (panneau?.mode === "creer") {
     titreModale = "Nouveau site";
     sousTitreModale = "Ajoutez un site au suivi.";
-  } else if (
-    panneau?.mode === "modifier" &&
-    siteOuvert
-  ) {
+  } else if (panneau?.mode === "modifier" && siteEdition) {
     titreModale = "Modifier le site";
-    sousTitreModale = siteOuvert.nom;
-  } else if (
-    panneau?.mode === "voir" &&
-    siteOuvert
-  ) {
-    titreModale = siteOuvert.nom;
-    sousTitreModale = `${siteOuvert.type_site_libelle} · ${siteOuvert.localisation}`;
+    sousTitreModale = siteEdition.nom;
   }
 
   return (
     <div className="spg-page">
-
-      {/* En-tête */}
-      <header className="spg-topbar">
-        <div className="spg-topbar-left">
-          <div className="spg-pastille">
-            <span className="spg-dot" />
-            Suivi en direct · {total} site
-            {total > 1 ? "s" : ""}
+      {idOuvert ? (
+        <>
+          <div className="sit-ile-zone">
+            <IleSites alertes={alertes} chargement={chargement} />
+          </div>
+          <div className="sit-retour">
+            <BoutonRetour vers={pathname} texte="Retour aux sites" />
+          </div>
+        </>
+      ) : (
+        <header className="spg-entete">
+          <div className="spg-bulles" aria-hidden="true">
+            <span className="spg-bulle spg-bulle-1" />
+            <span className="spg-bulle spg-bulle-2" />
           </div>
 
-          <h1 className="spg-titre">
-            Registre des sites
-          </h1>
+          {/* Ligne 1 : Titre à gauche · Île au centre · Actions à droite */}
+          <div className="spg-entete-haut">
+            <div className="spg-entete-gauche">
+              <h1 className="spg-titre">Sites</h1>
+              {!chargement && !erreur && (
+                <p className="spg-sous-titre">
+                  {sites.length} site{sites.length > 1 ? "s" : ""} · Bonjour, {prenom}
+                </p>
+              )}
+            </div>
 
-          <p className="spg-sous-titre">
-            Bonjour, {prenom} — consultez et gérez vos sites de contrôle.
-          </p>
-        </div>
+            <div className="sit-ile-zone">
+              <IleSites alertes={alertes} chargement={chargement} />
+            </div>
 
-        <div className="spg-topbar-right">
-          {filtresActifs && (
-            <button
-              type="button"
-              className="spg-btn-verre"
-              onClick={reinitialiser}
-            >
-              Réinitialiser
-            </button>
-          )}
+            <div className="spg-topbar-right">
+              {filtresActifs && (
+                <button type="button" className="spg-btn-verre" onClick={reinitialiser}>
+                  Réinitialiser
+                </button>
+              )}
 
-          <button
-            type="button"
-            className="spg-btn-stats"
-            onClick={() => setStatsOuvertes(true)}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 3v18h18" />
-              <path d="M7 15v-4M12 15V7M17 15v-7" />
-            </svg>
+              <button type="button" className="spg-btn-stats" onClick={() => setStatsOuvertes(true)}>
+                <Svg taille={16} epaisseur={2.2}>
+                  <path d="M3 3v18h18" />
+                  <path d="M7 15v-4M12 15V7M17 15v-7" />
+                </Svg>
+                Statistiques
+                {totalAlertes > 0 && <span className="spg-btn-stats-badge">{totalAlertes}</span>}
+              </button>
 
-            Statistiques
+              <button type="button" className="spg-btn-primaire" onClick={() => ouvrirFormulaire("creer")}>
+                Nouveau site
+                <span className="spg-btn-icone">
+                  <Svg taille={13} epaisseur={3}>
+                    <path d="M12 5v14M5 12h14" />
+                  </Svg>
+                </span>
+              </button>
+            </div>
+          </div>
 
-            {totalAlertes > 0 && (
-              <span className="spg-btn-stats-badge">
-                {totalAlertes}
-              </span>
-            )}
-          </button>
+          {/* Ligne 2 : Barre de recherche à gauche · Filtres service/type · Segments à droite */}
+          <div className="spg-toolbar">
+            <label className="spg-recherche">
+              <Svg taille={18} epaisseur={2}>
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </Svg>
+              <input
+                type="search"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Nom, localisation, partenaire…"
+                aria-label="Rechercher un site"
+              />
+            </label>
 
-          <button
-            type="button"
-            className="spg-btn-primaire"
-            onClick={() => ouvrir("creer")}
-          >
-            Nouveau site
-
-            <span className="spg-btn-icone">
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
+            <div className="spg-sous-filtres">
+              <select
+                className="lst-select"
+                value={filtreService}
+                onChange={(e) => setFiltreService(e.target.value)}
+                aria-label="Filtrer par service"
               >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </span>
+                <option value="">Tous les services</option>
+                <option value="RADIO">Radio</option>
+                <option value="TELEVISION">Télévision</option>
+              </select>
+
+              <select
+                className="lst-select"
+                value={filtreType}
+                onChange={(e) => setFiltreType(e.target.value)}
+                aria-label="Filtrer par type de site"
+              >
+                <option value="">Tous les types</option>
+                {types.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.libelle}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div
+              className="spg-pills"
+              style={{ "--n": indexSegment } as CSSProperties}
+              role="group"
+              aria-label="Filtrer les sites par suivi"
+            >
+              <span className="spg-pills-indic" aria-hidden="true" />
+              {SEGMENTS.map((s) => (
+                <button
+                  type="button"
+                  key={s.valeur}
+                  className={`spg-pill${segment === s.valeur ? " active" : ""}`}
+                  aria-pressed={segment === s.valeur}
+                  onClick={() => setSegment(s.valeur)}
+                >
+                  {s.libelle}
+                  <small>{nombrePour(s.valeur)}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </header>
+      )}
+
+      {erreur && (
+        <div className="spg-erreur" role="alert">
+          {erreur}
+          <button type="button" onClick={() => chargerSites()}>
+            Réessayer
           </button>
         </div>
-      </header>
+      )}
 
-      {/* Recherche et filtres */}
-      <div
-        className="spg-toolbar"
-        style={indice(1)}
-      >
-        <label className="spg-recherche">
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
-
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) =>
-              setRecherche(e.target.value)
-            }
-            placeholder="Rechercher un site, un partenaire…"
-          />
-
-          <span className="spg-compte">
-            {visibles.length} résultat
-            {visibles.length > 1 ? "s" : ""}
-          </span>
-        </label>
-
-        {/* Filtre par service */}
-        <select
-          className="lst-select"
-          value={filtreService}
-          onChange={(e) =>
-            setFiltreService(e.target.value)
-          }
-          aria-label="Filtrer par service"
-        >
-          <option value="">Tous les services</option>
-          <option value="RADIO">Radio</option>
-          <option value="TELEVISION">Télévision</option>
-        </select>
-
-        {/* Filtre par type */}
-        <select
-          className="lst-select"
-          value={filtreType}
-          onChange={(e) =>
-            setFiltreType(e.target.value)
-          }
-          aria-label="Filtrer par type de site"
-        >
-          <option value="">Tous les types</option>
-
-          {types.map((t) => (
-            <option
-              key={t.id}
-              value={t.id}
-            >
-              {t.libelle}
-            </option>
-          ))}
-        </select>
-
-        {/* Segments */}
-        <div
-          className="spg-pills"
-          style={
-            { "--n": indexSegment } as CSSProperties
-          }
-        >
-          <span className="spg-pills-indic" />
-
-          {SEGMENTS.map((s) => (
-            <button
-              type="button"
-              key={s.valeur}
-              className={`spg-pill${
-                segment === s.valeur ? " active" : ""
-              }`}
-              onClick={() => setSegment(s.valeur)}
-            >
-              {s.libelle}
-              <small>{nombrePour(s.valeur)}</small>
-            </button>
+      {chargement ? (
+        <div className="spg-squelettes" aria-busy="true" aria-label="Chargement des sites">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className="spg-sq" />
           ))}
         </div>
-      </div>
-
-      {/* Grille des sites */}
-      <section className="spg-main">
-
-        {erreur && (
-          <div
-            className="spg-erreur"
-            role="alert"
-          >
-            {erreur}
-
-            <button
-              type="button"
-              onClick={() => chargerSites()}
-            >
-              Réessayer
-            </button>
-          </div>
-        )}
-
-        {/* Chargement avec squelettes */}
-        {chargement ? (
-          <div
-            className="spg-grille"
-            aria-busy="true"
-            aria-label="Chargement des sites"
-          >
-            {Array.from(
-              { length: 6 },
-              (_, i) => (
-                <div
-                  className="spg-squelette"
-                  key={i}
-                  style={indice(i)}
-                >
-                  <span className="l1" />
-                  <span className="l2" />
-                  <span className="l3" />
-                </div>
-              )
-            )}
-          </div>
-        ) : visibles.length === 0 ? (
+      ) : idOuvert ? (
+        courant ? (
+          <DetailSite
+            key={courant.id}
+            site={courant}
+            onModifier={() => ouvrirFormulaire("modifier", courant)}
+            onChangerStatut={(actif) => changerStatut(courant, actif)}
+          />
+        ) : (
+          !erreur && (
+            <div className="spg-vide">
+              <strong>Site introuvable</strong>
+            </div>
+          )
+        )
+      ) : groupes.length === 0 ? (
+        !erreur && (
           <div className="spg-vide">
             <strong>Aucun site trouvé</strong>
-
-            <p>
-              Essayez un autre mot-clé ou changez de filtre,
-              ou ajoutez un nouveau site.
-            </p>
+            <p>Essayez un autre mot-clé ou changez de filtre, ou ajoutez un nouveau site.</p>
           </div>
-        ) : (
-          <div className="spg-grille">
-            {visibles.map((s, i) => {
-              const ouvertes =
-                s.non_conformites_ouvertes ?? 0;
+        )
+      ) : (
+        groupes.map((g) => (
+          <section key={g.id} className={`spg-groupe spg-groupe-${g.id}`}>
+            <h2>
+              {g.titre} <span>{g.membres.length}</span>
+            </h2>
+            <ul>
+              {g.membres.map((s, i) => (
+                <RondSite key={s.id} s={s} rang={i} />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
 
-              return (
-                <div
-                  key={s.id}
-                  className="spg-site"
-                  style={indice(Math.min(i, 12))}
-                  onClick={() => ouvrir("voir", s)}
-                  onKeyDown={(e) => surTouche(e, s)}
-                  role="button"
-                  tabIndex={0}
-                >
-                  {/* En-tête de la carte */}
-                  <div className="spg-site-haut">
-                    <span className="spg-site-type">
-                      {s.type_site_libelle}
-                    </span>
-
-                    <span
-                      className={`spg-site-statut ${
-                        s.est_actif ? "actif" : "inactif"
-                      }`}
-                    >
-                      {s.est_actif ? "Suivi" : "Non suivi"}
-                    </span>
-                  </div>
-
-                  {/* Informations principales */}
-                  <div className="spg-site-corps">
-                    <h3>{s.nom}</h3>
-
-                    <p>
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
-                        <circle cx="12" cy="10" r="2.5" />
-                      </svg>
-
-                      {s.localisation}
-                    </p>
-
-                    {/* Badge du service */}
-                    <ServiceBadge service={s.service} />
-
-                    {s.partenaire_nom && (
-                      <p className="spg-site-partenaire">
-                        {s.partenaire_nom}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Pied de la carte */}
-                  <div className="spg-site-pied">
-                    <div>
-                      <span>Dernier contrôle</span>
-
-                      <strong>
-                        {s.dernier_controle
-                          ? formaterDate(s.dernier_controle)
-                          : "Jamais"}
-                      </strong>
-                    </div>
-
-                    <span
-                      className={`spg-site-nc ${
-                        ouvertes > 0 ? "alerte" : "ok"
-                      }`}
-                    >
-                      {ouvertes} NC
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Fenêtre des statistiques */}
       <StatistiquesSites
         ouvert={statsOuvertes}
         sites={sites}
         onFermer={() => setStatsOuvertes(false)}
-        onOuvrirSite={(site) =>
-          ouvrir("voir", site)
-        }
+        onOuvrirSite={(site) => {
+          setStatsOuvertes(false);
+          setParams({ id: String(site.id) });
+        }}
       />
 
-      {/* Modale de création, détail et modification */}
       {panneau && (
         <Modale
           ouvert={ouvert}
           titre={titreModale}
           sousTitre={sousTitreModale}
-          largeur={panneau.mode === "voir" ? 900 : 800}
+          largeur={840}
           bloque={occupe}
-          onDemandeFermer={retourListe}
+          onDemandeFermer={retourModale}
           onSortie={apresSortie}
         >
-          <div
-            className="modale-anim"
-            key={panneau.mode}
-          >
-            {/* Création */}
+          <div className="modale-anim" key={panneau.mode}>
             {panneau.mode === "creer" && (
               <FormulaireSite
                 types={types}
                 partenaires={partenaires}
                 onEnvoyer={async (d) => {
                   await creer(d);
-                  retourListe();
+                  retourModale();
                 }}
-                onAnnuler={retourListe}
+                onAnnuler={retourModale}
               />
             )}
 
-            {/* Modification */}
-            {panneau.mode === "modifier" &&
-              siteOuvert && (
-                <FormulaireSite
-                  site={siteOuvert}
-                  types={types}
-                  partenaires={partenaires}
-                  onEnvoyer={(d) =>
-                    modifier(siteOuvert.id, d)
-                  }
-                  onAnnuler={() => changerMode("voir")}
-                />
-              )}
-
-            {/* Détails */}
-            {panneau.mode === "voir" &&
-              siteOuvert && (
-                <DetailSite
-                  site={siteOuvert}
-                  onModifier={() =>
-                    changerMode("modifier")
-                  }
-                  onChangerStatut={(actif) =>
-                    changerStatut(siteOuvert, actif)
-                  }
-                  onFermer={retourListe}
-                />
-              )}
+            {panneau.mode === "modifier" && siteEdition && (
+              <FormulaireSite
+                site={siteEdition}
+                types={types}
+                partenaires={partenaires}
+                onEnvoyer={async (d) => {
+                  await modifier(siteEdition.id, d);
+                  retourModale();
+                }}
+                onAnnuler={retourModale}
+              />
+            )}
           </div>
         </Modale>
       )}
 
-      {/* Écran d'attente central */}
       <AttenteCentre
         actif={occupe}
         libelle={libelleTache}
