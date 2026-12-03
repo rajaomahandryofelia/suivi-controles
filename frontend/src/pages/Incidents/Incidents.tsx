@@ -435,20 +435,6 @@ export default function Incidents() {
             </div>
 
             <div className="spg-topbar-right">
-              <label className="spg-recherche">
-                <Svg taille={18} epaisseur={2}>
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </Svg>
-                <input
-                  type="search"
-                  value={recherche}
-                  onChange={(e) => setRecherche(e.target.value)}
-                  placeholder="Site, type, service…"
-                  aria-label="Rechercher un incident"
-                />
-              </label>
-
               {filtresActifs && (
                 <button
                   type="button"
@@ -472,15 +458,6 @@ export default function Incidents() {
                   <span className="spg-btn-stats-badge">{nombreEnCours}</span>
                 </button>
               )}
-
-              <button type="button" className="spg-btn-primaire" onClick={ouvrirCreation}>
-                Déclarer un incident
-                <span className="spg-btn-icone">
-                  <Svg taille={13} epaisseur={3}>
-                    <path d="M12 5v14M5 12h14" />
-                  </Svg>
-                </span>
-              </button>
             </div>
           </div>
 
@@ -511,6 +488,33 @@ export default function Incidents() {
                   <small>{nombrePour(s.valeur)}</small>
                 </button>
               ))}
+            </div>
+
+            <div className="spg-barre">
+              <label className="spg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Site, type, service…"
+                  aria-label="Rechercher un incident"
+                />
+              </label>
+              <button
+                type="button"
+                className="spg-ajouter"
+                onClick={ouvrirCreation}
+                aria-label="Déclarer un incident"
+                title="Déclarer un incident"
+              >
+                <Svg taille={20} epaisseur={2.8}>
+                  <path d="M12 5v14M5 12h14" />
+                </Svg>
+              </button>
             </div>
           </div>
         </header>

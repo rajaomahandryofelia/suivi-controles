@@ -539,30 +539,6 @@ export default function Missions() {
             </div>
 
             <div className="mpg-topbar-right">
-              <label className="mpg-recherche">
-                <Svg taille={18} epaisseur={2}>
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </Svg>
-                <input
-                  type="search"
-                  value={recherche}
-                  onChange={(e) => setRecherche(e.target.value)}
-                  placeholder="Site, contrôleur, grille…"
-                  aria-label="Rechercher une mission"
-                />
-              </label>
-
-              {estDirecteur && (
-                <button type="button" className="mpg-btn-primaire" onClick={() => ouvrirModale("creer")}>
-                  Nouvelle mission
-                  <span className="mpg-btn-icone">
-                    <Svg taille={13} epaisseur={3}>
-                      <path d="M12 5v14M5 12h14" />
-                    </Svg>
-                  </span>
-                </button>
-              )}
             </div>
           </div>
 
@@ -597,6 +573,35 @@ export default function Missions() {
                   </button>
                 );
               })}
+            </div>
+
+            <div className="mpg-barre">
+              <label className="mpg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Site, contrôleur, grille…"
+                  aria-label="Rechercher une mission"
+                />
+              </label>
+              {estDirecteur && (
+                <button
+                  type="button"
+                  className="mpg-ajouter"
+                  onClick={() => ouvrirModale("creer")}
+                  aria-label="Nouvelle mission"
+                  title="Nouvelle mission"
+                >
+                  <Svg taille={20} epaisseur={2.8}>
+                    <path d="M12 5v14M5 12h14" />
+                  </Svg>
+                </button>
+              )}
             </div>
           </div>
         </header>

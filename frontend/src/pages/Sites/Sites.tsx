@@ -428,10 +428,6 @@ export default function Sites() {
               )}
             </div>
 
-            <div className="sit-ile-zone">
-              <IleSites alertes={alertes} chargement={chargement} />
-            </div>
-
             <div className="spg-topbar-right">
               {filtresActifs && (
                 <button type="button" className="spg-btn-verre" onClick={reinitialiser}>
@@ -447,33 +443,36 @@ export default function Sites() {
                 Statistiques
                 {totalAlertes > 0 && <span className="spg-btn-stats-badge">{totalAlertes}</span>}
               </button>
-
-              <button type="button" className="spg-btn-primaire" onClick={() => ouvrirFormulaire("creer")}>
-                Nouveau site
-                <span className="spg-btn-icone">
-                  <Svg taille={13} epaisseur={3}>
-                    <path d="M12 5v14M5 12h14" />
-                  </Svg>
-                </span>
-              </button>
             </div>
           </div>
 
-          {/* Ligne 2 : Barre de recherche à gauche · Filtres service/type · Segments à droite */}
+          {/* Île centrée sous le titre */}
+          <div className="sit-ile-zone">
+            <IleSites alertes={alertes} chargement={chargement} />
+          </div>
+
+          {/* Ligne 2 : Segments + filtres service/type à gauche · Barre recherche + « + » à droite */}
           <div className="spg-toolbar">
-            <label className="spg-recherche">
-              <Svg taille={18} epaisseur={2}>
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" />
-              </Svg>
-              <input
-                type="search"
-                value={recherche}
-                onChange={(e) => setRecherche(e.target.value)}
-                placeholder="Nom, localisation, partenaire…"
-                aria-label="Rechercher un site"
-              />
-            </label>
+            <div
+              className="spg-pills"
+              style={{ "--n": indexSegment } as CSSProperties}
+              role="group"
+              aria-label="Filtrer les sites par suivi"
+            >
+              <span className="spg-pills-indic" aria-hidden="true" />
+              {SEGMENTS.map((s) => (
+                <button
+                  type="button"
+                  key={s.valeur}
+                  className={`spg-pill${segment === s.valeur ? " active" : ""}`}
+                  aria-pressed={segment === s.valeur}
+                  onClick={() => setSegment(s.valeur)}
+                >
+                  {s.libelle}
+                  <small>{nombrePour(s.valeur)}</small>
+                </button>
+              ))}
+            </div>
 
             <div className="spg-sous-filtres">
               <select
@@ -502,25 +501,31 @@ export default function Sites() {
               </select>
             </div>
 
-            <div
-              className="spg-pills"
-              style={{ "--n": indexSegment } as CSSProperties}
-              role="group"
-              aria-label="Filtrer les sites par suivi"
-            >
-              <span className="spg-pills-indic" aria-hidden="true" />
-              {SEGMENTS.map((s) => (
-                <button
-                  type="button"
-                  key={s.valeur}
-                  className={`spg-pill${segment === s.valeur ? " active" : ""}`}
-                  aria-pressed={segment === s.valeur}
-                  onClick={() => setSegment(s.valeur)}
-                >
-                  {s.libelle}
-                  <small>{nombrePour(s.valeur)}</small>
-                </button>
-              ))}
+            <div className="spg-barre">
+              <label className="spg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Nom, localisation, partenaire…"
+                  aria-label="Rechercher un site"
+                />
+              </label>
+              <button
+                type="button"
+                className="spg-ajouter"
+                onClick={() => ouvrirFormulaire("creer")}
+                aria-label="Nouveau site"
+                title="Nouveau site"
+              >
+                <Svg taille={20} epaisseur={2.8}>
+                  <path d="M12 5v14M5 12h14" />
+                </Svg>
+              </button>
             </div>
           </div>
         </header>

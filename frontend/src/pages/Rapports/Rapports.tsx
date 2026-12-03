@@ -395,20 +395,6 @@ export default function Rapports() {
             </div>
 
             <div className="spg-topbar-right">
-              <label className="spg-recherche">
-                <Svg taille={18} epaisseur={2}>
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </Svg>
-                <input
-                  type="search"
-                  value={recherche}
-                  onChange={(e) => setRecherche(e.target.value)}
-                  placeholder={estDirecteur ? "Site, contrôleur…" : "Rechercher un site…"}
-                  aria-label="Rechercher un rapport"
-                />
-              </label>
-
               {filtresActifs && (
                 <button
                   type="button"
@@ -471,6 +457,22 @@ export default function Rapports() {
                   </button>
                 );
               })}
+            </div>
+
+            <div className="spg-barre">
+              <label className="spg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder={estDirecteur ? "Site, contrôleur…" : "Rechercher un site…"}
+                  aria-label="Rechercher un rapport"
+                />
+              </label>
             </div>
           </div>
         </header>

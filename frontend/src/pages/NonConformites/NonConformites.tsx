@@ -336,20 +336,6 @@ export default function NonConformites() {
             </div>
 
             <div className="spg-topbar-right">
-              <label className="spg-recherche">
-                <Svg taille={18} epaisseur={2}>
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </Svg>
-                <input
-                  type="search"
-                  value={recherche}
-                  onChange={(e) => setRecherche(e.target.value)}
-                  placeholder="Site, constat, partenaire…"
-                  aria-label="Rechercher une non-conformité"
-                />
-              </label>
-
               {filtresActifs && (
                 <button
                   type="button"
@@ -407,6 +393,22 @@ export default function NonConformites() {
                   <small>{nombrePour(s.valeur)}</small>
                 </button>
               ))}
+            </div>
+
+            <div className="spg-barre">
+              <label className="spg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Site, constat, partenaire…"
+                  aria-label="Rechercher une non-conformité"
+                />
+              </label>
             </div>
           </div>
         </header>

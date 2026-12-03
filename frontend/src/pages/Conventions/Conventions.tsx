@@ -292,20 +292,6 @@ export default function Conventions() {
             </div>
 
             <div className="cvg-topbar-right">
-              <label className="cvg-recherche">
-                <Svg taille={18} epaisseur={2}>
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </Svg>
-                <input
-                  type="search"
-                  value={recherche}
-                  onChange={(e) => setRecherche(e.target.value)}
-                  placeholder="Partenaire, site, numéro…"
-                  aria-label="Rechercher une convention"
-                />
-              </label>
-
               {filtresActifs && (
                 <button type="button" className="cvg-btn-verre" onClick={reinitialiser}>
                   Réinitialiser
@@ -321,22 +307,6 @@ export default function Conventions() {
                   <span className="cvg-arrieres-badge">{formaterAr(totalArrieres)}</span>
                 </div>
               )}
-
-              <button
-                type="button"
-                className="cvg-btn-primaire"
-                onClick={() => {
-                  setModaleMontee(true);
-                  setCreerOuvert(true);
-                }}
-              >
-                Nouvelle convention
-                <span className="cvg-btn-icone">
-                  <Svg taille={13} epaisseur={3}>
-                    <path d="M12 5v14M5 12h14" />
-                  </Svg>
-                </span>
-              </button>
             </div>
           </div>
 
@@ -365,6 +335,36 @@ export default function Conventions() {
                   <small>{nombrePour(choix.valeur)}</small>
                 </button>
               ))}
+            </div>
+
+            <div className="cvg-barre">
+              <label className="cvg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Partenaire, site, numéro…"
+                  aria-label="Rechercher une convention"
+                />
+              </label>
+              <button
+                type="button"
+                className="cvg-ajouter"
+                onClick={() => {
+                  setModaleMontee(true);
+                  setCreerOuvert(true);
+                }}
+                aria-label="Nouvelle convention"
+                title="Nouvelle convention"
+              >
+                <Svg taille={20} epaisseur={2.8}>
+                  <path d="M12 5v14M5 12h14" />
+                </Svg>
+              </button>
             </div>
           </div>
         </header>

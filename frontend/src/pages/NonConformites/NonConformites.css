@@ -416,3 +416,17 @@
     transition: none !important;
   }
 }
+
+
+/* ============================================================
+   En-tête aligné sur Grilles / Partenaires : filtres à gauche,
+   barre recherche en verre à droite (styles .spg-barre dans ../Sites/Sites.css).
+   Les couleurs ne changent pas.
+   ============================================================ */
+.nc-page .spg-filtres-zone {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}

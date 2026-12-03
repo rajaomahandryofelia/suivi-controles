@@ -567,36 +567,11 @@ export default function Ordres() {
             </div>
 
             <div className="ord-topbar-right">
-              <label className="ord-recherche">
-                <Svg taille={18} epaisseur={2}>
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </Svg>
-                <input
-                  id="ord-q"
-                  type="search"
-                  value={saisie}
-                  onChange={(e) => setSaisie(e.target.value)}
-                  placeholder="Numéro, contrôleur…"
-                  aria-label="Rechercher un ordre"
-                  autoComplete="off"
-                />
-              </label>
-
               {filtresActifs && (
                 <button type="button" className="ord-btn-verre" onClick={reinitialiser}>
                   Réinitialiser
                 </button>
               )}
-
-              <Link to="/missions" className="ord-btn-primaire">
-                Attribuer une mission
-                <span className="ord-btn-icone" aria-hidden="true">
-                  <Svg taille={13} epaisseur={3}>
-                    <path d="M12 5v14M5 12h14" />
-                  </Svg>
-                </span>
-              </Link>
             </div>
           </div>
 
@@ -654,6 +629,34 @@ export default function Ordres() {
                 onChange={changer(setAu)}
                 aria-label="Délivré au"
               />
+            </div>
+
+            <div className="ord-barre">
+              <label className="ord-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  id="ord-q"
+                  type="search"
+                  value={saisie}
+                  onChange={(e) => setSaisie(e.target.value)}
+                  placeholder="Numéro, contrôleur…"
+                  aria-label="Rechercher un ordre"
+                  autoComplete="off"
+                />
+              </label>
+              <Link
+                to="/missions"
+                className="ord-ajouter"
+                aria-label="Attribuer une mission"
+                title="Attribuer une mission"
+              >
+                <Svg taille={20} epaisseur={2.8}>
+                  <path d="M12 5v14M5 12h14" />
+                </Svg>
+              </Link>
             </div>
           </div>
         </header>
