@@ -1322,3 +1322,167 @@
     transition: none !important;
   }
 }
+
+/* ============================================================
+   Aucune couleur dégradée
+   ============================================================ */
+.ctl-rond-valide .ctl-rond-bande { background: var(--ctl-vert); }
+.ctl-bulle-1 { background: rgba(0, 122, 61, 0.1); }
+.ctl-bulle-2 { background: rgba(0, 122, 61, 0.08); }
+.ctl-sq { background: #e5e7eb; animation: gri-attente 1.2s ease-in-out infinite alternate; }
+
+/* ============================================================
+   Recherche et icône « + » réunies : verre façon iPhone
+   ============================================================ */
+.ctl-page .gri-barre {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex: 0 1 420px;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: 0 16px 34px -14px rgba(0, 60, 35, 0.38), 0 0 0 1px rgba(0, 80, 45, 0.1),
+    inset 0 1.5px 1px #ffffff, inset 0 -1px 1px rgba(255, 255, 255, 0.7);
+  animation: gri-barre-entre 0.7s var(--ctl-ressort) 0.1s both;
+  transition: flex-basis 0.4s var(--ctl-ressort), box-shadow 0.25s;
+}
+
+.ctl-page .gri-barre:focus-within {
+  flex-basis: 500px;
+  box-shadow: 0 0 0 5px rgba(0, 122, 61, 0.16), inset 0 1.5px 1px #ffffff;
+}
+
+.ctl-page .gri-barre .ctl-recherche {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(118, 128, 124, 0.13);
+  box-shadow: none;
+  color: #6b7280;
+}
+.ctl-page .gri-barre .ctl-recherche:focus-within { background: rgba(255, 255, 255, 0.85); color: var(--ctl-vert); }
+.ctl-page .gri-barre .ctl-recherche svg { flex-shrink: 0; transition: rotate 0.35s, scale 0.35s; }
+.ctl-page .gri-barre .ctl-recherche:focus-within svg { rotate: -15deg; scale: 1.2; }
+
+.ctl-page .gri-ajouter {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(0, 122, 61, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: 0 8px 18px -6px rgba(0, 100, 55, 0.6), inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -2px 4px rgba(0, 50, 25, 0.3);
+  animation: gri-plus-entre 0.7s var(--ctl-ressort) 0.45s both, gri-onde 1.8s ease-out 1.3s 3;
+  transition: rotate 0.3s var(--ctl-ressort), scale 0.15s, background 0.2s;
+}
+.ctl-page .gri-ajouter:hover { rotate: 90deg; background: rgba(0, 122, 61, 0.96); }
+.ctl-page .gri-ajouter:active { scale: 0.92; }
+
+@keyframes gri-barre-entre {
+  from { opacity: 0; transform: translateX(40px) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes gri-plus-entre {
+  from { opacity: 0; transform: rotate(-180deg) scale(0.2); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes gri-onde {
+  0% { box-shadow: 0 0 0 0 rgba(0, 122, 61, 0.5); }
+  70%, 100% { box-shadow: 0 0 0 12px rgba(0, 122, 61, 0); }
+}
+@keyframes gri-attente { to { opacity: 0.45; } }
+
+@media (max-width: 560px) {
+  .ctl-page .gri-barre { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctl-page .gri-barre,
+  .ctl-page .gri-ajouter { animation: none; transition: none; }
+}
+
+/* ---------- Recherche à l'extrémité gauche, sur la ligne des filtres ---------- */
+.gri-page .ctl-filtres-zone {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.gri-page .ctl-filtres-zone .gri-barre { flex: 0 1 360px; }
+.gri-page .ctl-filtres-zone .gri-barre:focus-within { flex-basis: 420px; }
+.gri-page .ctl-filtres-zone .ctl-filtres { flex: 0 1 600px; margin-left: auto; }
+
+@media (max-width: 760px) {
+  .gri-page .ctl-filtres-zone .gri-barre,
+  .gri-page .ctl-filtres-zone .gri-barre:focus-within,
+  .gri-page .ctl-filtres-zone .ctl-filtres { flex: 1 1 100%; }
+}
+
+/* ---------- Barre de recherche : mêmes dimensions que les filtres (54 px) ---------- */
+html body .gri-page .ctl-filtres-zone {
+  height: auto !important;
+  min-height: 54px !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+html body .gri-page .ctl-filtres-zone .gri-barre {
+  box-sizing: border-box !important;
+  align-self: center !important;
+  height: 54px !important;
+  min-height: 54px !important;
+  max-height: none !important;
+  padding: 5px !important;
+  gap: 8px;
+}
+
+html body .gri-page .gri-barre .ctl-recherche {
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+}
+
+html body .gri-page .gri-barre .ctl-recherche input {
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 14px;
+}
+
+html body .gri-page .gri-barre .gri-ajouter {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  max-height: none !important;
+  margin: 0 !important;
+}
+
+html body .gri-page .ctl-filtres-zone .ctl-filtres {
+  box-sizing: border-box;
+  min-height: 54px;
+}
+
+/* ---------- Places inversées : filtres à gauche, recherche à droite ---------- */
+.gri-page .ctl-filtres-zone .ctl-filtres { margin-left: 0; }
+.gri-page .ctl-filtres-zone .gri-barre { margin-left: auto; }

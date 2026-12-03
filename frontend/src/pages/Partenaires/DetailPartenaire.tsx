@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import api from "../../api/client";
 import MakiMascotte from "../../maki/MakiMascotte";
@@ -13,6 +13,17 @@ interface Props {
   onSupprimer: () => Promise<void>;
   onFermer: () => void;
 }
+
+type FiltreSites = "tous" | "nc" | "suivis";
+
+const FILTRES: { id: FiltreSites; libelle: string }[] = [
+  { id: "tous", libelle: "Tous" },
+  { id: "nc", libelle: "Avec NC" },
+  { id: "suivis", libelle: "Suivis" },
+];
+
+const correspond = (s: SitePartenaire, f: FiltreSites) =>
+  f === "nc" ? (s.non_conformites_ouvertes ?? 0) > 0 : f === "suivis" ? Boolean(s.est_actif) : true;
 
 const reduit = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -77,6 +88,9 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
   const [erreur, setErreur] = useState("");
   const [tampon, setTampon] = useState(false);
   const sceneRef = useRef<HTMLElement>(null);
+  const [filtre, setFiltre] = useState<FiltreSites>("tous");
+  const [recherche, setRecherche] = useState("");
+  const [siteOuvert, setSiteOuvert] = useState<SitePartenaire["id"] | null>(null);
 
   useEffect(() => {
     let actif = true;
@@ -128,6 +142,11 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
   const nombreSites = partenaire.nombre_sites ?? sites.length;
   const totalNonConformites = sites.reduce((somme, s) => somme + (s.non_conformites_ouvertes ?? 0), 0);
   const etatScene = nombreSites > 0 ? "valide" : "bientot";
+
+  const terme = recherche.trim().toLowerCase();
+  const sitesVisibles = sites.filter(
+    (s) => correspond(s, filtre) && `${s.nom} ${s.localisation}`.toLowerCase().includes(terme)
+  );
 
   return (
     <article
@@ -284,6 +303,32 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
           ) : sites.length === 0 ? (
             <p className="gri-aide">Aucun site n'est rattaché à ce partenaire.</p>
           ) : (
+            <>
+              <div className="pat-outils">
+                <div className="pat-filtres" role="group" aria-label="Filtrer les sites">
+                  {FILTRES.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`pat-filtre pat-filtre-${f.id}`}
+                      aria-pressed={filtre === f.id}
+                      onClick={() => setFiltre(f.id)}
+                    >
+                      {f.libelle}
+                      <span>{sites.filter((s) => correspond(s, f.id)).length}</span>
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="search"
+                  className="pat-chercher"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Chercher un site…"
+                  aria-label="Chercher un site"
+                />
+              </div>
+
             <div className="pat-tableau-cadre">
               <table className="pat-tableau">
                 <thead>
@@ -296,38 +341,56 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
                   </tr>
                 </thead>
                 <tbody>
-                  {sites.map((s) => {
+                  {sitesVisibles.map((s) => {
                     const ouvertes = s.non_conformites_ouvertes ?? 0;
+                    const deplie = siteOuvert === s.id;
+                    const controle = s.dernier_controle ? formaterDate(s.dernier_controle) : null;
                     return (
-                      <tr key={s.id}>
-                        <td className="pat-site-nom">
-                          <strong>{s.nom}</strong>
-                          <span>{s.localisation}</span>
-                        </td>
-                        <td>{s.type_site_libelle}</td>
-                        <td>
-                          {s.dernier_controle ? (
-                            formaterDate(s.dernier_controle)
-                          ) : (
-                            <span className="pat-absent">Jamais contrôlé</span>
-                          )}
-                        </td>
-                        <td className="centre">
-                          <span className={`pat-badge ${ouvertes > 0 ? "rouge" : "vert"}`}>
-                            {ouvertes}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`pat-badge ${s.est_actif ? "vert" : "neutre"}`}>
-                            {s.est_actif ? "Suivi" : "Non suivi"}
-                          </span>
-                        </td>
-                      </tr>
+                      <Fragment key={s.id}>
+                        <tr
+                          className={`pat-ligne${ouvertes > 0 ? " alerte" : ""}${deplie ? " ouverte" : ""}`}
+                          onClick={() => setSiteOuvert(deplie ? null : s.id)}
+                        >
+                          <td className="pat-site-nom">
+                            <button type="button" className="pat-deplier" aria-expanded={deplie}>
+                              <i aria-hidden="true">›</i>
+                              <span>
+                                <strong>{s.nom}</strong>
+                                <span>{s.localisation}</span>
+                              </span>
+                            </button>
+                          </td>
+                          <td>{s.type_site_libelle}</td>
+                          <td>{controle ?? <span className="pat-absent">Jamais contrôlé</span>}</td>
+                          <td className="centre">
+                            <span className={`pat-badge ${ouvertes > 0 ? "rouge" : "vert"}`}>{ouvertes}</span>
+                          </td>
+                          <td>
+                            <span className={`pat-badge ${s.est_actif ? "vert" : "neutre"}`}>
+                              {s.est_actif ? "Suivi" : "Non suivi"}
+                            </span>
+                          </td>
+                        </tr>
+                        {deplie && (
+                          <tr className="pat-fiche">
+                            <td colSpan={5}>
+                              <p>
+                                {ouvertes > 0
+                                  ? `${ouvertes} non-conformité${ouvertes > 1 ? "s" : ""} à traiter sur ce site.`
+                                  : "Aucune non-conformité ouverte sur ce site."}{" "}
+                                {controle ? `Dernier contrôle : ${controle}.` : "Ce site n'a jamais été contrôlé."}
+                              </p>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     );
                   })}
                 </tbody>
               </table>
+              {sitesVisibles.length === 0 && <p className="gri-aide pat-rien">Aucun site ne correspond.</p>}
             </div>
+            </>
           )}
         </div>
       </div>

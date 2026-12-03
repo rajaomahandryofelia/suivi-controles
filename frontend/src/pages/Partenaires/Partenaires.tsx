@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import api from "../../api/client";
+import BoutonRetour from "../../components/BoutonRetour";
 import { extraireListe } from "../outilsListe";
 import Modale from "../Sites/Modale";
 import { AttenteCentre } from "../../components/joge/Progression";
@@ -27,6 +28,7 @@ export default function Partenaires() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
   const [recherche, setRecherche] = useState("");
+  // La modale ne sert plus qu'à créer et modifier
   const [panneau, setPanneau] = useState<EtatPanneau | null>(null);
   const [ouvert, setOuvert] = useState(false);
 
@@ -34,9 +36,13 @@ export default function Partenaires() {
   const [issue, setIssue] = useState<"ok" | "echec">("ok");
   const [libelleTache, setLibelleTache] = useState("");
 
+  // Le détail ouvert est lu dans l'adresse : ?id=12
   const [parametres, setParametres] = useSearchParams();
+  const { pathname } = useLocation();
+  const idOuvert = parametres.get("id");
+  const courant = partenaires.find((p) => String(p.id) === idOuvert);
 
-  const retourListe = useCallback(() => setOuvert(false), []);
+  const retourModale = useCallback(() => setOuvert(false), []);
   const apresSortie = useCallback(() => setPanneau(null), []);
 
   const charger = useCallback(async (silencieux = false) => {
@@ -55,16 +61,15 @@ export default function Partenaires() {
     charger();
   }, [charger]);
 
+  // Les anciens liens ?ouvrir=12 ouvrent aussi le détail
   const idAOuvrir = parametres.get("ouvrir");
   useEffect(() => {
-    if (!idAOuvrir || partenaires.length === 0) return;
-    const trouve = partenaires.find((p) => String(p.id) === idAOuvrir);
-    if (trouve) {
-      setPanneau({ mode: "voir", partenaire: trouve });
-      setOuvert(true);
-    }
-    setParametres({}, { replace: true });
-  }, [idAOuvrir, partenaires, setParametres]);
+    if (idAOuvrir) setParametres({ id: idAOuvrir }, { replace: true });
+  }, [idAOuvrir, setParametres]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [idOuvert]);
 
   async function executer(libelle: string, action: () => Promise<void>) {
     const debut = Date.now();
@@ -88,6 +93,7 @@ export default function Partenaires() {
       await api.post(URL_PARTENAIRES, donnees);
       await charger(true);
     });
+    retourModale();
   }
 
   async function modifier(id: number, donnees: DonneesPartenaire) {
@@ -95,47 +101,29 @@ export default function Partenaires() {
       await api.patch(`${URL_PARTENAIRES}${id}/`, donnees);
       await charger(true);
     });
-    setPanneau((p) => (p ? { ...p, mode: "voir" } : p));
+    retourModale();
   }
 
   async function supprimer(partenaire: Partenaire) {
     await executer("Suppression du partenaire…", async () => {
       await api.delete(`${URL_PARTENAIRES}${partenaire.id}/`);
+      setParametres({}, { replace: true });
       await charger(true);
     });
   }
 
-  function ouvrir(mode: ModePanneau, partenaire?: Partenaire) {
+  function ouvrirModale(mode: ModePanneau, partenaire?: Partenaire) {
     setPanneau({ mode, partenaire });
     setOuvert(true);
   }
 
-  function changerMode(mode: ModePanneau) {
-    setPanneau((p) => (p ? { ...p, mode } : p));
-  }
+  const voir = (p: Partenaire) => setParametres({ id: String(p.id) });
 
   function surTouche(e: KeyboardEvent<HTMLDivElement>, partenaire: Partenaire) {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      ouvrir("voir", partenaire);
+      voir(partenaire);
     }
-  }
-
-  const partenaireOuvert = panneau?.partenaire
-    ? partenaires.find((p) => p.id === panneau.partenaire?.id) ?? panneau.partenaire
-    : undefined;
-
-  let titreModale = "";
-  let sousTitreModale: string | undefined;
-  if (panneau?.mode === "creer") {
-    titreModale = "Nouveau partenaire";
-    sousTitreModale = "Ajoutez un partenaire à votre répertoire.";
-  } else if (panneau?.mode === "modifier" && partenaireOuvert) {
-    titreModale = "Modifier le partenaire";
-    sousTitreModale = partenaireOuvert.nom;
-  } else if (panneau?.mode === "voir" && partenaireOuvert) {
-    titreModale = partenaireOuvert.nom;
-    sousTitreModale = partenaireOuvert.contact || "Fiche du partenaire";
   }
 
   const terme = recherche.trim().toLowerCase();
@@ -147,55 +135,72 @@ export default function Partenaires() {
 
   return (
     <div className="ctl-page pat-page">
-      <header className="ctl-entete">
-        <span className="ctl-bulle ctl-bulle-1" aria-hidden="true" />
-        <span className="ctl-bulle ctl-bulle-2" aria-hidden="true" />
+      {idOuvert ? (
+        <div className="ctl-retour">
+          <BoutonRetour vers={pathname} texte="Retour aux partenaires" />
+        </div>
+      ) : (
+        <header className="ctl-entete">
+          <span className="ctl-bulle ctl-bulle-1" aria-hidden="true" />
+          <span className="ctl-bulle ctl-bulle-2" aria-hidden="true" />
 
-        <div className="ctl-entete-haut">
-          <div>
-            <h1>Registre des partenaires</h1>
-            {!chargement && !erreur && (
-              <p>
-                {pluriel(partenaires.length, "partenaire")} répertorié{partenaires.length > 1 ? "s" : ""}
-              </p>
-            )}
+          <div className="ctl-entete-haut">
+            <div>
+              <h1>Registre des partenaires</h1>
+              {!chargement && !erreur && (
+                <p>
+                  {pluriel(partenaires.length, "partenaire")} répertorié{partenaires.length > 1 ? "s" : ""}
+                </p>
+              )}
+            </div>
+
+            <div className="pat-barre">
+              <label className="ctl-recherche">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Rechercher un partenaire, un contact…"
+                  aria-label="Rechercher un partenaire"
+                />
+              </label>
+              <button
+                type="button"
+                className="pat-ajouter"
+                onClick={() => ouvrirModale("creer")}
+                aria-label="Nouveau partenaire"
+                title="Nouveau partenaire"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            </div>
           </div>
-
-          <label className="ctl-recherche">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher un partenaire, un contact…"
-              aria-label="Rechercher un partenaire"
-            />
-          </label>
-        </div>
-
-        <div className="pat-entete-bas">
-          {recherche && (
-            <button type="button" className="ctl-btn-annuler" onClick={() => setRecherche("")}>
-              Réinitialiser la recherche
-            </button>
-          )}
-          <button type="button" className="gri-nouveau" onClick={() => ouvrir("creer")}>
-            + Nouveau partenaire
-          </button>
-        </div>
-      </header>
+        </header>
+      )}
 
       {erreur && (
         <div className="ctl-erreur" role="alert">
@@ -212,11 +217,23 @@ export default function Partenaires() {
             <span key={i} className="ctl-sq" style={indice(i)} />
           ))}
         </div>
+      ) : idOuvert ? (
+        courant ? (
+          <DetailPartenaire
+            key={courant.id}
+            partenaire={courant}
+            onModifier={() => ouvrirModale("modifier", courant)}
+            onSupprimer={() => supprimer(courant)}
+            onFermer={() => setParametres({})}
+          />
+        ) : (
+          !erreur && <p className="ctl-vide">Partenaire introuvable.</p>
+        )
       ) : visibles.length === 0 ? (
         !erreur && (
           <p className="ctl-vide">
             {partenaires.length === 0
-              ? "Aucun partenaire pour l'instant. Cliquez sur « + Nouveau partenaire » pour en créer un."
+              ? "Aucun partenaire pour l'instant. Cliquez sur le bouton « + » pour en créer un."
               : `Aucun partenaire ne correspond à « ${recherche} ».`}
           </p>
         )
@@ -233,7 +250,7 @@ export default function Partenaires() {
                 <li key={p.id} style={indice(Math.min(i, 14))}>
                   <div
                     className={`ctl-rond ctl-rond-${etat} pat-carte`}
-                    onClick={() => ouvrir("voir", p)}
+                    onClick={() => voir(p)}
                     onKeyDown={(e) => surTouche(e, p)}
                     role="button"
                     tabIndex={0}
@@ -263,43 +280,21 @@ export default function Partenaires() {
       {panneau && (
         <Modale
           ouvert={ouvert}
-          titre={titreModale}
-          sousTitre={sousTitreModale}
-          largeur={panneau.mode === "voir" ? 1040 : 800}
+          titre={panneau.mode === "creer" ? "Nouveau partenaire" : "Modifier le partenaire"}
+          sousTitre={
+            panneau.mode === "creer" ? "Ajoutez un partenaire à votre répertoire." : panneau.partenaire?.nom
+          }
+          largeur={800}
           bloque={occupe}
-          onDemandeFermer={retourListe}
+          onDemandeFermer={retourModale}
           onSortie={apresSortie}
         >
           <div className="modale-anim ctl-page" key={panneau.mode}>
-            {panneau.mode === "creer" && (
-              <FormulairePartenaire
-                onEnvoyer={async (d) => {
-                  await creer(d);
-                  retourListe();
-                }}
-                onAnnuler={retourListe}
-              />
-            )}
-
-            {panneau.mode === "modifier" && partenaireOuvert && (
-              <FormulairePartenaire
-                partenaire={partenaireOuvert}
-                onEnvoyer={(d) => modifier(partenaireOuvert.id, d)}
-                onAnnuler={() => changerMode("voir")}
-              />
-            )}
-
-            {panneau.mode === "voir" && partenaireOuvert && (
-              <DetailPartenaire
-                partenaire={partenaireOuvert}
-                onModifier={() => changerMode("modifier")}
-                onSupprimer={async () => {
-                  await supprimer(partenaireOuvert);
-                  retourListe();
-                }}
-                onFermer={retourListe}
-              />
-            )}
+            <FormulairePartenaire
+              partenaire={panneau.partenaire}
+              onEnvoyer={(d) => (panneau.partenaire ? modifier(panneau.partenaire.id, d) : creer(d))}
+              onAnnuler={retourModale}
+            />
           </div>
         </Modale>
       )}
