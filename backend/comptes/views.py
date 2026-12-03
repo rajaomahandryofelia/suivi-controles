@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate
 from django.db.models import Count, Q
 from rest_framework import generics, status
 from rest_framework.authtoken.models import Token
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,6 +17,7 @@ from .serializers import (
     ConnexionSerializer,
     ControleurSerializer,
     InscriptionSerializer,
+    PhotoSerializer,
     UtilisateurSerializer,
 )
 
@@ -48,7 +50,10 @@ class ConnexionView(APIView):
 
         token, _ = Token.objects.get_or_create(user=utilisateur)
         return Response(
-            {"token": token.key, "utilisateur": UtilisateurSerializer(utilisateur).data}
+            {
+                "token": token.key,
+                "utilisateur": UtilisateurSerializer(utilisateur, context={"request": request}).data,
+            }
         )
 
 
@@ -81,7 +86,7 @@ class MoiView(APIView):
     """Renvoie l'utilisateur connecté (utile au chargement de la page)."""
 
     def get(self, request):
-        return Response(UtilisateurSerializer(request.user).data)
+        return Response(UtilisateurSerializer(request.user, context={"request": request}).data)
 
 
 class ControleurListView(generics.ListAPIView):
@@ -131,6 +136,35 @@ class CarteControleurView(APIView):
         return Response(serializer.data)
 
 
+class PhotoControleurView(APIView):
+    """Le Directeur change la photo de profil d'un contrôleur."""
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request, pk):
+        if not est_directeur(request.user):
+            return Response({"detail": "Réservé au Directeur."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            controleur = Utilisateur.objects.get(
+                pk=pk, role=Utilisateur.Role.CONTROLEUR, is_active=True
+            )
+        except Utilisateur.DoesNotExist:
+            return Response({"detail": "Contrôleur introuvable."}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = PhotoSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fichier = serializer.validated_data["photo"]
+
+        ancienne = controleur.photo.name if controleur.photo else None
+        controleur.photo = fichier
+        controleur.save(update_fields=["photo"])
+        if ancienne and ancienne != controleur.photo.name:
+            controleur.photo.storage.delete(ancienne)  # supprime l'ancien fichier du disque
+
+        return Response({"photo": request.build_absolute_uri(controleur.photo.url)})
+
+
 class DemandesInscriptionView(APIView):
     """Liste des comptes contrôleurs en attente (Directeur uniquement)."""
 
@@ -142,7 +176,7 @@ class DemandesInscriptionView(APIView):
         demandes = Utilisateur.objects.filter(
             role=Utilisateur.Role.CONTROLEUR, is_active=False
         ).order_by("-date_joined")
-        return Response(UtilisateurSerializer(demandes, many=True).data)
+        return Response(UtilisateurSerializer(demandes, many=True, context={"request": request}).data)
 
 
 class AccepterDemandeView(APIView):

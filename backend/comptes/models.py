@@ -1,6 +1,15 @@
+import uuid
+from pathlib import Path
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+
+
+def chemin_photo(instance, nom_fichier):
+    """Nom unique à chaque envoi : le navigateur ne garde jamais l'ancienne photo en cache."""
+    extension = Path(nom_fichier).suffix.lower() or ".jpg"
+    return f"controleurs/{instance.pk}-{uuid.uuid4().hex[:8]}{extension}"
 
 
 class Utilisateur(AbstractUser):
@@ -18,6 +27,8 @@ class Utilisateur(AbstractUser):
     telephone = models.CharField(max_length=20, blank=True)
     # Attribut propre au contrôleur (vide pour un directeur)
     matricule = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    # NOUVEAU : photo de profil
+    photo = models.ImageField(upload_to=chemin_photo, null=True, blank=True)
 
     def __str__(self):
         return f"{self.get_full_name() or self.username} ({self.get_role_display()})"
