@@ -1,0 +1,369 @@
+/* Fenêtre de confirmation d'enregistrement – préfixe « ok- »
+   Vert ORTM #007a3d. Couleurs écrites en dur : la fenêtre est affichée dans <body>, hors de .ortm-app. */
+
+   .ok-fond {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(52, 52, 52, 0.4);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    animation: ok-fond-apparition 0.35s ease both;
+  }
+  
+  .ok-fond.sortie {
+    animation: ok-fond-sortie 0.24s ease forwards;
+  }
+  
+  /* ---------- Fenêtre ---------- */
+  
+  .ok-fenetre {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 440px;
+    padding: 34px 28px 26px;
+    text-align: center;
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    background: rgba(255, 255, 255, 0.82);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    border-radius: 28px;
+    box-shadow:
+      0 40px 90px -24px rgba(52, 52, 52, 0.45),
+      0 6px 20px rgba(52, 52, 52, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    animation: ok-fenetre-apparition 0.65s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+  }
+  
+  .ok-fond.sortie .ok-fenetre {
+    animation: ok-fenetre-sortie 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  
+  /* Vitre : reflet qui suit le curseur, balayage de lumière */
+  .ok-vitre {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  
+  .ok-vitre::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0) 62%);
+    opacity: 0.85;
+  }
+  
+  .ok-brillance {
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: -60%;
+    width: 38%;
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
+    transform: skewX(-18deg);
+    animation: ok-balayage 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.7s 1 both;
+  }
+  
+  /* ---------- Médaillon ---------- */
+  
+  .ok-scene {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 18px;
+  }
+  
+  .ok-medaillon {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 14px 18px rgba(0, 122, 61, 0.35));
+    animation: ok-medaillon 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both;
+  }
+  
+  .ok-respire {
+    fill: rgba(0, 122, 61, 0.28);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ok-respire 2.6s ease-out 1.5s 3 both;
+  }
+  
+  .ok-anneau {
+    fill: none;
+    stroke: #007a3d;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0.55;
+    transform: rotate(-90deg);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ok-trace 0.85s cubic-bezier(0.65, 0, 0.35, 1) 0.3s forwards;
+  }
+  
+  .ok-coche {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: ok-trace 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.62s forwards;
+  }
+  
+  /* Deux ondes qui partent du médaillon quand la coche se pose */
+  .ok-onde {
+    position: absolute;
+    inset: 20px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 122, 61, 0.4);
+    opacity: 0;
+    animation: ok-onde 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) 0.62s 1 both;
+  }
+  
+  .ok-onde.deux {
+    animation-delay: 0.85s;
+  }
+  
+  /* Éclats : jaillissent depuis le centre puis s'effacent */
+  .ok-eclat {
+    position: absolute;
+    inset: 0;
+    width: var(--t);
+    height: var(--t);
+    margin: auto;
+    border-radius: 50%;
+    background: var(--c);
+    opacity: 0;
+    animation: ok-eclat 0.95s cubic-bezier(0.12, 0.8, 0.3, 1) calc(0.62s + var(--r)) 1 both;
+  }
+  
+  .ok-eclat.barre {
+    width: calc(var(--t) * 0.55);
+    height: calc(var(--t) * 2.2);
+    border-radius: 3px;
+  }
+  
+  /* ---------- Textes ---------- */
+  
+  .ok-fenetre h2 {
+    margin: 0 0 10px;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: #343434;
+    animation: ok-revele 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.72s both;
+  }
+  
+  .ok-fenetre .ok-texte {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.55;
+    color: #4b5056;
+    animation: ok-revele 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.82s both;
+  }
+  
+  .ok-fenetre .ok-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 24px;
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #00612f;
+    background: rgba(0, 122, 61, 0.08);
+    border: 1px solid rgba(0, 122, 61, 0.28);
+    border-radius: 999px;
+    animation: ok-revele 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.92s both;
+  }
+  
+  .ok-actions {
+    display: flex;
+    animation: ok-revele 0.6s cubic-bezier(0.22, 1, 0.36, 1) 1s both;
+  }
+  
+  /* ---------- Bouton ---------- */
+  
+  .ok-bouton {
+    position: relative;
+    overflow: hidden;
+    flex: 1;
+    min-height: 50px;
+    margin: 0;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: linear-gradient(180deg, #00924a 0%, #007a3d 100%);
+    border: 1px solid #00612f;
+    border-radius: 14px;
+    box-shadow:
+      0 10px 24px -10px rgba(0, 122, 61, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    cursor: pointer;
+    transition:
+      box-shadow 0.25s ease,
+      filter 0.25s ease,
+      transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  
+  /* Reflet qui traverse le bouton une fois, puis à chaque survol */
+  .ok-bouton::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -60%;
+    width: 40%;
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+    transform: skewX(-18deg);
+    pointer-events: none;
+    animation: ok-reflet 0.9s ease 1.45s 1 both;
+  }
+  
+  .ok-bouton:hover {
+    filter: brightness(1.06);
+    box-shadow:
+      0 14px 28px -10px rgba(0, 122, 61, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    transform: translateY(-2px);
+  }
+  
+  .ok-bouton:hover::after {
+    animation: ok-reflet-survol 0.8s ease 1 both;
+  }
+  
+  .ok-bouton:active {
+    transform: translateY(0) scale(0.97);
+  }
+  
+  .ok-bouton:focus-visible {
+    outline: 3px solid rgba(0, 122, 61, 0.4);
+    outline-offset: 3px;
+  }
+  
+  /* ---------- Animations ---------- */
+  
+  @keyframes ok-fond-apparition {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  @keyframes ok-fond-sortie {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  
+  @keyframes ok-fenetre-apparition {
+    from { opacity: 0; transform: translateY(26px) scale(0.9); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  
+  @keyframes ok-fenetre-sortie {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(10px) scale(0.94); }
+  }
+  
+  @keyframes ok-medaillon {
+    from { opacity: 0; transform: scale(0.2) rotate(-30deg); }
+    to { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  
+  @keyframes ok-trace {
+    to { stroke-dashoffset: 0; }
+  }
+  
+  @keyframes ok-onde {
+    from { opacity: 0.9; transform: scale(1); }
+    to { opacity: 0; transform: scale(2.4); }
+  }
+  
+  @keyframes ok-eclat {
+    0% { opacity: 0; transform: rotate(var(--a)) translateY(-34px) scale(0.3); }
+    15% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1); }
+  }
+  
+  @keyframes ok-respire {
+    0% { opacity: 0.7; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.5); }
+  }
+  
+  @keyframes ok-balayage {
+    from { transform: translateX(0) skewX(-18deg); }
+    to { transform: translateX(560%) skewX(-18deg); }
+  }
+  
+  @keyframes ok-revele {
+    from { opacity: 0; transform: translateY(12px); filter: blur(6px); }
+    to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+  
+  @keyframes ok-reflet {
+    from { left: -60%; }
+    to { left: 130%; }
+  }
+  
+  @keyframes ok-reflet-survol {
+    from { left: -60%; }
+    to { left: 130%; }
+  }
+  
+  /* ---------- Mouvement réduit : tout est affiché directement, sans animation ---------- */
+  
+  @media (prefers-reduced-motion: reduce) {
+    .ok-fond,
+    .ok-fenetre,
+    .ok-medaillon,
+    .ok-fenetre h2,
+    .ok-fenetre .ok-texte,
+    .ok-fenetre .ok-meta,
+    .ok-actions {
+      animation: none;
+    }
+  
+    .ok-anneau,
+    .ok-coche {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+  
+    .ok-onde,
+    .ok-eclat,
+    .ok-brillance,
+    .ok-respire,
+    .ok-bouton::after {
+      display: none;
+    }
+  
+    .ok-bouton,
+    .ok-bouton:hover,
+    .ok-bouton:active {
+      transition: none;
+      transform: none;
+    }
+  }
+  
+  @media (max-width: 380px) {
+    .ok-fenetre {
+      padding: 28px 20px 22px;
+    }
+  }

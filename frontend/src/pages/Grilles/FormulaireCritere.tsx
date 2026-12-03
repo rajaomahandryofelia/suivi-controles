@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { messagesErreur } from "../Missions/outils";
+import { BarreProgression } from "../../components/joge/Progression";
 import { LIBELLES_REPONSE } from "./types";
 import type { Critere, DonneesCritere, TypeReponse } from "./types";
 
@@ -42,6 +43,7 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
         ponderation: ponderation.trim(),
         est_obligatoire: estObligatoire,
       });
+      setEnvoi(false);
     } catch (e) {
       setErreur(
         messagesErreur(
@@ -59,6 +61,8 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
     setSuppressionEnCours(true);
     try {
       await onSupprimer();
+      setSuppressionEnCours(false);
+      setSuppression(false);
     } catch (e) {
       setErreur(messagesErreur(e, "Le critère n'a pas pu être supprimé."));
       setSuppressionEnCours(false);
@@ -67,17 +71,22 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
   }
 
   return (
-    <form onSubmit={soumettre} className="sit-modale-in">
-      <div className="sit-contenu">
+    <form
+      onSubmit={soumettre}
+      className="ctl-dos"
+      onKeyDown={(e) => e.key === "Escape" && !envoi && onAnnuler()}
+    >
+      <h2>{critere ? "Modifier le critère" : "Nouveau critère"}</h2>
+      <div className="gri-contenu">
         {erreur && (
-          <div className="ile-erreur" role="alert">
+          <div className="ctl-erreur" role="alert">
             {erreur}
           </div>
         )}
 
-        <div className="sit-form">
-          <div className="sit-form-col">
-            <div className="champ">
+        <div className="gri-form">
+          <div className="gri-col">
+            <div className="ctl-champ">
               <label htmlFor="gri-critere-libelle">Libellé du critère</label>
               <input
                 id="gri-critere-libelle"
@@ -90,7 +99,7 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
               />
             </div>
 
-            <div className="champ">
+            <div className="ctl-champ">
               <label htmlFor="gri-critere-type">Type de réponse</label>
               <select
                 id="gri-critere-type"
@@ -107,8 +116,8 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
             </div>
           </div>
 
-          <div className="sit-form-col">
-            <div className="champ">
+          <div className="gri-col">
+            <div className="ctl-champ">
               <label htmlFor="gri-critere-ponderation">Pondération</label>
               <input
                 id="gri-critere-ponderation"
@@ -120,10 +129,10 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
                 onChange={(e) => setPonderation(e.target.value)}
                 required
               />
-              <p className="sit-aide">Poids de ce critère par rapport aux autres.</p>
+              <p className="gri-aide">Poids de ce critère par rapport aux autres.</p>
             </div>
 
-            <label className="sit-case">
+            <label className="gri-case">
               <input
                 type="checkbox"
                 checked={estObligatoire}
@@ -138,13 +147,15 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
         </div>
       </div>
 
+      <BarreProgression actif={envoi || suppressionEnCours} libelle="Enregistrement" className="ctl-progression" />
+
       {suppression ? (
-        <div className="sit-pied sit-confirmation">
+        <div className="gri-pied gri-confirmation">
           <p>Supprimer définitivement ce critère ? Cette action est irréversible.</p>
-          <div className="sit-pied-boutons">
+          <div className="ctl-actions">
             <button
               type="button"
-              className="bouton secondaire"
+              className="ctl-btn-annuler"
               onClick={() => setSuppression(false)}
               disabled={suppressionEnCours}
             >
@@ -152,7 +163,7 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
             </button>
             <button
               type="button"
-              className="bouton danger"
+              className="ctl-btn-danger"
               onClick={supprimer}
               disabled={suppressionEnCours}
             >
@@ -161,12 +172,12 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
           </div>
         </div>
       ) : (
-        <div className="sit-pied">
-          <div className="sit-pied-boutons">
+        <div className="gri-pied">
+          <div className="ctl-actions">
             {critere && onSupprimer && (
               <button
                 type="button"
-                className="bouton secondaire sit-bouton-suppression"
+                className="ctl-btn-annuler gri-btn-supprimer"
                 style={{ marginRight: "auto" }}
                 onClick={() => setSuppression(true)}
                 disabled={envoi}
@@ -174,10 +185,10 @@ export default function FormulaireCritere({ critere, onEnvoyer, onSupprimer, onA
                 Supprimer
               </button>
             )}
-            <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>
+            <button type="button" className="ctl-btn-annuler" onClick={onAnnuler} disabled={envoi}>
               Annuler
             </button>
-            <button type="submit" className="bouton" disabled={envoi || !modifie}>
+            <button type="submit" className="ctl-btn-enregistrer" disabled={envoi || !modifie}>
               {envoi ? "Enregistrement…" : critere ? "Enregistrer" : "Ajouter le critère"}
             </button>
           </div>

@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { messagesErreur } from "../Missions/outils";
 import { MODELES_TYPES, trouverType } from "./modelesTypes";
 import type { ModeleType } from "./modelesTypes";
+import { BarreProgression } from "../../components/joge/Progression";
 import { LIBELLES_REPONSE } from "./types";
 import type {
   DonneesCritere,
@@ -12,7 +13,6 @@ import type {
   TypeReponse,
   TypeSite,
 } from "./types";
-import "./CreationModele.css";
 
 interface Props {
   modele?: Modele;
@@ -56,6 +56,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
   const [creationType, setCreationType] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [fautive, setFautive] = useState<number | null>(null); // clé du critère à corriger
 
   const typeVerrouille = (modele?.nombre_missions ?? 0) > 0;
   const typesChoisissables = types.filter((t) => t.est_actif || String(t.id) === typeId);
@@ -107,7 +108,19 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
     }
   }
 
+  /** Montre le critère à corriger : champ en rouge et curseur dedans */
+  function signaler(index: number, message: string, champ: "libelle" | "poids") {
+    const { cle } = lignes[index];
+    setFautive(cle);
+    setErreur(message);
+    document.getElementById(`crm-${champ}-${cle}`)?.focus();
+  }
+
   function changerLigne(cle: number, changement: Partial<Ligne>) {
+    if (cle === fautive) {
+      setFautive(null);
+      setErreur("");
+    }
     setLignes((anciennes) => anciennes.map((l) => (l.cle === cle ? { ...l, ...changement } : l)));
   }
 
@@ -128,6 +141,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
   async function soumettre(evenement: FormEvent) {
     evenement.preventDefault();
     setErreur("");
+    setFautive(null);
 
     if (creation) {
       if (lignes.length === 0) {
@@ -136,14 +150,14 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
       }
       const sansLibelle = lignes.findIndex((l) => l.libelle.trim() === "");
       if (sansLibelle >= 0) {
-        setErreur(`Le critère n° ${sansLibelle + 1} n'a pas de libellé.`);
+        signaler(sansLibelle, `Écrivez le libellé du critère n° ${sansLibelle + 1}, ou choisissez un modèle type.`, "libelle");
         return;
       }
       const mauvaisPoids = lignes.findIndex(
         (l) => l.ponderation.trim() === "" || !(Number(l.ponderation) >= 0) || Number(l.ponderation) > 999
       );
       if (mauvaisPoids >= 0) {
-        setErreur(`Le poids du critère n° ${mauvaisPoids + 1} doit être un nombre entre 0 et 999.`);
+        signaler(mauvaisPoids, `Le poids du critère n° ${mauvaisPoids + 1} doit être un nombre entre 0 et 999.`, "poids");
         return;
       }
     }
@@ -178,16 +192,11 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
   }
 
   return (
-    <form onSubmit={soumettre} className="sit-modale-in">
-      <div className="sit-contenu">
-        {erreur && (
-          <div className="ile-erreur" role="alert">
-            {erreur}
-          </div>
-        )}
-
+    <form onSubmit={soumettre} className={`ctl-dos gri-modele${creation ? " deux" : ""}`} onKeyDown={(e) => e.key === "Escape" && !envoi && onAnnuler()}>
+      <h2>{creation ? "Nouveau modèle de grille" : "Modifier le modèle"}</h2>
+      <div className="gri-contenu">
         {creation && (
-          <div className="crm-section" style={{ marginTop: 0 }}>
+          <div className="crm-section gri-modeles-types">
             <p className="crm-titre">Partir d'un modèle type</p>
             <p className="crm-aide">
               Choisissez un modèle prêt à l'emploi, puis adaptez-le. Les critères actuels seront remplacés.
@@ -208,9 +217,9 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
           </div>
         )}
 
-        <div className="sit-form crm-section">
-          <div className="sit-form-col">
-            <div className="champ">
+        <div className="gri-form gri-identite">
+          <div className="gri-col">
+            <div className="ctl-champ">
               <label htmlFor="gri-nom">Nom du modèle</label>
               <input
                 id="gri-nom"
@@ -223,7 +232,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
               />
             </div>
 
-            <div className="champ">
+            <div className="ctl-champ">
               <label htmlFor="gri-type">Type de site concerné</label>
               <select
                 id="gri-type"
@@ -259,26 +268,26 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
               )}
 
               {signalerTypeDesactive && typeExistant && (
-                <p className="sit-aide alerte">
+                <p className="ctl-erreur-texte">
                   Le type « {typeExistant.libelle} » est désactivé.
                 </p>
               )}
 
               {typesChoisissables.length === 0 && !proposerCreationType && !signalerTypeDesactive && (
-                <p className="sit-aide alerte">
+                <p className="ctl-erreur-texte">
                   Aucun type de site actif. Créez-en un d'abord.
                 </p>
               )}
               {typeVerrouille && (
-                <p className="sit-aide">
+                <p className="gri-aide">
                   Ce modèle est utilisé par des missions : son type ne peut plus changer.
                 </p>
               )}
             </div>
           </div>
 
-          <div className="sit-form-col">
-            <div className="champ">
+          <div className="gri-col">
+            <div className="ctl-champ">
               <label htmlFor="gri-description">Description (facultatif)</label>
               <input
                 id="gri-description"
@@ -289,7 +298,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
               />
             </div>
 
-            <label className="sit-case">
+            <label className="gri-case">
               <input type="checkbox" checked={estActif} onChange={(e) => setEstActif(e.target.checked)} />
               <span>
                 Modèle actif
@@ -300,7 +309,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
         </div>
 
         {creation && (
-          <div className="crm-section">
+          <div className="crm-section gri-criteres">
             <p className="crm-titre">
               Critères du contrôle
               <small>
@@ -316,6 +325,8 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
                   <div className="crm-corps">
                     <input
                       type="text"
+                      id={`crm-libelle-${l.cle}`}
+                      aria-invalid={fautive === l.cle}
                       aria-label={`Libellé du critère ${i + 1}`}
                       value={l.libelle}
                       onChange={(e) => changerLigne(l.cle, { libelle: e.target.value })}
@@ -339,6 +350,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
                         Poids
                         <input
                           type="number"
+                          id={`crm-poids-${l.cle}`}
                           min={0}
                           max={999}
                           step="0.5"
@@ -399,12 +411,20 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
         )}
       </div>
 
-      <div className="sit-pied">
-        <div className="sit-pied-boutons">
-          <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>
+      {erreur && (
+        <div className="ctl-erreur" role="alert">
+          {erreur}
+        </div>
+      )}
+
+      <BarreProgression actif={envoi} libelle="Enregistrement" className="ctl-progression" />
+
+      <div className="gri-pied">
+        <div className="ctl-actions">
+          <button type="button" className="ctl-btn-annuler" onClick={onAnnuler} disabled={envoi}>
             Annuler
           </button>
-          <button type="submit" className="bouton" disabled={envoi || !modifie}>
+          <button type="submit" className="ctl-btn-enregistrer" disabled={envoi || !modifie}>
             {envoi ? "Enregistrement…" : creation ? "Créer le modèle" : "Enregistrer"}
           </button>
         </div>

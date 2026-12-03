@@ -1,260 +1,681 @@
 /* ============================================================
-   Barres de progression & jauge circulaire moderne
+   Barres de progression & fenêtre d'attente (préfixes « prg- » et « attente- »)
    ============================================================ */
 
-.prg {
-  --prg-encre: #0f172a;
-  --prg-encre-douce: #475569;
-  --prg-vert: #0d9488;
-  --prg-vert-vif: #10b981;
-  --prg-vert-fonce: #0f766e;
-  --prg-vert-pincee: rgba(13, 148, 136, 0.09);
-  --prg-bord: rgba(13, 148, 136, 0.22);
-  --prg-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  width: 100%;
-  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
-}
-
-.prg-tete {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 7px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--prg-encre-douce);
-}
-
-.prg-tete span:last-child {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--prg-vert-pincee);
-  color: var(--prg-vert-fonce);
-  font-size: 0.7rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  border: 1px solid var(--prg-bord);
-}
-
-.prg-piste {
-  position: relative;
-  height: 5px;
-  width: 100%;
-  border-radius: 999px;
-  background: #f1f5f9;
-  overflow: hidden;
-}
-
-.prg-barre {
-  position: relative;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--prg-vert), var(--prg-vert-vif));
-  transition: width 0.22s var(--prg-ease);
-}
-
-.prg-bloc {
-  padding: 11px 14px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid var(--prg-bord);
-  box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.14);
-  animation: prg-entree 0.25s var(--prg-ease) both;
-}
-
-@keyframes prg-entree {
-  from {
+   .prg {
+    --prg-encre: #343434;
+    --prg-encre-douce: #4b5056;
+    --prg-vert: #007a3d;
+    --prg-vert-fonce: #00612f;
+    --prg-vert-pale: rgba(0, 122, 61, 0.08);
+    --prg-bord: #e5e7eb;
+    --prg-bord-vert: rgba(0, 122, 61, 0.28);
+    --prg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --prg-ressort: cubic-bezier(0.34, 1.56, 0.64, 1);
+    width: 100%;
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  }
+  
+  /* ---------- Barre de progression ---------- */
+  
+  .prg-tete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--prg-encre-douce);
+  }
+  
+  .prg-tete span:last-child {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--prg-vert-pale);
+    border: 1px solid var(--prg-bord-vert);
+    color: var(--prg-vert-fonce);
+    font-size: 0.85rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  
+  .prg-piste {
+    position: relative;
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: rgba(52, 52, 52, 0.07);
+    box-shadow: inset 0 1px 2px rgba(52, 52, 52, 0.12);
+  }
+  
+  .prg-barre {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: var(--prg-vert);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 60%);
+    box-shadow: 0 0 12px rgba(0, 122, 61, 0.45);
+    transition: width 0.22s var(--prg-ease);
+  }
+  
+  /* Reflet brillant qui glisse sur la barre */
+  .prg-barre::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -40%;
+    width: 40%;
+    pointer-events: none;
+    background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.65) 50%, rgba(255, 255, 255, 0) 100%);
+    animation: prg-reflet 1.8s ease-in-out infinite;
+  }
+  
+  @keyframes prg-reflet {
+    from {
+      left: -40%;
+    }
+    to {
+      left: 120%;
+    }
+  }
+  
+  .prg-bloc {
+    padding: 16px 18px;
+    border-radius: 18px;
+    background-color: rgba(255, 255, 255, 0.85);
+    background-image: linear-gradient(180deg, rgba(0, 122, 61, 0.05) 0%, rgba(255, 255, 255, 0) 70%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid var(--prg-bord-vert);
+    box-shadow:
+      0 16px 36px -18px rgba(52, 52, 52, 0.25),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    animation: prg-entree 0.45s var(--prg-ressort) both;
+  }
+  
+  @keyframes prg-entree {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  
+  /* ---------- Fenêtre d'attente (même famille que « deco- ») ---------- */
+  
+  .attente-fond {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(52, 52, 52, 0.4);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    animation: att-fond-apparition 0.3s ease both;
+  }
+  
+  .attente-fond.sortie {
+    pointer-events: none;
+    animation: att-fond-sortie 0.3s ease forwards;
+  }
+  
+  .attente-fenetre {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 360px;
+    padding: 32px 28px 28px;
+    overflow: hidden;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 24px;
+    box-shadow:
+      0 32px 80px -20px rgba(52, 52, 52, 0.4),
+      0 4px 16px rgba(52, 52, 52, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    animation: att-fenetre-apparition 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+  
+  /* Reflet lumineux en haut, comme une vitre */
+  .attente-fenetre::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    height: 140px;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(0, 122, 61, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
+  }
+  
+  /* Flash de verre à la fin */
+  .attente-fenetre::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
     opacity: 0;
-    transform: translateY(5px);
+    background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 65%);
   }
-  to {
-    opacity: 1;
-    transform: none;
+  
+  .attente.fini .attente-fenetre::after {
+    animation: att-flash 0.7s ease-out both;
   }
-}
-
-/* ---------- Jauge circulaire centrale moderne ---------- */
-.attente,
-.attente-sans-carte,
-.attente-sans-carte .attente-carte {
-  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
-}
-
-.attente-sans-carte,
-.attente-sans-carte .attente-carte {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-
-.attente-anneau {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 156px;
-  height: 156px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #e2e8f0;
-  box-shadow:
-    0 20px 44px -16px rgba(15, 23, 42, 0.16),
-    inset 0 0 0 1px rgba(13, 148, 136, 0.08);
-}
-
-.attente-anneau svg {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.attente-halo {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg 220deg,
-    rgba(16, 185, 129, 0.22) 310deg,
-    transparent 360deg
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
-  animation: att-rotation-douce 1.8s linear infinite;
-}
-
-@keyframes att-rotation-douce {
-  to {
-    transform: rotate(360deg);
+  
+  .attente.echec .attente-fenetre::before {
+    background: linear-gradient(180deg, rgba(237, 28, 36, 0.07) 0%, rgba(255, 255, 255, 0) 100%);
   }
-}
-
-.attente-onde {
-  display: none;
-}
-
-.attente-piste {
-  fill: none;
-  stroke: #e2e8f0;
-  stroke-width: 6.5;
-}
-
-.attente-arc {
-  fill: none;
-  stroke: url(#attGrad);
-  stroke-width: 6.5;
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  transition: stroke-dashoffset 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.attente-pointe {
-  fill: #ffffff;
-  stroke: #0d9488;
-  stroke-width: 2.5;
-  filter: drop-shadow(0 2px 5px rgba(13, 148, 136, 0.35));
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.attente-centre {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #0f766e;
-}
-
-.attente-centre strong {
-  font-size: 2.05rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.attente-centre small {
-  margin-left: 2px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #64748b;
-}
-
-.attente-trait {
-  stroke-dasharray: 32;
-  stroke-dashoffset: 32;
-  animation: att-trace 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
-}
-
-@keyframes att-trace {
-  to {
-    stroke-dashoffset: 0;
+  
+  /* Échec : la carte tremble une fois */
+  .attente-fond.echec .attente-fenetre {
+    animation: att-secousse 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
   }
-}
-
-.attente-libelle {
-  margin: 2px 0 0;
-  padding: 6px 15px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.14);
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #0f172a;
-}
-
-.attente.fini .attente-halo {
-  animation: none;
-  opacity: 0;
-}
-
-.attente.fini .attente-anneau {
-  border-color: rgba(16, 185, 129, 0.45);
-  animation: att-pop-fin 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes att-pop-fin {
-  0% {
-    transform: scale(0.96);
+  
+  /* Sortie : la carte rétrécit vers sa pastille */
+  .attente-fond.sortie .attente-fenetre {
+    animation: att-fenetre-sortie 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
   }
-  55% {
-    transform: scale(1.05);
+  
+  .attente-titre {
+    margin: 22px 0 0;
+    font-size: 1.4rem;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: #343434;
+    animation: att-montee 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
   }
-  100% {
-    transform: scale(1);
+  
+  /* Trois points animés après le titre */
+  .attente-points {
+    display: inline-flex;
+    gap: 3px;
+    margin-left: 4px;
+    vertical-align: baseline;
   }
-}
-
-.attente.echec .attente-anneau {
-  border-color: rgba(225, 29, 72, 0.35);
-}
-
-.attente.echec .attente-arc {
-  stroke: url(#attGradEchec);
-}
-
-.attente.echec .attente-pointe {
-  stroke: #e11d48;
-}
-
-.attente.echec .attente-centre {
-  color: #e11d48;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .prg *,
-  .prg *::before,
-  .prg *::after,
-  .attente,
-  .attente * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  
+  .attente-points i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #007a3d;
+    animation: att-point 1.2s ease-in-out infinite;
   }
-}
+  
+  .attente-points i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  
+  .attente-points i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  
+  /* ---------- Jauge circulaire ---------- */
+  
+  .attente-anneau {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 150px;
+    height: 150px;
+    margin: 0 auto;
+    border-radius: 50%;
+    animation: att-jauge-apparition 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both;
+  }
+  
+  /* Anneau de verre fixe, sous la jauge */
+  .attente-anneau::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.55);
+    background-image: linear-gradient(160deg, rgba(0, 122, 61, 0.12) 0%, rgba(255, 255, 255, 0.2) 60%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+      0 16px 32px -16px rgba(52, 52, 52, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 0 0 1px rgba(0, 122, 61, 0.1);
+  }
+  
+  .attente-anneau svg {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  
+  /* Halo vert qui tourne */
+  .attente-halo {
+    position: absolute;
+    inset: -6px;
+    z-index: 1;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg 200deg,
+      rgba(0, 122, 61, 0.35) 310deg,
+      transparent 360deg
+    );
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+    animation: att-rotation-douce 1.8s linear infinite;
+  }
+  
+  .attente-piste {
+    fill: none;
+    stroke: rgba(52, 52, 52, 0.1);
+    stroke-width: 6.5;
+  }
+  
+  .attente-arc {
+    fill: none;
+    stroke: #007a3d;
+    stroke-width: 6.5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    filter: drop-shadow(0 0 4px rgba(0, 122, 61, 0.45));
+  }
+  
+  /* Reflet brillant qui parcourt l'arc */
+  .attente-reflet {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.75);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 6 94;
+    animation: att-reflet 1.6s linear infinite;
+  }
+  
+  .attente-pointe {
+    fill: #ffffff;
+    stroke: #007a3d;
+    stroke-width: 2.5;
+    filter: drop-shadow(0 2px 6px rgba(0, 122, 61, 0.5));
+  }
+  
+  /* La pointe pulse */
+  .attente-pointe circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: att-pouls 1.2s ease-in-out infinite;
+  }
+  
+  .attente-centre {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #007a3d;
+  }
+  
+  /* Le pourcentage respire */
+  .attente-centre strong {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: #343434;
+    font-variant-numeric: tabular-nums;
+    animation: att-respire 2.2s ease-in-out infinite;
+  }
+  
+  .attente-centre small {
+    margin-left: 2px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #6b7280;
+  }
+  
+  .attente-trait {
+    stroke-dasharray: 32;
+    stroke-dashoffset: 32;
+    animation: att-trace 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+  }
+  
+  /* ---------- Étincelles (attente) ---------- */
+  
+  .attente-etincelle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: #007a3d;
+    box-shadow: 0 0 8px rgba(0, 122, 61, 0.6);
+    opacity: 0;
+    animation: att-etincelle 2.4s ease-out var(--retard, 0s) infinite;
+  }
+  
+  /* ---------- Fin : ondes et gerbe ---------- */
+  
+  .attente-onde {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 122, 61, 0.45);
+    pointer-events: none;
+    animation: att-onde 1.2s ease-out 0.15s 1 both;
+  }
+  
+  .attente-onde.decalee {
+    animation-delay: 0.45s;
+  }
+  
+  .attente.echec .attente-onde {
+    border-color: rgba(237, 28, 36, 0.45);
+  }
+  
+  .attente-gerbe {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 50%;
+    opacity: 0;
+    animation: att-gerbe 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s 1 both;
+  }
+  
+  .attente-gerbe.pleine {
+    background: #007a3d;
+  }
+  
+  .attente-gerbe.claire {
+    background: #ffffff;
+    border: 1.5px solid #007a3d;
+  }
+  
+  .attente.fini .attente-halo,
+  .attente.echec .attente-halo {
+    animation: none;
+    opacity: 0;
+  }
+  
+  .attente.fini .attente-anneau {
+    animation: att-pop-fin 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  
+  .attente.echec .attente-arc {
+    stroke: #ed1c24;
+    filter: drop-shadow(0 0 4px rgba(237, 28, 36, 0.4));
+  }
+  
+  .attente.echec .attente-pointe {
+    stroke: #ed1c24;
+    filter: drop-shadow(0 2px 6px rgba(237, 28, 36, 0.45));
+  }
+  
+  .attente.echec .attente-centre {
+    color: #ed1c24;
+  }
+  
+  /* ---------- Animations ---------- */
+  
+  @keyframes att-fond-apparition {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  
+  @keyframes att-fond-sortie {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  
+  @keyframes att-fenetre-apparition {
+    0% {
+      opacity: 0;
+      transform: scale(0.12);
+      border-radius: 999px;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      border-radius: 24px;
+    }
+  }
+  
+  @keyframes att-fenetre-sortie {
+    from {
+      opacity: 1;
+      transform: scale(1);
+      border-radius: 24px;
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.15);
+      border-radius: 999px;
+    }
+  }
+  
+  @keyframes att-secousse {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    15% {
+      transform: translateX(-10px);
+    }
+    30% {
+      transform: translateX(9px);
+    }
+    45% {
+      transform: translateX(-7px);
+    }
+    60% {
+      transform: translateX(5px);
+    }
+    75% {
+      transform: translateX(-3px);
+    }
+  }
+  
+  @keyframes att-jauge-apparition {
+    from {
+      opacity: 0;
+      transform: scale(0.4) rotate(-90deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+  }
+  
+  @keyframes att-montee {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes att-rotation-douce {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  
+  @keyframes att-reflet {
+    from {
+      stroke-dashoffset: 0;
+    }
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
+  
+  @keyframes att-pouls {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.35);
+    }
+  }
+  
+  @keyframes att-respire {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
+  
+  @keyframes att-point {
+    0%,
+    60%,
+    100% {
+      opacity: 0.3;
+      transform: translateY(0);
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-4px);
+    }
+  }
+  
+  @keyframes att-etincelle {
+    0% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateY(-70px) scale(0.4);
+    }
+    25% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateY(-94px) scale(1);
+    }
+  }
+  
+  @keyframes att-trace {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  
+  @keyframes att-pop-fin {
+    0% {
+      transform: scale(0.95);
+    }
+    55% {
+      transform: scale(1.07);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  
+  @keyframes att-onde {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.55);
+    }
+  }
+  
+  @keyframes att-gerbe {
+    0% {
+      opacity: 1;
+      transform: rotate(var(--a)) translateY(-34px) scale(0.3);
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1);
+    }
+  }
+  
+  @keyframes att-flash {
+    0% {
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  
+  /* ---------- Secours sans backdrop-filter ---------- */
+  
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .attente-fenetre {
+      background-color: #ffffff;
+    }
+  }
+  
+  /* ---------- Mouvement réduit ---------- */
+  
+  @media (prefers-reduced-motion: reduce) {
+    .prg *,
+    .prg *::before,
+    .prg *::after,
+    .attente,
+    .attente *,
+    .attente *::before,
+    .attente *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  
+    .prg-barre::after,
+    .attente-etincelle,
+    .attente-gerbe,
+    .attente-onde,
+    .attente-reflet {
+      display: none;
+    }
+  }

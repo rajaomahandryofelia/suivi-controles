@@ -1,0 +1,206 @@
+/* À importer APRÈS ListeControleurs.css : centre l'île et les filtres.
+   Couleurs = celles de Layout.css (variables --ortm-*, avec la valeur en secours).
+   Les sélecteurs sont volontairement précis pour reprendre la main sur les anciennes règles. */
+
+/* ---------- Filtres (Tous, À surveiller…) : centrés ---------- */
+
+.ctl-page .ctl-filtres-zone {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.ctl-page .ctl-filtres-zone .ctl-filtres {
+  max-width: 100%;
+}
+
+/* ---------- Dynamic Island : centrée, au-dessus des filtres ---------- */
+
+.ctl-page .ctl-ile-zone {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  margin: 0 0 14px;
+}
+
+.ctl-page .ctl-ile-zone .ctl-ile {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 20;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(92vw, 420px);
+  overflow: hidden;
+  color: var(--ortm-txt, #343434);
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--ortm-vert-bord, rgba(0, 122, 61, 0.28));
+  border-radius: 24px;
+  box-shadow:
+    0 12px 32px -14px rgba(0, 122, 61, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: none;
+  transition:
+    border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease;
+}
+
+.ctl-page .ctl-ile-zone .ctl-ile.ouverte {
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.66);
+  box-shadow:
+    0 22px 48px -18px rgba(0, 122, 61, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.ctl-page .ctl-ile-zone .ctl-ile-tete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.ctl-page .ctl-ile-zone .ctl-ile-tete:focus-visible {
+  outline: 2px solid var(--ortm-vert, #007a3d);
+  outline-offset: -4px;
+  border-radius: 24px;
+}
+
+.ctl-page .ctl-ile-point {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ortm-vert, #007a3d);
+  box-shadow: 0 0 0 4px rgba(0, 122, 61, 0.18);
+}
+
+.ctl-page .ctl-ile-point.alerte {
+  background: var(--ortm-rouge, #ed1c24);
+  box-shadow: 0 0 0 4px rgba(237, 28, 36, 0.24);
+}
+
+.ctl-page .ctl-ile-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: 2px;
+  border-right: 2px solid var(--ortm-vert, #007a3d);
+  border-bottom: 2px solid var(--ortm-vert, #007a3d);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.3s ease;
+}
+
+.ctl-page .ctl-ile.ouverte .ctl-ile-chevron {
+  transform: rotate(225deg) translateY(-2px);
+}
+
+/* Liste dépliée */
+.ctl-page .ctl-ile-corps {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ctl-page .ctl-ile.ouverte .ctl-ile-corps {
+  grid-template-rows: 1fr;
+}
+
+.ctl-page .ctl-ile-corps > ul {
+  min-height: 0;
+  max-height: 260px;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.ctl-page .ctl-ile.ouverte .ctl-ile-corps > ul {
+  padding-bottom: 8px;
+}
+
+.ctl-page .ctl-ile-corps li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 16px;
+  transition: background 0.2s ease;
+}
+
+.ctl-page .ctl-ile-corps li a:hover,
+.ctl-page .ctl-ile-corps li a:focus-visible {
+  background: var(--ortm-vert-pale, rgba(0, 122, 61, 0.08));
+  outline: none;
+}
+
+.ctl-page .ctl-ile-corps li strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctl-page .ctl-ile-corps li span:last-child {
+  flex: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #c4151c;
+}
+
+/* Petite photo dans la liste de l'île */
+.ctl-page .ctl-ile-corps .ctl-photo {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ortm-vert-fonce, #00612f);
+  background: var(--ortm-vert-pale, rgba(0, 122, 61, 0.08));
+  border: 1.5px solid var(--ortm-vert-bord, rgba(0, 122, 61, 0.28));
+  border-radius: 50%;
+}
+
+.ctl-page .ctl-ile-corps .ctl-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctl-page .ctl-ile-zone .ctl-ile,
+  .ctl-page .ctl-ile-corps,
+  .ctl-page .ctl-ile-chevron {
+    transition: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ctl-page .ctl-ile-zone .ctl-ile {
+    background: rgba(255, 255, 255, 0.92);
+  }
+}

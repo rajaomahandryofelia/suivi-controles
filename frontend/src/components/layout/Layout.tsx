@@ -12,6 +12,7 @@ import {
   estActif,
   sectionDeLaPage,
 } from "./Menu";
+import { FournisseurBarreHaut, SlotBarreHaut } from "./SlotBarreHaut";
 import "./Layout.css";
 
 const LOGO_SRC = "/1.jpeg";
@@ -98,162 +99,167 @@ export default function Layout() {
   const role = utilisateur?.role === "CONTROLEUR" ? "Contrôleur" : "Directeur";
 
   return (
-    <div className="ortm-app">
-      {sidebarMobile && (
-        <div
-          className="ortm-voile"
-          aria-hidden="true"
-          onClick={() => setSidebarMobile(false)}
-        />
-      )}
-
-      {/* Colonne de navigation verticale à gauche */}
-      <aside className={`ortm-sidebar${sidebarMobile ? " ouvert" : ""}`} aria-label="Navigation principale">
-        <div className="ortm-sidebar-tete">
-          <Link to="/" className="ortm-marque" aria-label="Accueil">
-            <span className="ortm-logo">
-              <img src={LOGO_SRC} alt="" onError={(e) => ((e.currentTarget.style.display = "none"))} />
-              <span className="ortm-logo-secours">{ICONE_ECLAIR}</span>
-            </span>
-            <span className="ortm-marque-texte">
-              <strong>Suivi des contrôles</strong>
-              <span>{NOM_INSTITUTION}</span>
-            </span>
-          </Link>
-          <button
-            type="button"
-            className="ortm-mobile-fermer"
-            aria-label="Fermer le menu"
+    <FournisseurBarreHaut>
+      <div className="ortm-app">
+        {sidebarMobile && (
+          <div
+            className="ortm-voile"
+            aria-hidden="true"
             onClick={() => setSidebarMobile(false)}
-          >
-            {ICONE_FERMER}
-          </button>
-        </div>
+          />
+        )}
 
-        <nav className="ortm-nav-verticale">
-          {sections.map((s) => {
-            if (!s.titre) {
-              return (
-                <div key={s.id} className="ortm-groupe-simple">
-                  {s.liens.map((lien) => {
-                    const actif = estActif(pathname, lien.vers);
-                    return (
-                      <Link
-                        key={lien.vers}
-                        to={lien.vers}
-                        className={`ortm-lien${actif ? " actif" : ""}`}
-                        aria-current={actif ? "page" : undefined}
-                      >
-                        {ICONES[lien.vers]}
-                        <span>{lien.texte}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              );
-            }
+        {/* Colonne de navigation verticale à gauche */}
+        <aside className={`ortm-sidebar${sidebarMobile ? " ouvert" : ""}`} aria-label="Navigation principale">
+          <div className="ortm-sidebar-tete">
+            <Link to="/" className="ortm-marque" aria-label="Accueil">
+              <span className="ortm-logo">
+                <img src={LOGO_SRC} alt="" onError={(e) => ((e.currentTarget.style.display = "none"))} />
+                <span className="ortm-logo-secours">{ICONE_ECLAIR}</span>
+              </span>
+              <span className="ortm-marque-texte">
+                <strong>Suivi des contrôles</strong>
+                <span>{NOM_INSTITUTION}</span>
+              </span>
+            </Link>
+            <button
+              type="button"
+              className="ortm-mobile-fermer"
+              aria-label="Fermer le menu"
+              onClick={() => setSidebarMobile(false)}
+            >
+              {ICONE_FERMER}
+            </button>
+          </div>
 
-            const estOuverte = Boolean(ouvertes[s.id]);
-            const contientPage = activeSection?.id === s.id;
-
-            return (
-              <div key={s.id} className={`ortm-section${estOuverte ? " ouverte" : ""}`}>
-                <button
-                  type="button"
-                  className={`ortm-section-btn${contientPage ? " contient" : ""}`}
-                  aria-expanded={estOuverte}
-                  onClick={() => basculerSection(s.id)}
-                >
-                  <span className="ortm-section-gauche">
-                    {s.icone}
-                    <span>{s.titre}</span>
-                  </span>
-                  {CHEVRON}
-                </button>
-
-                {estOuverte && (
-                  <div className="ortm-sous-liens">
+          <nav className="ortm-nav-verticale">
+            {sections.map((s) => {
+              if (!s.titre) {
+                return (
+                  <div key={s.id} className="ortm-groupe-simple">
                     {s.liens.map((lien) => {
                       const actif = estActif(pathname, lien.vers);
                       return (
                         <Link
                           key={lien.vers}
                           to={lien.vers}
-                          className={`ortm-sous-lien${actif ? " actif" : ""}`}
+                          className={`ortm-lien${actif ? " actif" : ""}`}
                           aria-current={actif ? "page" : undefined}
                         >
-                          <span className="ortm-puce" aria-hidden="true" />
+                          {ICONES[lien.vers]}
                           <span>{lien.texte}</span>
                         </Link>
                       );
                     })}
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-      </aside>
+                );
+              }
 
-      {/* Colonne droite : barre utilitaire blanche + contenu vertical */}
-      <div className="ortm-colonne-droite">
-        <header className="ortm-haut">
-          <div className="ortm-haut-in">
-            <div className="ortm-haut-gauche">
-              <button
-                type="button"
-                className="ortm-mobile-ouvrir"
-                aria-label="Ouvrir le menu"
-                onClick={() => setSidebarMobile(true)}
-              >
-                {ICONE_MENU}
-              </button>
-              <span className="ortm-fil-ariane">
-                {activeSection ? `${activeSection.titre}` : "Espace principal"}
-              </span>
-            </div>
+              const estOuverte = Boolean(ouvertes[s.id]);
+              const contientPage = activeSection?.id === s.id;
 
-            <div className="ortm-actions">
-              <div className="ortm-cloche">
-                <Cloche />
-              </div>
+              return (
+                <div key={s.id} className={`ortm-section${estOuverte ? " ouverte" : ""}`}>
+                  <button
+                    type="button"
+                    className={`ortm-section-btn${contientPage ? " contient" : ""}`}
+                    aria-expanded={estOuverte}
+                    onClick={() => basculerSection(s.id)}
+                  >
+                    <span className="ortm-section-gauche">
+                      {s.icone}
+                      <span>{s.titre}</span>
+                    </span>
+                    {CHEVRON}
+                  </button>
 
-              <div className="ortm-profil" data-profil>
+                  {estOuverte && (
+                    <div className="ortm-sous-liens">
+                      {s.liens.map((lien) => {
+                        const actif = estActif(pathname, lien.vers);
+                        return (
+                          <Link
+                            key={lien.vers}
+                            to={lien.vers}
+                            className={`ortm-sous-lien${actif ? " actif" : ""}`}
+                            aria-current={actif ? "page" : undefined}
+                          >
+                            <span className="ortm-puce" aria-hidden="true" />
+                            <span>{lien.texte}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Colonne droite : barre utilitaire blanche + contenu vertical */}
+        <div className="ortm-colonne-droite">
+          <header className="ortm-haut">
+            <div className="ortm-haut-in">
+              <div className="ortm-haut-gauche">
                 <button
                   type="button"
-                  className="ortm-avatar"
-                  onClick={() => setProfilOuvert((o) => !o)}
-                  aria-expanded={profilOuvert}
-                  aria-label="Mon compte"
+                  className="ortm-mobile-ouvrir"
+                  aria-label="Ouvrir le menu"
+                  onClick={() => setSidebarMobile(true)}
                 >
-                  {initiales}
+                  {ICONE_MENU}
                 </button>
-                {profilOuvert && (
-                  <div className="ortm-profil-pop" role="menu">
-                    <div className="ortm-profil-id">
-                      <span className="ortm-avatar grand" aria-hidden="true">{initiales}</span>
-                      <span className="ortm-profil-texte">
-                        <strong>{nomAffiche}</strong>
-                        <span>{role}</span>
-                      </span>
+                <span className="ortm-fil-ariane">
+                  {activeSection ? `${activeSection.titre}` : "Espace principal"}
+                </span>
+              </div>
+
+              {/* Emplacement où les pages projettent leurs filtres et boutons */}
+              <SlotBarreHaut />
+
+              <div className="ortm-actions">
+                <div className="ortm-cloche">
+                  <Cloche />
+                </div>
+
+                <div className="ortm-profil" data-profil>
+                  <button
+                    type="button"
+                    className="ortm-avatar"
+                    onClick={() => setProfilOuvert((o) => !o)}
+                    aria-expanded={profilOuvert}
+                    aria-label="Mon compte"
+                  >
+                    {initiales}
+                  </button>
+                  {profilOuvert && (
+                    <div className="ortm-profil-pop" role="menu">
+                      <div className="ortm-profil-id">
+                        <span className="ortm-avatar grand" aria-hidden="true">{initiales}</span>
+                        <span className="ortm-profil-texte">
+                          <strong>{nomAffiche}</strong>
+                          <span>{role}</span>
+                        </span>
+                      </div>
+                      <button type="button" className="ortm-deconnexion" onClick={seDeconnecter} role="menuitem">
+                        {ICONE_SORTIE}
+                        Se déconnecter
+                      </button>
                     </div>
-                    <button type="button" className="ortm-deconnexion" onClick={seDeconnecter} role="menuitem">
-                      {ICONE_SORTIE}
-                      Se déconnecter
-                    </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        </header>
+          </header>
 
-        <main key={pathname} className="contenu ortm-main">
-          <Outlet />
-        </main>
+          <main key={pathname} className="contenu ortm-main">
+            <Outlet />
+          </main>
+        </div>
+
+        <PanneauMaki />
       </div>
-
-      <PanneauMaki />
-    </div>
+    </FournisseurBarreHaut>
   );
 }

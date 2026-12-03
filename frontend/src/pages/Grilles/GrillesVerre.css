@@ -1,0 +1,183 @@
+/* ============================================================
+   Page Grilles : liquid glass en aplats (aucun dégradé), Maki
+   et coup de tampon. À importer après Sites.css et Grilles.css.
+   ============================================================ */
+
+/* ---------- La scène verte ---------- */
+.gri-scene {
+    --gri-ressort: cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    box-sizing: border-box;
+    border-radius: 32px;
+    color: #ffffff;
+    background: #0a7a46;
+    box-shadow: 0 30px 50px -34px rgba(0, 90, 48, 0.6);
+  }
+  
+  .gri-liquide { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  
+  .gri-goutte {
+    position: absolute;
+    translate: calc(var(--px, 0) * var(--force)) calc(var(--py, 0) * var(--force));
+    transition: translate 0.9s ease-out;
+    border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%;
+    animation: gri-liquide 14s ease-in-out infinite alternate;
+  }
+  .gri-goutte-1 { --force: 60px; width: 320px; height: 320px; top: -120px; left: -70px; background: #198d56; }
+  .gri-goutte-2 { --force: -80px; width: 250px; height: 250px; bottom: -100px; left: 40%; background: #22965d; animation-duration: 11s; animation-delay: -4s; }
+  .gri-goutte-3 { --force: 45px; width: 280px; height: 280px; top: 15%; right: -100px; background: #12844d; animation-duration: 17s; animation-delay: -7s; }
+  
+  /* ---------- En-tête ---------- */
+  .gri-page .gri-hero { padding: 22px; margin-bottom: 18px; animation: gri-gelee 0.9s ease-out both; }
+  .gri-page .gri-hero .spg-topbar, .gri-page .gri-hero .spg-toolbar {
+    position: relative; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none;
+  }
+  .gri-page .gri-hero .spg-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .gri-page .gri-hero .spg-topbar-right { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; margin-left: auto; }
+  .gri-page .gri-hero .spg-topbar-right > .gri-maki { order: -1; flex-basis: 100%; justify-content: flex-start; }
+  .gri-page .gri-hero .spg-titre, .gri-page .gri-hero .spg-sous-titre { color: #ffffff; background: none; -webkit-text-fill-color: currentColor; }
+  .gri-page .gri-hero .spg-pastille,
+  .gri-page .gri-hero .spg-recherche,
+  .gri-page .gri-hero .spg-pills,
+  .gri-page .gri-hero .spg-btn-verre {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .gri-page .gri-hero .spg-recherche input, .gri-page .gri-hero .spg-recherche input::placeholder,
+  .gri-page .gri-hero .spg-recherche svg, .gri-page .gri-hero .spg-compte { color: #ffffff; }
+  .gri-page .gri-hero .spg-compte { background: rgba(0, 0, 0, 0.18); }
+  .gri-page .gri-hero .spg-recherche:focus-within { box-shadow: 0 0 0 3px #ffffff; }
+  .gri-page .gri-hero .spg-dot { background: #8bf2b9; }
+  .gri-page .gri-hero .spg-pills-indic { background: #ffffff; box-shadow: none; }
+  .gri-page .gri-hero .spg-pill { color: #ffffff; background: transparent; }
+  .gri-page .gri-hero .spg-pill.active { color: #00612f; }
+  .gri-page .gri-hero .spg-pill small { color: #ffffff; background: #0a7a46; }
+  .gri-page .gri-hero .spg-btn-primaire { color: #00612f; background: #ffffff; }
+  .gri-page .gri-hero .spg-btn-primaire .spg-btn-icone { color: #ffffff; background: #007a3d; }
+  
+  /* ---------- Cartes en verre ---------- */
+  .gri-page .spg-main.gri-scene { padding: 22px; min-height: 220px; }
+  .gri-page .gri-scene .spg-site,
+  .gri-page .gri-scene .spg-vide,
+  .gri-page .gri-scene .spg-squelette {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-radius: 24px;
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 22px 34px -26px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .gri-page .gri-scene .spg-site { cursor: pointer; transition: transform 0.45s var(--gri-ressort), background 0.25s; }
+  .gri-page .gri-scene .spg-site:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-8px) rotate(-1deg); }
+  .gri-page .gri-scene .spg-site:active { transform: scale(0.97); }
+  .gri-page .gri-scene .spg-site::before, .gri-page .gri-scene .spg-site::after { display: none; }
+  .gri-page .gri-scene .spg-site-haut, .gri-page .gri-scene .spg-site-corps, .gri-page .gri-scene .spg-site-pied { background: transparent; border-color: rgba(255, 255, 255, 0.2); }
+  .gri-page .gri-scene .spg-site h3, .gri-page .gri-scene .spg-site-corps p,
+  .gri-page .gri-scene .spg-site-pied span, .gri-page .gri-scene .spg-site-pied strong,
+  .gri-page .gri-scene .spg-vide strong, .gri-page .gri-scene .spg-vide p { color: #ffffff !important; }
+  .gri-page .gri-scene .spg-site-type { color: #00612f; background: #ffffff; }
+  .gri-page .gri-scene .spg-site-statut { color: #ffffff; background: rgba(0, 0, 0, 0.22); }
+  .gri-page .gri-scene .spg-site-statut.actif { color: #00612f; background: #d9ffe9; }
+  .gri-page .gri-scene .spg-site-pied .spg-site-nc { color: #00612f !important; background: #ffffff; border: 0; }
+  /* Rouge réservé à l'alerte : modèle sans critère */
+  .gri-page .gri-scene .spg-site-pied .spg-site-nc.alerte { color: #c4121a !important; background: #fdecec; }
+  
+  /* ---------- Détail d'un modèle ---------- */
+  .gri-detail { padding: 14px; border-radius: 28px; animation: gri-gelee 0.9s ease-out both; }
+  .gri-detail-haut { display: flex; flex-wrap: wrap-reverse; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .gri-detail-haut > .gri-maki { margin-left: auto; }
+  .gri-stats { flex: 1 1 320px; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .gri-stats > div {
+    flex: 1 1 100px; min-width: 0; padding: 10px 14px; border-radius: 16px;
+    background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .gri-stats dt { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }
+  .gri-stats dd { margin: 3px 0 0; font-size: 1.05rem; font-weight: 800; overflow-wrap: anywhere; }
+  .gri-detail-corps {
+    padding: 18px; border-radius: 20px; color: #343434;
+    background: rgba(255, 255, 255, 0.96); box-shadow: inset 0 1px 0 #ffffff;
+  }
+  
+  /* ---------- Maki ---------- */
+  .gri-scene .gri-maki {
+    display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 14px;
+    max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 18px;
+    background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer;
+  }
+  .gri-maki-corps { display: block; flex-shrink: 0; width: 92px; animation: gri-boing 0.8s ease-out; }
+  .gri-maki:hover .gri-maki-corps { animation: gri-boing-survol 0.8s ease-out; }
+  .gri-scene .gri-maki .maki-mascotte, .gri-scene .gri-maki svg { display: block; width: 100%; height: auto; margin: 0; overflow: visible; }
+  .gri-maki [fill="url(#maki-gris)"] { fill: #9d9994; }
+  .gri-maki [fill="url(#maki-blanc)"] { fill: #f8f6f3; }
+  .gri-maki [fill="url(#maki-iris)"] { fill: #f2ad25; }
+  .gri-maki .maki-oeil circle { translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px); transition: translate 0.2s ease-out; }
+  .gri-scene .gri-maki .maki-tete { transform-box: view-box; transform-origin: 80px 96px; rotate: calc(var(--px, 0) * 10deg); transition: rotate 0.5s ease-out; }
+  .gri-scene .gri-maki .maki-oeil { transform-box: fill-box; transform-origin: center; animation: gri-cligne 4s infinite; }
+  .gri-scene .gri-maki .maki-bouche-ouverte { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .gri-scene .gri-maki .maki--parle .maki-bouche-fermee { opacity: 0; }
+  .gri-scene .gri-maki .maki--parle .maki-bouche-ouverte { opacity: 1; animation: gri-parle 0.28s ease-in-out infinite alternate; }
+  .gri-scene .gri-maki .maki-bras--salut { transform-box: view-box; transform-origin: 106px 122px; animation: gri-salut 0.7s ease-in-out 3 alternate; }
+  .gri-scene .gri-maki-attentif svg { animation: gri-tremble 0.45s ease-in-out 0.9s 4; }
+  .gri-scene .gri-maki-neutre .maki-oeil { animation: none; transform: scaleY(0.12); }
+  .gri-maki-bulle {
+    position: relative; margin-top: 18px; padding: 10px 15px; border-radius: 18px;
+    background: #ffffff; color: #00612f; font-size: 13px; font-weight: 800;
+    animation: gri-pop 0.55s var(--gri-ressort) 0.25s both;
+  }
+  .gri-maki-bulle::before { content: ""; position: absolute; right: -6px; top: calc(50% - 6px); width: 12px; height: 12px; background: #ffffff; transform: rotate(45deg); }
+  .gri-maki-attentif .gri-maki-bulle { color: #c4121a; }
+  
+  /* ---------- Coup de tampon ---------- */
+  .gri-tampon {
+    position: fixed; top: 45%; left: 50%; z-index: 9999; padding: 12px 28px;
+    border: 5px double #007a3d; border-radius: 14px; background: #ffffff; color: #007a3d;
+    font-size: clamp(1.5rem, 5vw, 2.8rem); font-weight: 900; letter-spacing: 0.1em;
+    text-transform: uppercase; white-space: nowrap; pointer-events: none;
+    transform: translate(-50%, -50%) rotate(-12deg);
+    box-shadow: 0 24px 40px -16px rgba(0, 0, 0, 0.5);
+    animation: gri-tampon 2.6s ease-in both;
+  }
+  
+  @keyframes gri-liquide {
+    50% { border-radius: 42% 58% 38% 62% / 60% 40% 60% 40%; transform: translate(26px, 18px) rotate(45deg) scale(1.08); }
+    100% { border-radius: 52% 48% 63% 37% / 38% 62% 38% 62%; transform: translate(-18px, 30px) rotate(95deg) scale(0.94); }
+  }
+  @keyframes gri-gelee {
+    0% { opacity: 0; transform: translateY(-30px) scale(0.94, 1.06); }
+    35% { opacity: 1; transform: scale(1.025, 0.96); }
+    55% { transform: scale(0.985, 1.02); }
+    75% { transform: scale(1.008, 0.993); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes gri-boing { 0% { transform: translateY(20px) scale(1.15, 0.8); } 40% { transform: translateY(-12px) scale(0.92, 1.1); } 70% { transform: scale(1.06, 0.95); } 100% { transform: none; } }
+  @keyframes gri-boing-survol { 30% { transform: translateY(-10px) scale(0.94, 1.08); } 60% { transform: scale(1.07, 0.93); } }
+  @keyframes gri-cligne { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+  @keyframes gri-parle { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
+  @keyframes gri-salut { from { transform: rotate(0deg); } to { transform: rotate(-115deg); } }
+  @keyframes gri-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+  @keyframes gri-tremble { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  @keyframes gri-tampon {
+    0% { opacity: 0; transform: translate(-50%, -50%) rotate(8deg) scale(3.2); }
+    13% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(0.9); }
+    18% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.08); }
+    23%, 85% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(1.1); }
+  }
+  
+  @media (max-width: 640px) {
+    .gri-page .gri-hero, .gri-page .spg-main.gri-scene { padding: 14px; border-radius: 24px; }
+    .gri-detail { padding: 8px; }
+    .gri-detail-corps { padding: 12px; }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .gri-scene, .gri-scene *, .gri-tampon { animation: none !important; transition: none !important; }
+  }

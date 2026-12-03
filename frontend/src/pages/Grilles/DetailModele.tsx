@@ -1,6 +1,9 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { messagesErreur } from "../Missions/outils";
+import { BarreProgression } from "../../components/joge/Progression";
+import { Maki, Scene } from "./Scene";
+import type { Etat, Humeur } from "./Scene";
 import { LIBELLES_REPONSE } from "./types";
 import type { Critere, Modele } from "./types";
 
@@ -12,19 +15,13 @@ interface Props {
   onAjouterCritere: () => void;
   onModifierCritere: (critere: Critere) => void;
   onReordonner: (ids: number[]) => Promise<void>;
-  onFermer: () => void;
+  /** Le panneau des critères pivote pour montrer le formulaire */
+  retournee: boolean;
+  dos: ReactNode;
+  fete: boolean;
 }
 
 type Confirmation = "desactiver" | "supprimer" | null;
-
-function Info({ label, large, children }: { label: string; large?: boolean; children: ReactNode }) {
-  return (
-    <div className={`sit-info${large ? " large" : ""}`}>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
 
 function Icone({ children }: { children: ReactNode }) {
   return (
@@ -52,7 +49,9 @@ export default function DetailModele({
   onAjouterCritere,
   onModifierCritere,
   onReordonner,
-  onFermer,
+  retournee,
+  dos,
+  fete,
 }: Props) {
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
   const [enCours, setEnCours] = useState(false);
@@ -84,53 +83,131 @@ export default function DetailModele({
     executer(() => onReordonner(ids), "L'ordre des critères n'a pas pu être modifié.");
   }
 
+  const incomplet = criteres.length === 0;
+  const etat: Etat = !modele.est_actif ? "aucune" : incomplet ? "bientot" : "valide";
+  const humeur: Humeur = !modele.est_actif ? "neutre" : incomplet ? "attentif" : "content";
+  const message = fete
+    ? "Youpi, c'est enregistré !"
+    : !modele.est_actif
+      ? "Zzz… ce modèle est désactivé."
+      : incomplet
+        ? "Il manque des critères !"
+        : "Ce modèle est prêt !";
+
   return (
-    <div className="sit-modale-in">
-      <div className="sit-contenu">
-        <div className="sit-badges">
-          <span className={`lst-statut ${modele.est_actif ? "actif" : "inactif"}`}>
-            {modele.est_actif ? "Actif" : "Inactif"}
-          </span>
-          {nombreMissions > 0 && (
-            <span className="lst-compteur ok">
-              Utilisé par {nombreMissions} mission{nombreMissions > 1 ? "s" : ""}
+    <Scene etat={etat}>
+      <div className="ctl-detail-infos">
+        <div className="ctl-profil">
+          <div className="ctl-photo-bloc">
+            <span className="ctl-photo" aria-hidden="true">
+              {modele.nom.slice(0, 2).toUpperCase()}
             </span>
-          )}
+          </div>
+          <div>
+            <h1>{modele.nom}</h1>
+            <p>{modele.description || "Aucune description"}</p>
+          </div>
         </div>
 
+        <dl className="ctl-stats">
+          <div className="ctl-stat">
+            <dt>Type de site</dt>
+            <dd>{modele.type_site_libelle}</dd>
+          </div>
+          <div className="ctl-stat">
+            <dt>Critères</dt>
+            <dd>{criteres.length}</dd>
+          </div>
+          <div className="ctl-stat">
+            <dt>Mission{nombreMissions > 1 ? "s" : ""}</dt>
+            <dd>{nombreMissions}</dd>
+          </div>
+          <div className="ctl-stat">
+            <dt>Statut</dt>
+            <dd>{modele.est_actif ? "Actif" : "Inactif"}</dd>
+          </div>
+        </dl>
+
         {erreur && (
-          <div className="ile-erreur" role="alert">
+          <div className="ctl-erreur" role="alert">
             {erreur}
           </div>
         )}
 
-        <dl className="sit-infos">
-          <Info label="Type de site">{modele.type_site_libelle}</Info>
-          <Info label="Critères">{criteres.length}</Info>
-          {modele.description && <Info label="Description" large>{modele.description}</Info>}
-        </dl>
-
-        {criteres.length === 0 && (
-          <p className="gri-note alerte">
-            Ce modèle ne contient aucun critère : il ne peut pas encore servir à créer une mission.
+        {nombreMissions > 0 && (
+          <p className="gri-aide">
+            Ce modèle est utilisé par des missions : il ne peut pas être supprimé, mais vous pouvez le désactiver pour
+            ne plus le proposer.
           </p>
         )}
 
-        <section className="sit-section">
-          <div className="gri-section-entete">
-            <h3 className="sit-section-titre">
-              Critères
-              <span className="sit-nombre">{criteres.length}</span>
-            </h3>
-            <button type="button" className="bouton secondaire gri-petit" onClick={onAjouterCritere}>
-              + Ajouter un critère
-            </button>
-          </div>
+        <BarreProgression actif={enCours} libelle="Enregistrement" className="ctl-progression" />
 
-          {criteres.length === 0 ? (
-            <p className="sit-vide">Aucun critère pour l'instant. Ajoutez le premier.</p>
-          ) : (
-            <>
+        {confirmation ? (
+          <div className="gri-confirmation gri-verre">
+            <p>
+              {confirmation === "desactiver"
+                ? "Désactiver ce modèle ? Il ne sera plus proposé pour les nouvelles missions."
+                : "Supprimer définitivement ce modèle et tous ses critères ?"}
+            </p>
+            <div className="ctl-actions">
+              <button type="button" className="ctl-btn-annuler" onClick={() => setConfirmation(null)} disabled={enCours}>
+                Annuler
+              </button>
+              <button
+                type="button"
+                className="ctl-btn-danger"
+                disabled={enCours}
+                onClick={() =>
+                  confirmation === "desactiver"
+                    ? executer(() => onChangerStatut(false), "Le changement de statut a échoué.")
+                    : executer(onSupprimer, "Le modèle n'a pas pu être supprimé.")
+                }
+              >
+                {confirmation === "desactiver"
+                  ? enCours ? "Désactivation…" : "Oui, désactiver"
+                  : enCours ? "Suppression…" : "Oui, supprimer"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="gri-boutons">
+            <button type="button" className="ctl-btn-annuler" onClick={onModifier}>
+              Modifier
+            </button>
+            {modele.est_actif ? (
+              <button type="button" className="ctl-btn-annuler" onClick={() => setConfirmation("desactiver")}>
+                Désactiver
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ctl-btn-annuler"
+                disabled={enCours}
+                onClick={() => executer(() => onChangerStatut(true), "Le changement de statut a échoué.")}
+              >
+                {enCours ? "Réactivation…" : "Réactiver"}
+              </button>
+            )}
+            {nombreMissions === 0 && (
+              <button type="button" className="ctl-btn-annuler gri-btn-supprimer" onClick={() => setConfirmation("supprimer")}>
+                Supprimer
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="ctl-detail-carte">
+        <Maki humeur={fete ? "content" : humeur} message={message} />
+        <div className={`ctl-pivot${retournee ? " retournee" : ""}`}>
+          <div className="ctl-face ctl-face-avant">
+            <div className="ctl-dos">
+              <h2>Critères ({criteres.length})</h2>
+              {incomplet ? (
+                <p className="gri-vide">Aucun critère pour l'instant. Ajoutez le premier.</p>
+              ) : (
+                <>
               <ol className="gri-liste">
                 {criteres.map((c, i) => (
                   <li key={c.id} className="gri-critere">
@@ -140,9 +217,9 @@ export default function DetailModele({
                     <div className="gri-texte">
                       <strong>{c.libelle}</strong>
                       <span className="gri-meta">
-                        <span className="sit-badge neutre">{LIBELLES_REPONSE[c.type_reponse]}</span>
+                        <span className="gri-badge">{LIBELLES_REPONSE[c.type_reponse]}</span>
                         <span>Pondération {Number(c.ponderation)}</span>
-                        <span className={`sit-badge ${c.est_obligatoire ? "vert" : "neutre"}`}>
+                        <span className={`gri-badge${c.est_obligatoire ? " vert" : ""}`}>
                           {c.est_obligatoire ? "Obligatoire" : "Facultatif"}
                         </span>
                       </span>
@@ -185,90 +262,17 @@ export default function DetailModele({
                   </li>
                 ))}
               </ol>
-              <p className="gri-total">Total des pondérations : {totalPonderation}</p>
-            </>
-          )}
-        </section>
-
-        {nombreMissions > 0 && (
-          <p className="gri-note">
-            Ce modèle est utilisé par des missions : il ne peut pas être supprimé, mais vous pouvez
-            le désactiver pour ne plus le proposer.
-          </p>
-        )}
+                  <p className="gri-total">Total des pondérations : {totalPonderation}</p>
+                </>
+              )}
+            </div>
+            <button type="button" className="ctl-btn-enregistrer" onClick={onAjouterCritere}>
+              Ajouter un critère
+            </button>
+          </div>
+          <div className="ctl-face ctl-face-arriere">{dos}</div>
+        </div>
       </div>
-
-      {confirmation ? (
-        <div className="sit-pied sit-confirmation">
-          <p>
-            {confirmation === "desactiver"
-              ? "Désactiver ce modèle ? Il ne sera plus proposé pour les nouvelles missions."
-              : "Supprimer définitivement ce modèle et tous ses critères ?"}
-          </p>
-          <div className="sit-pied-boutons">
-            <button
-              type="button"
-              className="bouton secondaire"
-              onClick={() => setConfirmation(null)}
-              disabled={enCours}
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="bouton danger"
-              disabled={enCours}
-              onClick={() =>
-                confirmation === "desactiver"
-                  ? executer(() => onChangerStatut(false), "Le changement de statut a échoué.")
-                  : executer(onSupprimer, "Le modèle n'a pas pu être supprimé.")
-              }
-            >
-              {confirmation === "desactiver"
-                ? enCours ? "Désactivation…" : "Oui, désactiver"
-                : enCours ? "Suppression…" : "Oui, supprimer"}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="sit-pied">
-          <div className="sit-pied-boutons">
-            <button type="button" className="bouton secondaire" onClick={onFermer}>
-              Fermer
-            </button>
-            {nombreMissions === 0 && (
-              <button
-                type="button"
-                className="bouton secondaire sit-bouton-suppression"
-                onClick={() => setConfirmation("supprimer")}
-              >
-                Supprimer
-              </button>
-            )}
-            {modele.est_actif ? (
-              <button
-                type="button"
-                className="bouton secondaire"
-                onClick={() => setConfirmation("desactiver")}
-              >
-                Désactiver
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="bouton secondaire"
-                disabled={enCours}
-                onClick={() => executer(() => onChangerStatut(true), "Le changement de statut a échoué.")}
-              >
-                {enCours ? "Réactivation…" : "Réactiver"}
-              </button>
-            )}
-            <button type="button" className="bouton" onClick={onModifier}>
-              Modifier
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+    </Scene>
   );
 }

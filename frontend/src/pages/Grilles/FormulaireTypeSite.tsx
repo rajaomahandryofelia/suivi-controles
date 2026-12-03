@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { messagesErreur } from "../Missions/outils";
+import { BarreProgression } from "../../components/joge/Progression";
 import { MODELES_TYPES } from "./modelesTypes";
 import type { DonneesTypeSite, TypeSite } from "./types";
-import "./CreationModele.css";
 
 interface Props {
   typeSite?: TypeSite;
@@ -88,10 +88,11 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
   }
 
   return (
-    <form onSubmit={soumettre} className="sit-modale-in">
-      <div className="sit-contenu">
+    <form onSubmit={soumettre} className="ctl-dos" onKeyDown={(e) => e.key === "Escape" && !envoi && onAnnuler()}>
+      <h2>{creation ? "Nouveau type de site" : "Modifier le type de site"}</h2>
+      <div className="gri-contenu">
         {erreur && (
-          <div className="ile-erreur" role="alert">
+          <div className="ctl-erreur" role="alert">
             {erreur}
           </div>
         )}
@@ -116,9 +117,9 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
           </div>
         )}
 
-        <div className="sit-form crm-section">
-          <div className="sit-form-col">
-            <div className="champ">
+        <div className="gri-form crm-section">
+          <div className="gri-col">
+            <div className="ctl-champ">
               <label htmlFor="typ-libelle">Nom du type</label>
               <input
                 id="typ-libelle"
@@ -132,8 +133,8 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
             </div>
           </div>
 
-          <div className="sit-form-col">
-            <div className="champ">
+          <div className="gri-col">
+            <div className="ctl-champ">
               <label htmlFor="typ-description">Description (facultatif)</label>
               <input
                 id="typ-description"
@@ -145,7 +146,7 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
             </div>
 
             {!creation && (
-              <label className="sit-case">
+              <label className="gri-case">
                 <input type="checkbox" checked={estActif} onChange={(e) => setEstActif(e.target.checked)} />
                 <span>
                   Type actif
@@ -159,7 +160,7 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
         </div>
 
         {!creation && utilise && (
-          <p className="sit-aide">
+          <p className="gri-aide">
             Ce type est utilisé par {nombreSites} site{nombreSites > 1 ? "s" : ""} et {nombreModeles} modèle
             {nombreModeles > 1 ? "s" : ""} de grille : il ne peut pas être supprimé. Désactivez-le pour ne
             plus le proposer.
@@ -167,33 +168,35 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
         )}
       </div>
 
+      <BarreProgression actif={envoi || suppression} libelle="Enregistrement" className="ctl-progression" />
+
       {confirmation ? (
-        <div className="sit-pied sit-confirmation">
+        <div className="gri-pied gri-confirmation">
           <p>Supprimer définitivement ce type de site ?</p>
-          <div className="sit-pied-boutons">
+          <div className="ctl-actions">
             <button
               type="button"
-              className="bouton secondaire"
+              className="ctl-btn-annuler"
               onClick={() => setConfirmation(false)}
               disabled={suppression}
             >
               Annuler
             </button>
-            <button type="button" className="bouton danger" onClick={supprimer} disabled={suppression}>
+            <button type="button" className="ctl-btn-danger" onClick={supprimer} disabled={suppression}>
               {suppression ? "Suppression…" : "Oui, supprimer"}
             </button>
           </div>
         </div>
       ) : (
-        <div className="sit-pied">
-          <div className="sit-pied-boutons">
-            <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>
+        <div className="gri-pied">
+          <div className="ctl-actions">
+            <button type="button" className="ctl-btn-annuler" onClick={onAnnuler} disabled={envoi}>
               Annuler
             </button>
             {!creation && onSupprimer && (
               <button
                 type="button"
-                className="bouton secondaire sit-bouton-suppression"
+                className="ctl-btn-annuler gri-btn-supprimer"
                 onClick={() => setConfirmation(true)}
                 disabled={envoi || utilise}
                 title={utilise ? "Ce type est encore utilisé : désactivez-le" : undefined}
@@ -201,7 +204,7 @@ export default function FormulaireTypeSite({ typeSite, onEnvoyer, onSupprimer, o
                 Supprimer
               </button>
             )}
-            <button type="submit" className="bouton" disabled={envoi || !modifie}>
+            <button type="submit" className="ctl-btn-enregistrer" disabled={envoi || !modifie}>
               {envoi ? "Enregistrement…" : creation ? "Créer le type" : "Enregistrer"}
             </button>
           </div>

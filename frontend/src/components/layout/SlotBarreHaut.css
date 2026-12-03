@@ -1,0 +1,196 @@
+/* Emplacement des contrôles dans la barre du haut (préfixe « ortm-barre-haut-slot ») */
+
+.ortm-barre-haut-slot {
+    --slot-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --slot-ressort: cubic-bezier(0.34, 1.56, 0.64, 1);
+  
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 0;
+    margin-left: auto;
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: #343434;
+  }
+  
+  /* ---------- Zones tactiles et texte (s'impose à tous les contrôles) ---------- */
+  
+  .ortm-barre-haut-slot button,
+  .ortm-barre-haut-slot select,
+  .ortm-barre-haut-slot input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: 44px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  
+  .ortm-barre-haut-slot button,
+  .ortm-barre-haut-slot select {
+    cursor: pointer;
+  }
+  
+  /* ---------- Aspect verre (les classes propres aux pages gardent la priorité) ---------- */
+  
+  :where(.ortm-barre-haut-slot) :where(button, select, input:not([type="checkbox"]):not([type="radio"])) {
+    padding: 0 16px;
+    color: #343434;
+    background-color: rgba(255, 255, 255, 0.7);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.3) 100%);
+    -webkit-backdrop-filter: blur(14px) saturate(170%);
+    backdrop-filter: blur(14px) saturate(170%);
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 4px 14px -8px rgba(52, 52, 52, 0.18);
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      box-shadow 0.25s ease,
+      color 0.25s ease,
+      transform 0.35s var(--slot-ease);
+  }
+  
+  :where(.ortm-barre-haut-slot) :where(button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  
+  :where(.ortm-barre-haut-slot) :where(button:hover, select:hover, input:hover) {
+    color: #007a3d;
+    background-color: rgba(0, 122, 61, 0.08);
+    border-color: rgba(0, 122, 61, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 8px 20px -10px rgba(0, 122, 61, 0.4);
+  }
+  
+  :where(.ortm-barre-haut-slot) :where(button:hover) {
+    transform: translateY(-1px);
+  }
+  
+  :where(.ortm-barre-haut-slot) :where(button:active) {
+    transform: scale(0.97);
+  }
+  
+  /* ---------- Liste déroulante ---------- */
+  
+  :where(.ortm-barre-haut-slot) :where(select) {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 40px;
+    background-repeat: no-repeat, no-repeat;
+    background-position: 0 0, right 14px center;
+    background-size: auto, 14px 14px;
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.3) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  }
+  
+  /* ---------- Champs de saisie ---------- */
+  
+  :where(.ortm-barre-haut-slot) :where(input:not([type="checkbox"]):not([type="radio"])) {
+    cursor: text;
+    min-width: 0;
+  }
+  
+  .ortm-barre-haut-slot input::placeholder {
+    color: #6b7280;
+    font-weight: 600;
+    opacity: 1;
+  }
+  
+  /* ---------- Focus et états ---------- */
+  
+  .ortm-barre-haut-slot button:focus-visible,
+  .ortm-barre-haut-slot select:focus-visible,
+  .ortm-barre-haut-slot input:focus-visible,
+  .ortm-barre-haut-slot a:focus-visible {
+    outline: 2px solid #007a3d;
+    outline-offset: 2px;
+  }
+  
+  .ortm-barre-haut-slot input:focus {
+    border-color: #007a3d;
+    box-shadow: 0 0 0 4px rgba(0, 122, 61, 0.14);
+  }
+  
+  .ortm-barre-haut-slot button:disabled,
+  .ortm-barre-haut-slot select:disabled,
+  .ortm-barre-haut-slot input:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+    transform: none;
+  }
+  
+  /* ---------- Arrivée en cascade quand la page change ---------- */
+  
+  .ortm-barre-haut-slot > * {
+    animation: slot-entree 0.5s var(--slot-ressort) both;
+  }
+  
+  .ortm-barre-haut-slot > *:nth-child(1) { animation-delay: 0.05s; }
+  .ortm-barre-haut-slot > *:nth-child(2) { animation-delay: 0.1s; }
+  .ortm-barre-haut-slot > *:nth-child(3) { animation-delay: 0.15s; }
+  .ortm-barre-haut-slot > *:nth-child(4) { animation-delay: 0.2s; }
+  .ortm-barre-haut-slot > *:nth-child(5) { animation-delay: 0.25s; }
+  .ortm-barre-haut-slot > *:nth-child(6) { animation-delay: 0.3s; }
+  
+  @keyframes slot-entree {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  
+  /* ---------- Secours sans backdrop-filter ---------- */
+  
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :where(.ortm-barre-haut-slot) :where(button, select, input:not([type="checkbox"]):not([type="radio"])) {
+      background-color: #ffffff;
+    }
+  }
+  
+  /* ---------- Petit écran ---------- */
+  
+  @media (max-width: 640px) {
+    .ortm-barre-haut-slot {
+      flex: 1 1 100%;
+      justify-content: stretch;
+      gap: 8px;
+    }
+  
+    .ortm-barre-haut-slot > * {
+      flex: 1 1 140px;
+      min-width: 0;
+    }
+  }
+  
+  /* ---------- Mouvement réduit ---------- */
+  
+  @media (prefers-reduced-motion: reduce) {
+    .ortm-barre-haut-slot > * {
+      animation: none;
+    }
+  
+    .ortm-barre-haut-slot button,
+    .ortm-barre-haut-slot select,
+    .ortm-barre-haut-slot input {
+      transition: none;
+    }
+  
+    :where(.ortm-barre-haut-slot) :where(button:hover, button:active) {
+      transform: none;
+    }
+  }

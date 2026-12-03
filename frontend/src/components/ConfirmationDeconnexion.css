@@ -1,124 +1,249 @@
-/* Fenêtre « Êtes-vous sûr de vouloir vous déconnecter ? » – préfixe « deco- »
-   (mêmes couleurs que les pages de connexion et le tableau de bord) */
+/* Fenêtre « Êtes-vous sûr de vouloir vous déconnecter ? » – préfixe « deco- » */
 
-   .deco-fond {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgba(17, 24, 39, 0.5);
-    animation: deco-fond-apparition 0.2s ease-out;
+.deco-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(52, 52, 52, 0.4);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: deco-fond-apparition 0.3s ease both;
+}
+
+.deco-fenetre {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 440px;
+  padding: 32px 28px 26px;
+  overflow: hidden;
+  text-align: center;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 24px;
+  box-shadow:
+    0 32px 80px -20px rgba(52, 52, 52, 0.4),
+    0 4px 16px rgba(52, 52, 52, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  animation: deco-fenetre-apparition 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+/* Reflet lumineux en haut, comme une vitre */
+.deco-fenetre::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  height: 140px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(237, 28, 36, 0.07) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.deco-icone {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 18px;
+  color: #ed1c24;
+  background: rgba(237, 28, 36, 0.08);
+  border: 1px solid rgba(237, 28, 36, 0.24);
+  border-radius: 20px;
+  animation: deco-icone-apparition 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
+}
+
+/* Onde discrète autour de l'icône, jouée une seule fois */
+.deco-icone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  border: 2px solid rgba(237, 28, 36, 0.35);
+  pointer-events: none;
+  animation: deco-onde 1.2s ease-out 0.5s 1 both;
+}
+
+.deco-fenetre h2 {
+  margin: 0 0 10px;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #343434;
+  animation: deco-montee 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
+.deco-fenetre p {
+  margin: 0 0 26px;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #5b6168;
+  animation: deco-montee 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+.deco-actions {
+  display: flex;
+  gap: 12px;
+  animation: deco-montee 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+.deco-bouton {
+  flex: 1;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: 14px;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.deco-bouton:active {
+  transform: scale(0.97);
+}
+
+.deco-bouton.non {
+  color: #343434;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+}
+
+.deco-bouton.non:hover {
+  background: #f7f8f9;
+  border-color: #d1d5db;
+}
+
+.deco-bouton.oui {
+  color: #ffffff;
+  background: #ed1c24;
+  border: 1px solid #ed1c24;
+  box-shadow: 0 8px 20px -8px rgba(237, 28, 36, 0.55);
+}
+
+.deco-bouton.oui:hover {
+  background: #d4151c;
+  border-color: #d4151c;
+  box-shadow: 0 12px 24px -8px rgba(237, 28, 36, 0.6);
+  transform: translateY(-2px);
+}
+
+.deco-bouton.oui:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.deco-bouton.non:focus-visible {
+  outline: 3px solid rgba(52, 52, 52, 0.35);
+  outline-offset: 2px;
+}
+
+.deco-bouton.oui:focus-visible {
+  outline: 3px solid rgba(237, 28, 36, 0.4);
+  outline-offset: 2px;
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes deco-fond-apparition {
+  from {
+    opacity: 0;
   }
-  
-  .deco-fenetre {
-    width: 100%;
-    max-width: 440px;
-    padding: 28px 24px 22px;
-    text-align: center;
-    background: #ffffff;
-    border-radius: 16px;
-    box-shadow: 0 24px 60px rgba(16, 24, 40, 0.3);
-    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-    animation: deco-fenetre-apparition 0.25s ease-out;
+  to {
+    opacity: 1;
   }
-  
-  .deco-icone {
-    width: 56px;
-    height: 56px;
-    display: grid;
-    place-items: center;
-    margin: 0 auto 16px;
-    color: var(--vert, #007a3d);
-    background: var(--vert-pale, #eaf6ef);
-    border-radius: 16px;
+}
+
+@keyframes deco-fenetre-apparition {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
   }
-  
-  .deco-fenetre h2 {
-    margin: 0 0 8px;
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: var(--texte, #343434);
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
-  
-  .deco-fenetre p {
-    margin: 0 0 22px;
-    font-size: 0.97rem;
-    line-height: 1.45;
-    color: var(--gris, #5b6168);
+}
+
+@keyframes deco-icone-apparition {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
   }
-  
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes deco-onde {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes deco-montee {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Mouvement réduit ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .deco-fond,
+  .deco-fenetre,
+  .deco-icone,
+  .deco-icone::after,
+  .deco-fenetre h2,
+  .deco-fenetre p,
   .deco-actions {
-    display: flex;
-    gap: 10px;
+    animation: none;
   }
-  
-  .deco-bouton {
-    flex: 1;
-    min-height: 44px;
-    margin: 0;
-    padding: 0 14px;
-    font: inherit;
-    font-size: 0.95rem;
-    font-weight: 600;
-    white-space: nowrap;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+
+  .deco-bouton,
+  .deco-bouton:active,
+  .deco-bouton.oui:hover,
+  .deco-bouton.oui:active {
+    transition: none;
+    transform: none;
   }
-  
-  .deco-bouton.non {
-    color: var(--texte, #343434);
-    background: #ffffff;
-    border: 1px solid var(--bordure-champ, #d1d5db);
+}
+
+/* ---------- Petit écran ---------- */
+
+@media (max-width: 380px) {
+  .deco-fenetre {
+    padding: 28px 20px 22px;
   }
-  .deco-bouton.non:hover {
-    background: #f3f4f6;
+
+  .deco-actions {
+    flex-direction: column-reverse;
   }
-  
-  .deco-bouton.oui {
-    color: #ffffff;
-    background: var(--vert, #007a3d);
-    border: 1px solid var(--vert, #007a3d);
-    box-shadow: 0 4px 12px rgba(0, 122, 61, 0.24);
-  }
-  .deco-bouton.oui:hover {
-    background: var(--vert-survol, #006232);
-    border-color: var(--vert-survol, #006232);
-    transform: translateY(-1px);
-  }
-  
-  .deco-bouton:focus-visible {
-    outline: 3px solid rgba(0, 122, 61, 0.35);
-    outline-offset: 2px;
-  }
-  
-  @keyframes deco-fond-apparition {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-  }
-  @keyframes deco-fenetre-apparition {
-    from { opacity: 0; transform: translateY(10px) scale(0.98); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  
-  @media (prefers-reduced-motion: reduce) {
-    .deco-fond,
-    .deco-fenetre {
-      animation: none;
-    }
-    .deco-bouton {
-      transition: none;
-    }
-    .deco-bouton.oui:hover {
-      transform: none;
-    }
-  }
-  
-  @media (max-width: 380px) {
-    .deco-actions {
-      flex-direction: column-reverse;
-    }
-  }
+}
