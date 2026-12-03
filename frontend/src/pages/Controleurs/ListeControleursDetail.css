@@ -1,330 +1,347 @@
 /* ============================================================
-   Cadre du détail — liquid glass, aplats uniquement (aucun dégradé)
-   La carte professionnelle (.ctl-cv) n'est pas restylée.
+   Cadre du détail — liquid glass vert transparent (pylônes visibles)
+   La carte professionnelle (.ctl-cv) est en noir uni.
    À importer APRÈS les autres feuilles de la page.
    ============================================================ */
 
-/* ---------- La scène : vert uni ---------- */
+/* ---------- La scène : vert transparent ---------- */
 .ctl-page .ctl-detail {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 498px); /* 450 px de carte + marges du verre */
-    gap: 20px;
-    align-items: stretch;
-    padding: 22px;
-    border: 0;
-    border-radius: 36px;
-    background: #0a7a46;
-    color: #ffffff;
-    box-shadow: 0 40px 60px -36px rgba(0, 90, 48, 0.55);
-  }
-  
-  /* ---------- Formes liquides unies, sous le verre ---------- */
-  .ctl-liquide {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-  }
-  
-  .ctl-goutte {
-    position: absolute;
-    translate: calc(var(--px, 0) * var(--force)) calc(var(--py, 0) * var(--force));
-    transition: translate 0.9s var(--ctl-ease);
-    border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%;
-    animation: ctl-liquide 14s ease-in-out infinite alternate;
-  }
-  
-  .ctl-goutte-1 { --force: 60px; width: 340px; height: 340px; top: -110px; left: -70px; background: #198d56; }
-  .ctl-goutte-2 { --force: -90px; width: 260px; height: 260px; bottom: -90px; left: 36%; background: #22965d; animation-duration: 11s; animation-delay: -4s; }
-  .ctl-goutte-3 { --force: 45px; width: 300px; height: 300px; top: 12%; right: -100px; background: #12844d; animation-duration: 17s; animation-delay: -7s; }
-  .ctl-goutte-4 { --force: -130px; width: 96px; height: 96px; top: 9%; left: 48%; background: #d9ffe9; animation-duration: 8s; }
-  
-  /* Rouge réservé aux alertes */
-  .ctl-detail-bientot .ctl-goutte-4, .ctl-detail-expiree .ctl-goutte-4 { background: #ed1c24; }
-  
-  @keyframes ctl-liquide {
-    0% { border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%; transform: translate(0, 0) rotate(0deg); }
-    50% { border-radius: 42% 58% 38% 62% / 60% 40% 60% 40%; transform: translate(26px, 18px) rotate(45deg) scale(1.08); }
-    100% { border-radius: 52% 48% 63% 37% / 38% 62% 38% 62%; transform: translate(-18px, 30px) rotate(95deg) scale(0.94); }
-  }
-  
-  /* ---------- Les deux plaques de verre ---------- */
-  .ctl-page .ctl-detail-infos, .ctl-page .ctl-detail-carte {
-    position: relative;
-    padding: 24px;
-  }
-  
-  .ctl-page .ctl-detail-infos { gap: 16px; justify-content: center; }
-  .ctl-page .ctl-detail-carte { justify-content: center; }
-  
-  /* Le verre est porté par ::before pour ne pas gêner le pivot 3D de la carte */
-  .ctl-detail-infos::before, .ctl-detail-carte::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 26px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.18),
-      0 24px 40px -28px rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-  }
-  
-  /* ---------- Identité ---------- */
-  .ctl-page .ctl-detail .ctl-profil { gap: 22px; }
-  .ctl-page .ctl-detail .ctl-profil h1 { color: #ffffff; letter-spacing: -0.03em; }
-  .ctl-page .ctl-detail .ctl-profil p { color: rgba(255, 255, 255, 0.84); font-weight: 600; }
-  
-  .ctl-page .ctl-detail .ctl-profil .ctl-photo {
-    width: 104px;
-    height: 104px;
-    background: #ffffff;
-    box-shadow: 0 0 0 4px #0a7a46, 0 0 0 6px rgba(255, 255, 255, 0.75), 0 18px 30px -12px rgba(0, 0, 0, 0.55);
-  }
-  
-  .ctl-page .ctl-detail .ctl-photo-bloc .ctl-erreur-texte {
-    padding: 6px 10px;
-    border-radius: 12px;
-    background: #ffffff;
-  }
-  
-  /* ---------- Chiffres clés ---------- */
-  .ctl-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 0;
-  }
-  
-  .ctl-stat, .ctl-page .ctl-detail .ctl-contact {
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  }
-  
-  .ctl-stat { flex: 1 1 130px; min-width: 0; padding: 12px 16px; }
-  
-  .ctl-stat dt {
-    color: rgba(255, 255, 255, 0.78);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  
-  .ctl-stat dd {
-    margin: 4px 0 0;
-    font-size: 1.15rem;
-    font-weight: 800;
-    overflow-wrap: anywhere;
-  }
-  
-  /* ---------- Contacts ---------- */
-  .ctl-page .ctl-detail .ctl-contact {
-    min-height: 64px;
-    gap: 14px;
-    padding: 10px 16px 10px 10px;
-    color: #ffffff;
-    transition: background 0.25s, transform 0.4s var(--ctl-ressort);
-  }
-  
-  .ctl-page .ctl-detail a.ctl-contact:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.5); transform: translateX(6px); }
-  
-  .ctl-contact-icone {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
-    background: #ffffff;
-  }
-  
-  .ctl-page .ctl-detail .ctl-contact .ctl-contact-icone svg { color: #007a3d; }
-  .ctl-page .ctl-detail .ctl-contact.absent { color: rgba(255, 255, 255, 0.72); border-style: dashed; box-shadow: none; }
-  .ctl-page .ctl-detail .ctl-contact.absent .ctl-contact-icone { background: rgba(255, 255, 255, 0.6); }
-  .ctl-page .ctl-detail .ctl-contact.absent svg { color: #4b5159; }
-  
-  /* ---------- Bouton sous la carte ---------- */
-  .ctl-page .ctl-detail .ctl-face-avant > .ctl-btn-enregistrer { background: #ffffff; color: #00612f; }
-  .ctl-page .ctl-detail .ctl-face-avant > .ctl-btn-enregistrer:hover { background: #d9ffe9; }
-  
-  /* Carte absente : fond clair uni pour que son texte reste lisible sur la scène sombre */
-  .ctl-page .ctl-detail .ctl-cv-vide { background: #eef5f1; }
-  
-  .ctl-page .ctl-detail :focus-visible { outline-color: #ffffff; }
-  .ctl-page .ctl-detail .ctl-dos :focus-visible { outline-color: #007a3d; }
-  
-  /* ---------- Apparition en cascade ---------- */
-  .ctl-detail-infos > * { animation: ctl-monte 0.6s var(--ctl-ease) both; }
-  .ctl-detail-infos > :nth-child(2) { animation-delay: 0.09s; }
-  .ctl-detail-infos > :nth-child(3) { animation-delay: 0.18s; }
-  
-  /* ---------- Responsive ---------- */
-  @media (max-width: 960px) {
-    .ctl-page .ctl-detail { grid-template-columns: minmax(0, 1fr); }
-  }
-  
-  @media (max-width: 560px) {
-    .ctl-page .ctl-detail { padding: 6px; gap: 6px; border-radius: 28px; }
-    .ctl-page .ctl-detail-infos { padding: 18px 12px; }
-    .ctl-page .ctl-detail-carte { padding: 14px 6px; }
-  }
-  
-  .ctl-page .ctl-detail .ctl-contact .ctl-contact-icone { overflow: visible; }
-  
-  /* ============================================================
-     Dessin animé : gelée, Maki et coup de tampon
-     ============================================================ */
-  
-  /* ---------- Arrivée en gelée ---------- */
-  .ctl-page .ctl-detail { animation: ctl-gelee 0.9s ease-out both; }
-  
-  @keyframes ctl-gelee {
-    0% { opacity: 0; transform: translateY(-40px) scale(0.92, 1.08); }
-    35% { opacity: 1; transform: translateY(0) scale(1.04, 0.94); }
-    55% { transform: scale(0.975, 1.03); }
-    72% { transform: scale(1.012, 0.99); }
-    86% { transform: scale(0.995, 1.004); }
-    100% { opacity: 1; transform: none; }
-  }
-  
-  /* ---------- Maki ---------- */
-  .ctl-page .ctl-detail .ctl-maki {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 0;
-    border: 0;
-    border-radius: 18px;
-    background: transparent;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  
-  .ctl-maki-corps { display: block; flex-shrink: 0; width: 104px; animation: ctl-boing 0.8s ease-out; }
-  .ctl-maki:hover .ctl-maki-corps { animation: ctl-boing-survol 0.8s ease-out; }
-  .ctl-page .ctl-maki .maki-mascotte, .ctl-page .ctl-maki svg {
-    display: block; width: 100%; height: auto; margin: 0; overflow: visible;
-  }
-  
-  /* Maki en aplats : ses dégradés sont remplacés ici seulement */
-  .ctl-maki [fill="url(#maki-gris)"] { fill: #9d9994; }
-  .ctl-maki [fill="url(#maki-blanc)"] { fill: #f8f6f3; }
-  .ctl-maki [fill="url(#maki-iris)"] { fill: #f2ad25; }
-  
-  /* Le regard suit la souris */
-  .ctl-maki .maki-oeil circle {
-    translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px);
-    transition: translate 0.2s ease-out;
-  }
-  
-  .ctl-page .ctl-maki .maki-tete {
-    transform-box: view-box;
-    transform-origin: 80px 96px;
-    rotate: calc(var(--px, 0) * 10deg);
-    transition: rotate 0.5s var(--ctl-ressort);
-  }
-  
-  .ctl-page .ctl-maki .maki-oeil { transform-box: fill-box; transform-origin: center; animation: ctl-cligne 4s infinite; }
-  .ctl-page .ctl-maki .maki-bouche-ouverte { opacity: 0; transform-box: fill-box; transform-origin: center; }
-  .ctl-page .ctl-maki .maki--parle .maki-bouche-fermee { opacity: 0; }
-  .ctl-page .ctl-maki .maki--parle .maki-bouche-ouverte { opacity: 1; animation: ctl-parle 0.28s ease-in-out infinite alternate; }
-  .ctl-page .ctl-maki .maki-bras--salut { transform-box: view-box; transform-origin: 106px 122px; animation: ctl-salut 0.7s ease-in-out 3 alternate; }
-  
-  /* Humeurs : inquiet il tremble, sans carte il dort */
-  .ctl-maki-bientot svg, .ctl-maki-expiree svg { animation: ctl-tremble 0.45s ease-in-out 0.9s 4; }
-  .ctl-page .ctl-maki-aucune .maki-oeil { animation: none; transform: scaleY(0.12); }
-  
-  .ctl-maki-bulle {
-    position: relative;
-    padding: 11px 16px;
-    border-radius: 18px;
-    background: #ffffff;
-    color: #00612f;
-    font-size: 14px;
-    font-weight: 800;
-    animation: ctl-pop 0.55s var(--ctl-ressort) 0.25s both;
-  }
-  
-  .ctl-maki-bulle::before {
-    content: "";
-    position: absolute;
-    left: -7px;
-    top: calc(50% - 7px);
-    width: 14px;
-    height: 14px;
-    background: #ffffff;
-    transform: rotate(45deg);
-  }
-  
-  .ctl-maki-bientot .ctl-maki-bulle, .ctl-maki-expiree .ctl-maki-bulle { color: #c4121a; }
-  
-  /* ---------- Coup de tampon ---------- */
-  .ctl-tampon {
-    position: absolute;
-    top: 38%;
-    left: 50%;
-    z-index: 5;
-    padding: 12px 28px;
-    border: 5px double #007a3d;
-    border-radius: 14px;
-    background: #ffffff;
-    color: #007a3d;
-    font-size: clamp(1.5rem, 4vw, 2.6rem);
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    pointer-events: none;
-    transform: translate(-50%, -50%) rotate(-12deg);
-    box-shadow: 0 24px 40px -16px rgba(0, 0, 0, 0.5);
-    animation: ctl-tampon 2.6s ease-in both;
-  }
-  
-  .ctl-tamponne > .ctl-detail-infos, .ctl-tamponne > .ctl-detail-carte { animation: ctl-tremble 0.12s linear 0.32s 4; }
-  
-  @keyframes ctl-tampon {
-    0% { opacity: 0; transform: translate(-50%, -50%) rotate(8deg) scale(3.2); }
-    13% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(0.9); }
-    18% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.08); }
-    23%, 85% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
-    100% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(1.1); }
-  }
-  @keyframes ctl-boing {
-    0% { transform: translateY(24px) scale(1.15, 0.8); }
-    40% { transform: translateY(-14px) scale(0.92, 1.1); }
-    70% { transform: translateY(0) scale(1.06, 0.95); }
-    100% { transform: none; }
-  }
-  @keyframes ctl-boing-survol {
-    30% { transform: translateY(-12px) scale(0.94, 1.08); }
-    60% { transform: translateY(0) scale(1.07, 0.93); }
-  }
-  @keyframes ctl-cligne { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
-  @keyframes ctl-parle { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
-  @keyframes ctl-salut { from { transform: rotate(0deg); } to { transform: rotate(-115deg); } }
-  @keyframes ctl-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
-  @keyframes ctl-tremble { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-  
-  /* ---------- Maki perché dans le coin haut, près de la carte ---------- */
-  .ctl-page .ctl-detail .ctl-detail-carte { justify-content: flex-start; gap: 6px; padding-top: 12px; }
-  
-  .ctl-page .ctl-detail .ctl-detail-carte > .ctl-maki {
-    flex-direction: row-reverse;
-    align-self: flex-end;
-    align-items: flex-start;
-    gap: 14px;
-    max-width: 100%;
-  }
-  
-  .ctl-page .ctl-detail-carte > .ctl-maki .ctl-maki-bulle { margin-top: 20px; transform-origin: right center; }
-  .ctl-detail-carte > .ctl-maki .ctl-maki-bulle::before { left: auto; right: -7px; }
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 498px); /* 450 px de carte + marges du verre */
+  gap: 20px;
+  align-items: stretch;
+  padding: 22px;
+  border: 1px solid rgba(0, 122, 61, 0.3);
+  border-radius: 36px;
+  background: rgba(0, 122, 61, 0.12);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  color: #111111;
+  box-shadow: 0 40px 60px -36px rgba(0, 90, 48, 0.3);
+}
+
+/* ---------- Formes liquides très légères, sous le verre ---------- */
+.ctl-liquide {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.ctl-goutte {
+  position: absolute;
+  translate: calc(var(--px, 0) * var(--force)) calc(var(--py, 0) * var(--force));
+  transition: translate 0.9s var(--ctl-ease);
+  border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%;
+  animation: ctl-liquide 14s ease-in-out infinite alternate;
+}
+
+.ctl-goutte-1 { --force: 60px; width: 340px; height: 340px; top: -110px; left: -70px; background: rgba(0, 122, 61, 0.14); }
+.ctl-goutte-2 { --force: -90px; width: 260px; height: 260px; bottom: -90px; left: 36%; background: rgba(0, 122, 61, 0.12); animation-duration: 11s; animation-delay: -4s; }
+.ctl-goutte-3 { --force: 45px; width: 300px; height: 300px; top: 12%; right: -100px; background: rgba(0, 122, 61, 0.16); animation-duration: 17s; animation-delay: -7s; }
+.ctl-goutte-4 { --force: -130px; width: 96px; height: 96px; top: 9%; left: 48%; background: rgba(0, 122, 61, 0.25); animation-duration: 8s; }
+
+/* Rouge réservé aux alertes */
+.ctl-detail-bientot .ctl-goutte-4, .ctl-detail-expiree .ctl-goutte-4 { background: rgba(237, 28, 36, 0.55); }
+
+@keyframes ctl-liquide {
+  0% { border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%; transform: translate(0, 0) rotate(0deg); }
+  50% { border-radius: 42% 58% 38% 62% / 60% 40% 60% 40%; transform: translate(26px, 18px) rotate(45deg) scale(1.08); }
+  100% { border-radius: 52% 48% 63% 37% / 38% 62% 38% 62%; transform: translate(-18px, 30px) rotate(95deg) scale(0.94); }
+}
+
+/* ---------- Les deux plaques de verre ---------- */
+.ctl-page .ctl-detail-infos, .ctl-page .ctl-detail-carte {
+  position: relative;
+  padding: 24px;
+}
+
+.ctl-page .ctl-detail-infos { gap: 16px; justify-content: center; }
+.ctl-page .ctl-detail-carte { justify-content: center; }
+
+/* Le verre est porté par ::before pour ne pas gêner le pivot 3D de la carte */
+.ctl-detail-infos::before, .ctl-detail-carte::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(0, 122, 61, 0.22);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+/* ---------- Identité ---------- */
+.ctl-page .ctl-detail .ctl-profil { gap: 22px; }
+.ctl-page .ctl-detail .ctl-profil h1 { color: #111111; letter-spacing: -0.03em; }
+.ctl-page .ctl-detail .ctl-profil p { color: #343434; font-weight: 600; }
+
+.ctl-page .ctl-detail .ctl-profil .ctl-photo {
+  width: 104px;
+  height: 104px;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px #ffffff, 0 0 0 6px rgba(0, 122, 61, 0.45), 0 18px 30px -12px rgba(0, 0, 0, 0.35);
+}
+
+.ctl-page .ctl-detail .ctl-photo-bloc .ctl-erreur-texte {
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+/* ---------- Chiffres clés ---------- */
+.ctl-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.ctl-stat, .ctl-page .ctl-detail .ctl-contact {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(0, 122, 61, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.ctl-stat { flex: 1 1 130px; min-width: 0; padding: 12px 16px; }
+
+.ctl-stat dt {
+  color: #343434;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ctl-stat dd {
+  margin: 4px 0 0;
+  color: #111111;
+  font-size: 1.15rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Contacts ---------- */
+.ctl-page .ctl-detail .ctl-contact {
+  min-height: 64px;
+  gap: 14px;
+  padding: 10px 16px 10px 10px;
+  color: #111111;
+  transition: background 0.25s, transform 0.4s var(--ctl-ressort);
+}
+
+.ctl-page .ctl-detail a.ctl-contact:hover { background: rgba(255, 255, 255, 0.6); border-color: rgba(0, 122, 61, 0.45); transform: translateX(6px); }
+
+.ctl-contact-icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #ffffff;
+}
+
+.ctl-page .ctl-detail .ctl-contact .ctl-contact-icone svg { color: #007a3d; }
+.ctl-page .ctl-detail .ctl-contact.absent { color: #4b5563; border-style: dashed; box-shadow: none; }
+.ctl-page .ctl-detail .ctl-contact.absent .ctl-contact-icone { background: rgba(255, 255, 255, 0.6); }
+.ctl-page .ctl-detail .ctl-contact.absent svg { color: #4b5159; }
+
+/* ---------- Bouton sous la carte ---------- */
+.ctl-page .ctl-detail .ctl-face-avant > .ctl-btn-enregistrer { background: #007a3d; color: #ffffff; }
+.ctl-page .ctl-detail .ctl-face-avant > .ctl-btn-enregistrer:hover { background: #00612f; }
+
+/* ---------- Carte professionnelle : noir uni, texte blanc ---------- */
+.ctl-page .ctl-detail .ctl-cv,
+.ctl-page .ctl-detail .ctl-cv-vide {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  color: #ffffff;
+}
+
+.ctl-page .ctl-detail .ctl-cv small,
+.ctl-page .ctl-detail .ctl-cv strong,
+.ctl-page .ctl-detail .ctl-cv-titre,
+.ctl-page .ctl-detail .ctl-cv-vide p,
+.ctl-page .ctl-detail .ctl-anneau-texte b,
+.ctl-page .ctl-detail .ctl-anneau-texte span {
+  color: #ffffff;
+}
+
+.ctl-page .ctl-detail .ctl-cv small { opacity: 0.7; }
+.ctl-page .ctl-detail .ctl-cv-vide svg { color: #ffffff; }
+
+.ctl-page .ctl-detail :focus-visible { outline-color: #007a3d; }
+.ctl-page .ctl-detail .ctl-dos :focus-visible { outline-color: #007a3d; }
+
+/* ---------- Apparition en cascade ---------- */
+.ctl-detail-infos > * { animation: ctl-monte 0.6s var(--ctl-ease) both; }
+.ctl-detail-infos > :nth-child(2) { animation-delay: 0.09s; }
+.ctl-detail-infos > :nth-child(3) { animation-delay: 0.18s; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .ctl-page .ctl-detail { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .ctl-page .ctl-detail { padding: 6px; gap: 6px; border-radius: 28px; }
+  .ctl-page .ctl-detail-infos { padding: 18px 12px; }
+  .ctl-page .ctl-detail-carte { padding: 14px 6px; }
+}
+
+.ctl-page .ctl-detail .ctl-contact .ctl-contact-icone { overflow: visible; }
+
+/* ============================================================
+   Dessin animé : gelée, Maki et coup de tampon
+   ============================================================ */
+
+/* ---------- Arrivée en gelée ---------- */
+.ctl-page .ctl-detail { animation: ctl-gelee 0.9s ease-out both; }
+
+@keyframes ctl-gelee {
+  0% { opacity: 0; transform: translateY(-40px) scale(0.92, 1.08); }
+  35% { opacity: 1; transform: translateY(0) scale(1.04, 0.94); }
+  55% { transform: scale(0.975, 1.03); }
+  72% { transform: scale(1.012, 0.99); }
+  86% { transform: scale(0.995, 1.004); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ---------- Maki ---------- */
+.ctl-page .ctl-detail .ctl-maki {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ctl-maki-corps { display: block; flex-shrink: 0; width: 104px; animation: ctl-boing 0.8s ease-out; }
+.ctl-maki:hover .ctl-maki-corps { animation: ctl-boing-survol 0.8s ease-out; }
+.ctl-page .ctl-maki .maki-mascotte, .ctl-page .ctl-maki svg {
+  display: block; width: 100%; height: auto; margin: 0; overflow: visible;
+}
+
+/* Maki en aplats : ses dégradés sont remplacés ici seulement */
+.ctl-maki [fill="url(#maki-gris)"] { fill: #9d9994; }
+.ctl-maki [fill="url(#maki-blanc)"] { fill: #f8f6f3; }
+.ctl-maki [fill="url(#maki-iris)"] { fill: #f2ad25; }
+
+/* Le regard suit la souris */
+.ctl-maki .maki-oeil circle {
+  translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px);
+  transition: translate 0.2s ease-out;
+}
+
+.ctl-page .ctl-maki .maki-tete {
+  transform-box: view-box;
+  transform-origin: 80px 96px;
+  rotate: calc(var(--px, 0) * 10deg);
+  transition: rotate 0.5s var(--ctl-ressort);
+}
+
+.ctl-page .ctl-maki .maki-oeil { transform-box: fill-box; transform-origin: center; animation: ctl-cligne 4s infinite; }
+.ctl-page .ctl-maki .maki-bouche-ouverte { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ctl-page .ctl-maki .maki--parle .maki-bouche-fermee { opacity: 0; }
+.ctl-page .ctl-maki .maki--parle .maki-bouche-ouverte { opacity: 1; animation: ctl-parle 0.28s ease-in-out infinite alternate; }
+.ctl-page .ctl-maki .maki-bras--salut { transform-box: view-box; transform-origin: 106px 122px; animation: ctl-salut 0.7s ease-in-out 3 alternate; }
+
+/* Humeurs : inquiet il tremble, sans carte il dort */
+.ctl-maki-bientot svg, .ctl-maki-expiree svg { animation: ctl-tremble 0.45s ease-in-out 0.9s 4; }
+.ctl-page .ctl-maki-aucune .maki-oeil { animation: none; transform: scaleY(0.12); }
+
+.ctl-maki-bulle {
+  position: relative;
+  padding: 11px 16px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #00612f;
+  font-size: 14px;
+  font-weight: 800;
+  animation: ctl-pop 0.55s var(--ctl-ressort) 0.25s both;
+}
+
+.ctl-maki-bulle::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  background: #ffffff;
+  transform: rotate(45deg);
+}
+
+.ctl-maki-bientot .ctl-maki-bulle, .ctl-maki-expiree .ctl-maki-bulle { color: #c4121a; }
+
+/* ---------- Coup de tampon ---------- */
+.ctl-tampon {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  z-index: 5;
+  padding: 12px 28px;
+  border: 5px double #007a3d;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #007a3d;
+  font-size: clamp(1.5rem, 4vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  box-shadow: 0 24px 40px -16px rgba(0, 0, 0, 0.5);
+  animation: ctl-tampon 2.6s ease-in both;
+}
+
+.ctl-tamponne > .ctl-detail-infos, .ctl-tamponne > .ctl-detail-carte { animation: ctl-tremble 0.12s linear 0.32s 4; }
+
+@keyframes ctl-tampon {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(8deg) scale(3.2); }
+  13% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(0.9); }
+  18% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.08); }
+  23%, 85% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(1.1); }
+}
+@keyframes ctl-boing {
+  0% { transform: translateY(24px) scale(1.15, 0.8); }
+  40% { transform: translateY(-14px) scale(0.92, 1.1); }
+  70% { transform: translateY(0) scale(1.06, 0.95); }
+  100% { transform: none; }
+}
+@keyframes ctl-boing-survol {
+  30% { transform: translateY(-12px) scale(0.94, 1.08); }
+  60% { transform: translateY(0) scale(1.07, 0.93); }
+}
+@keyframes ctl-cligne { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes ctl-parle { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
+@keyframes ctl-salut { from { transform: rotate(0deg); } to { transform: rotate(-115deg); } }
+@keyframes ctl-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes ctl-tremble { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* ---------- Maki perché dans le coin haut, près de la carte ---------- */
+.ctl-page .ctl-detail .ctl-detail-carte { justify-content: flex-start; gap: 6px; padding-top: 12px; }
+
+.ctl-page .ctl-detail .ctl-detail-carte > .ctl-maki {
+  flex-direction: row-reverse;
+  align-self: flex-end;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 100%;
+}
+
+.ctl-page .ctl-detail-carte > .ctl-maki .ctl-maki-bulle { margin-top: 20px; transform-origin: right center; }
+.ctl-detail-carte > .ctl-maki .ctl-maki-bulle::before { left: auto; right: -7px; }

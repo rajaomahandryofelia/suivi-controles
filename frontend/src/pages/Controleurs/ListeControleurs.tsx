@@ -13,6 +13,7 @@ import "../Liste.css";
 import "./ListeControleurs.css";
 import "./ListeControleursAjouts.css";
 import "./ListeControleursDetail.css";
+import "./ListeControleursFond.css";
 
 interface Carte {
   numero: string;

@@ -1,0 +1,191 @@
+/* ============================================================
+   Boutons du détail d'un modèle — sobres, hiérarchisés, professionnels
+   Principal (vert plein) · Secondaire (verre) · Danger (rouge réservé)
+   ============================================================ */
+
+/* ---------- Rangée d'actions ---------- */
+.ctl-page .gri-boutons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  /* « Supprimer » est mis à l'écart, à droite, pour éviter les clics par erreur */
+  .ctl-page .gri-boutons .gri-btn-supprimer {
+    margin-left: auto;
+  }
+  
+  /* ---------- Base commune ---------- */
+  .ctl-page .gri-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
+  }
+  
+  .ctl-page .gri-btn svg {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+  
+  .ctl-page .gri-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  
+  .ctl-page .gri-btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  
+  .ctl-page .gri-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+    box-shadow: none;
+  }
+  
+  .ctl-page .gri-btn:focus-visible {
+    outline: 3px solid #007a3d;
+    outline-offset: 2px;
+  }
+  
+  /* ---------- Principal : vert plein, texte blanc ---------- */
+  .ctl-page .gri-btn-principal {
+    background: #007a3d;
+    border-color: #007a3d;
+    color: #ffffff;
+    box-shadow: 0 8px 18px -10px rgba(0, 122, 61, 0.7);
+  }
+  
+  .ctl-page .gri-btn-principal:hover:not(:disabled) {
+    background: #00612f;
+    border-color: #00612f;
+    box-shadow: 0 12px 22px -10px rgba(0, 122, 61, 0.75);
+  }
+  
+  /* ---------- Secondaire : verre blanc, bordure verte, texte noir ---------- */
+  .ctl-page .gri-btn-secondaire {
+    background: rgba(255, 255, 255, 0.6);
+    border-color: rgba(0, 122, 61, 0.4);
+    color: #111111;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  
+  .ctl-page .gri-btn-secondaire svg {
+    color: #007a3d;
+  }
+  
+  .ctl-page .gri-btn-secondaire:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: #007a3d;
+    box-shadow: 0 8px 18px -12px rgba(0, 122, 61, 0.6);
+  }
+  
+  /* ---------- Danger : discret au repos, rouge au survol ---------- */
+  .ctl-page .gri-btn-danger {
+    background: rgba(255, 255, 255, 0.5);
+    border-color: rgba(237, 28, 36, 0.35);
+    color: #b3121a;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  
+  .ctl-page .gri-btn-danger:hover:not(:disabled) {
+    background: #ed1c24;
+    border-color: #ed1c24;
+    color: #ffffff;
+    box-shadow: 0 10px 20px -10px rgba(237, 28, 36, 0.7);
+  }
+  
+  .ctl-page .gri-btn-danger:focus-visible {
+    outline-color: #ed1c24;
+  }
+  
+  /* Confirmation de suppression : rouge plein */
+  .ctl-page .gri-btn-danger-plein {
+    background: #ed1c24;
+    border-color: #ed1c24;
+    color: #ffffff;
+    box-shadow: 0 8px 18px -10px rgba(237, 28, 36, 0.7);
+  }
+  
+  .ctl-page .gri-btn-danger-plein:hover:not(:disabled) {
+    background: #c4121a;
+    border-color: #c4121a;
+  }
+  
+  .ctl-page .gri-btn-danger-plein:focus-visible {
+    outline-color: #ed1c24;
+  }
+  
+  /* ---------- « Ajouter un critère » : pleine largeur sous la liste ---------- */
+  .ctl-page .gri-btn-large {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 12px;
+  }
+  
+  .ctl-page .gri-btn-large:hover:not(:disabled) svg {
+    transform: rotate(90deg);
+  }
+  
+  /* ---------- Bloc de confirmation : verre, texte noir ---------- */
+  .ctl-page .gri-confirmation {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid rgba(0, 122, 61, 0.25);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  
+  .ctl-page .gri-confirmation p {
+    margin: 0;
+    color: #111111;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  
+  /* ---------- Mobile : boutons en colonne, faciles à toucher ---------- */
+  @media (max-width: 560px) {
+    .ctl-page .gri-boutons {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  
+    .ctl-page .gri-boutons .gri-btn-supprimer {
+      margin-left: 0;
+    }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .ctl-page .gri-btn,
+    .ctl-page .gri-btn svg {
+      transition: none;
+    }
+  
+    .ctl-page .gri-btn:hover:not(:disabled) {
+      transform: none;
+    }
+  }
