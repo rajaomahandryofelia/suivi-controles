@@ -385,84 +385,121 @@ export default function PanneauConvention({
         </p>
       )}
 
-      <label>
-        Partenaire
-        <select value={form.partenaire} onChange={(e) => changer("partenaire", e.target.value)} disabled={enCours}>
-          <option value="">Choisir…</option>
-          {partenaires.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nom}
+      <p className="conv-legende-requis">
+        <span className="conv-requis" aria-hidden="true">*</span> Champs obligatoires
+      </p>
+
+      <fieldset className="conv-groupe">
+        <legend>Partenaire et site</legend>
+
+        <label>
+          <span>
+            Partenaire <b className="conv-requis" aria-hidden="true">*</b>
+          </span>
+          <select
+            value={form.partenaire}
+            onChange={(e) => changer("partenaire", e.target.value)}
+            disabled={enCours}
+            aria-required="true"
+          >
+            <option value="">Choisir…</option>
+            {partenaires.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span>
+            Site <b className="conv-requis" aria-hidden="true">*</b>
+          </span>
+          <select
+            value={form.site}
+            onChange={(e) => changer("site", e.target.value)}
+            disabled={!form.partenaire || enCours}
+            aria-required="true"
+          >
+            <option value="">
+              {form.partenaire ? "Choisir…" : "Choisissez d'abord un partenaire"}
             </option>
-          ))}
-        </select>
-      </label>
+            {sitesProposes.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nom}
+              </option>
+            ))}
+          </select>
+          {form.partenaire && sitesProposes.length === 0 && (
+            <small>Ce partenaire n'a aucun site : rattachez-en un depuis la page Sites.</small>
+          )}
+        </label>
+      </fieldset>
 
-      <label>
-        Site
-        <select
-          value={form.site}
-          onChange={(e) => changer("site", e.target.value)}
-          disabled={!form.partenaire || enCours}
-        >
-          <option value="">
-            {form.partenaire ? "Choisir…" : "Choisissez d'abord un partenaire"}
-          </option>
-          {sitesProposes.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nom}
-            </option>
-          ))}
-        </select>
-        {form.partenaire && sitesProposes.length === 0 && (
-          <small>Ce partenaire n'a aucun site : rattachez-en un depuis la page Sites.</small>
-        )}
-      </label>
+      <fieldset className="conv-groupe">
+        <legend>Montant et périodicité</legend>
 
-      <label>
-        Montant à payer (Ar)
-        <input
-          type="number"
-          min="0"
-          step="1000"
-          value={form.montant_periodique}
-          onChange={(e) => changer("montant_periodique", e.target.value)}
-          placeholder="1000000"
-          disabled={enCours}
-        />
-      </label>
+        <label>
+          <span>
+            Montant à payer (Ar) <b className="conv-requis" aria-hidden="true">*</b>
+          </span>
+          <input
+            type="number"
+            min="0"
+            step="1000"
+            value={form.montant_periodique}
+            onChange={(e) => changer("montant_periodique", e.target.value)}
+            placeholder="1000000"
+            disabled={enCours}
+            aria-required="true"
+          />
+        </label>
 
-      <label>
-        Périodicité
-        <select value={form.periodicite} onChange={(e) => changer("periodicite", e.target.value)} disabled={enCours}>
-          {PERIODICITES.map((p) => (
-            <option key={p.valeur} value={p.valeur}>
-              {p.texte}
-            </option>
-          ))}
-        </select>
-      </label>
+        <label>
+          <span>Périodicité</span>
+          <select value={form.periodicite} onChange={(e) => changer("periodicite", e.target.value)} disabled={enCours}>
+            {PERIODICITES.map((p) => (
+              <option key={p.valeur} value={p.valeur}>
+                {p.texte}
+              </option>
+            ))}
+          </select>
+        </label>
+      </fieldset>
 
-      <label>
-        Date de début
-        <input type="date" value={form.date_debut} onChange={(e) => changer("date_debut", e.target.value)} disabled={enCours} />
-      </label>
+      <fieldset className="conv-groupe conv-groupe-dates">
+        <legend>Dates</legend>
 
-      <label>
-        Date de fin
-        <input type="date" value={form.date_fin} onChange={(e) => changer("date_fin", e.target.value)} disabled={enCours} />
-        <small>Nécessaire pour générer les échéances.</small>
-      </label>
+        <label>
+          <span>
+            Date de début <b className="conv-requis" aria-hidden="true">*</b>
+          </span>
+          <input
+            type="date"
+            value={form.date_debut}
+            onChange={(e) => changer("date_debut", e.target.value)}
+            disabled={enCours}
+            aria-required="true"
+          />
+        </label>
 
-      <label style={{ gridColumn: "1 / -1" }}>
-        Date de signature
-        <input
-          type="date"
-          value={form.date_signature}
-          onChange={(e) => changer("date_signature", e.target.value)}
-          disabled={enCours}
-        />
-        <small>Nécessaire pour activer la convention.</small>
-      </label>
+        <label>
+          <span>Date de fin</span>
+          <input type="date" value={form.date_fin} onChange={(e) => changer("date_fin", e.target.value)} disabled={enCours} />
+          <small>Nécessaire pour générer les échéances.</small>
+        </label>
+
+        <label>
+          <span>Date de signature</span>
+          <input
+            type="date"
+            value={form.date_signature}
+            onChange={(e) => changer("date_signature", e.target.value)}
+            disabled={enCours}
+          />
+          <small>Nécessaire pour activer la convention.</small>
+        </label>
+      </fieldset>
     </>
   );
 
@@ -527,7 +564,7 @@ export default function PanneauConvention({
             {erreur}
           </p>
         )}
-        {message && <p className="conv-succes">{message}</p>}
+        {message && <p className="conv-succes" role="status">{message}</p>}
 
         <dl className="sit-stats">
           <div className="sit-stat">
@@ -586,85 +623,100 @@ export default function PanneauConvention({
 
       {/* Colonne droite : Carte 3D qui pivote pour Modifier + Actions (identique .ctl-detail-carte) */}
       <div className="sit-detail-carte">
-        <div className={`conv-pivot${retournee ? " retournee" : ""}`}>
-          <div className="conv-face conv-face-avant">
+        <div className="conv-vue" key={retournee ? "edition" : "lecture"}>
+          {!retournee && (
+            <>
             <CarteVerreConvention convention={convention} />
 
-            <div className="sit-detail-actions">
-              {ACTIONS_STATUT[convention.statut].map((a) => (
-                <button
-                  key={a.statut}
-                  type="button"
-                  className={a.danger ? "sit-btn-annuler sit-btn-danger" : "sit-btn-enregistrer"}
-                  onClick={() => changerStatut(a.statut)}
-                  disabled={enCours}
-                >
-                  {a.texte}
-                </button>
-              ))}
-
-              {convention.statut !== "EXPIREE" && (
-                <button
-                  type="button"
-                  className="sit-btn-annuler"
-                  onClick={genererEcheances}
-                  disabled={enCours}
-                >
-                  Générer les échéances
-                </button>
+            <div className="conv-actions-bloc">
+              {ACTIONS_STATUT[convention.statut].length > 0 && (
+                <section aria-label="Changer le statut">
+                  <div className="sit-detail-actions">
+                    {ACTIONS_STATUT[convention.statut].map((a) => (
+                      <button
+                        key={a.statut}
+                        type="button"
+                        className={a.danger ? "sit-btn-annuler sit-btn-danger" : "sit-btn-enregistrer"}
+                        onClick={() => changerStatut(a.statut)}
+                        disabled={enCours}
+                      >
+                        {a.texte}
+                      </button>
+                    ))}
+                  </div>
+                </section>
               )}
 
-              <button
-                type="button"
-                className="sit-btn-enregistrer"
-                onClick={() => {
-                  setForm(depuis(convention));
-                  setErreur("");
-                  setMessage("");
-                  setRetournee(true);
-                }}
-                disabled={enCours}
-              >
-                Modifier
-              </button>
-            </div>
-
-            {convention.statut === "BROUILLON" &&
-              (confirmerSuppression ? (
-                <div className="sit-confirmation-bloc">
-                  <p>Supprimer définitivement {convention.reference} ?</p>
-                  <div className="sit-detail-actions">
+              <section aria-label="Gestion de la convention">
+                <div className="sit-detail-actions">
+                  {convention.statut !== "EXPIREE" && (
                     <button
                       type="button"
                       className="sit-btn-annuler"
-                      onClick={() => setConfirmerSuppression(false)}
+                      onClick={genererEcheances}
                       disabled={enCours}
                     >
-                      Non
+                      Générer les échéances
                     </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="sit-btn-enregistrer"
+                    onClick={() => {
+                      setForm(depuis(convention));
+                      setErreur("");
+                      setMessage("");
+                      setRetournee(true);
+                    }}
+                    disabled={enCours}
+                  >
+                    Modifier
+                  </button>
+                </div>
+              </section>
+
+              {convention.statut === "BROUILLON" && (
+                <section className="conv-zone-danger" aria-label="Suppression de la convention">
+                  {confirmerSuppression ? (
+                    <div className="sit-confirmation-bloc">
+                      <p>Supprimer définitivement {convention.reference} ?</p>
+                      <div className="sit-detail-actions">
+                        <button
+                          type="button"
+                          className="sit-btn-annuler"
+                          onClick={() => setConfirmerSuppression(false)}
+                          disabled={enCours}
+                        >
+                          Non
+                        </button>
+                        <button
+                          type="button"
+                          className="sit-btn-annuler sit-btn-danger"
+                          onClick={supprimer}
+                          disabled={enCours}
+                        >
+                          Oui, supprimer
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
                     <button
                       type="button"
                       className="sit-btn-annuler sit-btn-danger"
-                      onClick={supprimer}
+                      onClick={() => setConfirmerSuppression(true)}
                       disabled={enCours}
                     >
-                      Oui, supprimer
+                      Supprimer
                     </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="sit-btn-annuler sit-btn-danger"
-                  onClick={() => setConfirmerSuppression(true)}
-                  disabled={enCours}
-                >
-                  Supprimer
-                </button>
-              ))}
-          </div>
+                  )}
+                </section>
+              )}
+            </div>
+            </>
+          )}
 
-          <div className="conv-face conv-face-arriere">
+          {retournee && (
             <form
               className="conv-formulaire conv-dos"
               onSubmit={enregistrer}
@@ -688,7 +740,7 @@ export default function PanneauConvention({
                 </button>
               </div>
             </form>
-          </div>
+          )}
         </div>
       </div>
 

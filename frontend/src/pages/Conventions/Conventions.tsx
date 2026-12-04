@@ -428,7 +428,7 @@ export default function Conventions() {
               {g.membres.map((c, index) => {
                 const arrieres = Number(c.arrieres) || 0;
                 const etat = etatConvention(c);
-                const pilule = arrieres > 0 ? formaterAr(c.arrieres) : c.statut_libelle;
+                const pilule = arrieres > 0 ? `Arriérés : ${formaterAr(c.arrieres)}` : c.statut_libelle;
 
                 return (
                   <li key={c.id} style={{ "--i": Math.min(index, 14) } as CSSProperties}>
@@ -451,9 +451,8 @@ export default function Conventions() {
                       </span>
 
                       <span className="cvg-rond-nom">{c.partenaire_nom}</span>
-                      <span className="cvg-rond-sub">
-                        {c.reference} · {c.site_nom}
-                      </span>
+                      <span className="cvg-rond-sub cvg-rond-ref">{c.reference}</span>
+                      <span className="cvg-rond-sub">{c.site_nom}</span>
                       <span className="cvg-rond-delai">{pilule}</span>
 
                       <div className="cvg-actions">

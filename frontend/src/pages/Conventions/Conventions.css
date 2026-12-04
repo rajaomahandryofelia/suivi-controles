@@ -288,7 +288,7 @@
 
 .cvg-ile.ouverte {
   border-radius: 26px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 22px 48px -18px rgba(0, 122, 61, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
@@ -346,14 +346,17 @@
 .cvg-ile-corps > ul { min-height: 0; max-height: 260px; margin: 0; padding: 0 8px; list-style: none; overflow-y: auto; }
 .cvg-ile.ouverte .cvg-ile-corps > ul { padding-bottom: 8px; }
 
-.cvg-ile-corps li button {
+.cvg-ile-corps li button,
+.cvg-ile-corps li a {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
+  min-height: 48px;
   padding: 8px 12px;
   color: inherit;
   text-align: left;
+  text-decoration: none;
   background: transparent;
   border: 0;
   border-radius: 16px;
@@ -362,7 +365,9 @@
 }
 
 .cvg-ile-corps li button:hover,
-.cvg-ile-corps li button:focus-visible { background: rgba(0, 122, 61, 0.08); outline: none; }
+.cvg-ile-corps li button:focus-visible,
+.cvg-ile-corps li a:hover,
+.cvg-ile-corps li a:focus-visible { background: rgba(0, 122, 61, 0.08); outline: none; }
 
 .cvg-ile-corps .cvg-photo {
   flex: none;
@@ -520,7 +525,7 @@
 .cvg-rond:hover,
 .cvg-rond:focus-visible {
   background: rgba(255, 255, 255, 0.52);
-  transform: translateY(-8px) rotate(-1deg);
+  transform: translateY(-6px);
   box-shadow: 0 22px 30px -18px rgba(0, 61, 30, 0.65);
 }
 
@@ -578,14 +583,19 @@
 .cvg-etat-brouillon { color: var(--spg-txt3); background: #f1f2f4; }
 
 .cvg-rond-nom {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   max-width: 100%;
+  min-height: 2.5em;
   padding: 0 10px;
   color: var(--spg-txt);
   font-size: 15px;
   font-weight: 800;
-  white-space: nowrap;
+  line-height: 1.25;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .cvg-rond-sub {
@@ -600,7 +610,10 @@
 }
 
 .cvg-rond-delai {
-  padding: 2px 12px;
+  max-width: calc(100% - 20px);
+  padding: 3px 12px;
+  line-height: 1.35;
+  text-align: center;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
@@ -613,18 +626,21 @@
 .cvg-rond-brouillon .cvg-rond-delai { color: var(--spg-txt2); background: #f1f2f4; }
 
 .cvg-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
+  width: 100%;
   margin-top: auto;
-  padding: 4px 10px 0;
+  padding: 6px 12px 0;
 }
 
 .cvg-actions .conv-pdf {
-  padding: 4px 12px;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 8px;
   font-size: 12px;
   font-weight: 800;
+  white-space: nowrap;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.85);
 }
@@ -1035,7 +1051,6 @@
 }
 
 .cvg-page .cvg-barre:focus-within {
-  flex-basis: 420px;
   box-shadow: 0 0 0 5px rgba(0, 122, 61, 0.16), inset 0 1.5px 1px #ffffff;
 }
 
@@ -1109,4 +1124,158 @@ html body .cvg-page .cvg-barre .cvg-ajouter:hover { rotate: 90deg; background: r
 @media (max-width: 760px) {
   .cvg-page .cvg-barre,
   .cvg-page .cvg-barre:focus-within { flex: 1 1 100%; width: 100%; max-width: 100%; margin-left: 0; }
+}
+
+
+/* ============================================================
+   Organisation & ergonomie (sans changer le design)
+   - Cartes : lignes d'information séparées et alignées
+   - Formulaire : champs regroupés par thème, champs obligatoires
+   - Actions : regroupées par rôle, suppression isolée
+   - Échéances : montants alignés à droite
+   ============================================================ */
+
+.cvg-rond-ref { color: var(--spg-txt); font-weight: 800; }
+
+/* Formulaire : regroupement logique des champs */
+.conv-formulaire > .conv-groupe {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 14px 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.conv-groupe > legend {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #00612f;
+  border-bottom: 1px solid rgba(0, 122, 61, 0.16);
+}
+
+.conv-groupe label.large { grid-column: 1 / -1; }
+
+.conv-requis { margin-left: 3px; font-weight: 800; color: #c4121a; }
+
+.conv-legende-requis {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+/* Actions du détail : groupes par rôle, suppression isolée */
+.conv-actions-bloc { display: grid; gap: 16px; margin-top: 16px; }
+
+.conv-actions-titre {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #343434;
+}
+
+.conv-zone-danger {
+  padding-top: 14px;
+  border-top: 1px dashed rgba(237, 28, 36, 0.3);
+}
+
+/* Échéances : chiffres alignés pour une lecture rapide */
+.ech-resume { min-height: 56px; }
+.ech-montant,
+.ech-reste { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .conv-formulaire > .conv-groupe { grid-template-columns: 1fr; }
+  .ech-montant,
+  .ech-reste { text-align: left; }
+}
+
+
+/* ============================================================
+   Mode lecture / mode modification (bouton « Modifier »),
+   gabarit compact : aucun espace vide inutile
+   ============================================================ */
+.conv-vue { animation: cvg-monte 0.35s var(--spg-ease) both; }
+
+.conv-actions-bloc { gap: 10px; margin-top: 12px; }
+
+.conv-formulaire,
+.conv-formulaire > .conv-groupe {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 14px;
+}
+.conv-formulaire > .conv-groupe.conv-groupe-dates {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.conv-groupe > legend { margin: 0 0 8px; padding-bottom: 4px; }
+.conv-formulaire label { gap: 4px; }
+.conv-formulaire input,
+.conv-formulaire select { min-height: 42px; }
+.conv-formulaire .conv-erreur,
+.conv-formulaire .conv-legende-requis { grid-column: 1 / -1; }
+
+/* Page liste : espacements resserrés */
+.cvg-rond-nom { min-height: 0; }
+.cvg-entete { margin-bottom: 14px; }
+.cvg-entete-haut { margin-bottom: 14px; }
+.cvg-ile-zone { margin-bottom: 12px; }
+.cvg-groupe { margin-bottom: 14px; padding: 14px; }
+.cvg-groupe h2 { margin-bottom: 12px; }
+.cvg-groupe ul { gap: 12px; }
+
+
+/* ============================================================
+   Formulaires compacts : moins de hauteur, donc moins de défilement
+   - les 7 champs coulent dans une seule grille (2 rangées en pop-up)
+   - légendes de groupes conservées pour l'accessibilité, masquées à l'écran
+   ============================================================ */
+.conv-formulaire {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 14px;
+  align-items: start;
+}
+
+.conv-formulaire > .conv-groupe { display: contents; }
+
+.conv-groupe > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.conv-formulaire label { font-size: 13px; gap: 4px; }
+.conv-formulaire label small { font-size: 11px; line-height: 1.3; }
+.conv-formulaire input,
+.conv-formulaire select { min-height: 40px; font-size: 14px; }
+.conv-legende-requis { font-size: 11px; }
+.conv-formulaire .conv-boutons.plein { margin-top: 2px; }
+
+.ech-formulaire { gap: 10px 14px; padding: 14px; margin: 8px 0 2px; }
+.ech-formulaire input,
+.ech-formulaire select { min-height: 40px; }
+
+/* Barre de défilement verticale discrète quand elle reste nécessaire */
+.sit-contenu,
+.conv-ilot,
+.cvg-ile-corps > ul {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 122, 61, 0.35) transparent;
 }
