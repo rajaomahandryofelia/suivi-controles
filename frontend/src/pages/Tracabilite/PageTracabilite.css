@@ -842,6 +842,230 @@ a.trp-contact:hover {
   display: none;
 }
 
+/* ---------- Page Trajets : barre période + actions (responsive) ---------- */
+.trp-barre { align-items: stretch; }
+.trp-segments { flex: 1 1 360px; max-width: 560px; }
+.trp-actions .trp-ajout { justify-content: center; }
+.trp-ajout:focus-visible,
+.trp-segment:focus-visible { outline: 3px solid rgba(0, 122, 61, 0.55); outline-offset: 2px; }
+
+/* ---------- Page Trajets : filtres repliables (<details>) ---------- */
+.trp-filtres {
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: 24px;
+  color: var(--trp-txt);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(0, 122, 61, 0.2);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: 0 8px 24px -16px rgba(0, 61, 30, 0.3);
+  transition: border-color 0.25s, background 0.25s;
+}
+
+.trp-filtres[open] { background: rgba(255, 255, 255, 0.7); border-color: var(--trp-vert-bord); }
+
+.trp-filtres > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 18px;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.trp-filtres > summary::-webkit-details-marker { display: none; }
+.trp-filtres > summary::marker { content: ""; }
+.trp-filtres > summary:focus-visible { outline: 3px solid rgba(0, 122, 61, 0.55); outline-offset: -3px; border-radius: 24px; }
+.trp-filtres > summary > svg { flex: none; color: var(--trp-vert); }
+
+.trp-filtres-titre { flex: none; font-size: 15px; font-weight: 800; color: var(--trp-txt); }
+
+.trp-filtres-actif {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--trp-vert);
+  box-shadow: 0 0 0 4px rgba(0, 122, 61, 0.18);
+}
+
+.trp-filtres-resume {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--trp-txt2);
+}
+
+.trp-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -3px 2px 0 0;
+  border-right: 2px solid var(--trp-vert);
+  border-bottom: 2px solid var(--trp-vert);
+  transform: rotate(45deg);
+  transition: transform 0.35s var(--trp-ease);
+}
+
+.trp-filtres[open] .trp-chevron { transform: rotate(225deg); margin-top: 3px; }
+
+.trp-filtres-corps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px 14px;
+  margin: 0;
+  padding: 16px 18px 18px;
+  border-top: 1px solid rgba(0, 122, 61, 0.15);
+}
+
+.trp-champ { display: grid; gap: 6px; min-width: 0; }
+
+.trp-champ label {
+  padding-left: 14px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--trp-txt2);
+}
+
+.trp-champ select,
+.trp-champ input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 122, 61, 0.2);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--trp-txt);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.trp-champ select:focus,
+.trp-champ input:focus {
+  outline: none;
+  border-color: var(--trp-vert);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 122, 61, 0.25);
+}
+
+/* ---------- Page Trajets : synthèse de la période ---------- */
+.trp-bande {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-bottom: 18px;
+  padding: 16px 22px;
+  border-radius: 24px;
+  color: var(--trp-txt);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(0, 122, 61, 0.2);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: 0 8px 24px -16px rgba(0, 61, 30, 0.3);
+  animation: trp-monte 0.55s var(--trp-ease) both;
+}
+
+.trp-bande-principal {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-right: 24px;
+  border-right: 1px solid rgba(0, 122, 61, 0.2);
+}
+
+.trp-bande-principal strong {
+  font-size: clamp(2.2rem, 5vw, 3rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--trp-vert-fonce);
+}
+
+.trp-bande-principal span { font-size: 1rem; font-weight: 800; color: var(--trp-txt); }
+
+.trp-bande-liste {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trp-bande-liste li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(0, 122, 61, 0.18);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--trp-txt2);
+}
+
+.trp-bande-liste li strong { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--trp-txt); }
+
+/* ---------- Page Trajets : liste par jour & état vide ---------- */
+.trp-contenu { transition: opacity 0.25s; }
+.trp-contenu[aria-busy="true"] { opacity: 0.6; }
+
+.trp-jour { justify-content: space-between; }
+.trp-jour span { font-weight: 700; }
+
+.trp-groupe ul.tj-liste {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.trp-contenu > .trp-vide-page {
+  padding: clamp(32px, 8vw, 56px) clamp(16px, 4vw, 28px);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-wrap: balance;
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+
+@media (max-width: 640px) {
+  .trp-barre { flex-direction: column; }
+  .trp-segments { flex: none; width: 100%; max-width: none; min-width: 0; }
+  .trp-actions { display: flex; width: 100%; }
+  .trp-actions .trp-ajout { flex: 1 1 140px; }
+
+  .trp-filtres > summary { padding: 0 14px; }
+  .trp-filtres-corps { grid-template-columns: 1fr; padding: 14px; }
+
+  .trp-bande { padding: 16px 14px; gap: 12px; }
+  .trp-bande-principal {
+    width: 100%;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(0, 122, 61, 0.2);
+  }
+  .trp-bande-liste { width: 100%; flex: none; }
+  .trp-bande-liste li { flex: 1 1 auto; justify-content: center; padding: 0 12px; }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
   .trp-detail { grid-template-columns: minmax(0, 1fr); }

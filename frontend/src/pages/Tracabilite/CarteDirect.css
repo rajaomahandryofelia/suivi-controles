@@ -436,3 +436,18 @@
   background: #ffffff;
   color: #00612f;
 }
+
+
+/* État actif de "Trajets visibles" aligné sur les filtres */
+.cd-page .cd-btn.cd-btn-plein[aria-pressed="true"] {
+  background: #ffffff;
+  color: #007a3d;
+  border-color: rgba(0, 122, 61, 0.25);
+  box-shadow: 0 8px 18px -8px rgba(0, 40, 20, 0.25), inset 0 -2px 4px rgba(0, 122, 61, 0.12);
+}
+
+.cd-page .cd-btn.cd-btn-plein[aria-pressed="true"]:hover:not(:disabled) {
+  background: #ffffff;
+  color: #00612f;
+  border-color: var(--cd-vert);
+}

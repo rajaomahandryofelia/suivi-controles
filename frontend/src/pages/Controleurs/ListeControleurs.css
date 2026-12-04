@@ -337,7 +337,7 @@
     font-size: 12px;
   }
   
-  .ctl-filtres button[aria-pressed="true"] { color: var(--ctl-vert-fonce); }
+  .ctl-filtres button[aria-pressed="true"] { color: #ffffff; }
   .ctl-filtres button[aria-pressed="true"] span { background: var(--ctl-vert); }
   
   /* ---------- Groupes de badges ---------- */
