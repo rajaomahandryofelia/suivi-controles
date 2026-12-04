@@ -1,24 +1,17 @@
 /* ============================================================
-   Page Incidents — même design que la page Sites
-   Les styles de base (spg-*, modale, sit-*, bouton, attente…)
-   viennent de ../Sites/Sites.css. Ce fichier ajoute seulement
-   ce qui est propre aux incidents (préfixe « inc- »).
+   Page Incidents — réplique exacte du design Contrôleurs / Sites
+   Les styles de base (spg-*, sit-*, spg-rond…) viennent de ../Sites/Sites.css.
    ============================================================ */
 
-@keyframes inc-monte {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-
 @keyframes inc-pulse-rouge {
-  0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
-  100% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(237, 28, 36, 0.45); }
+  100% { box-shadow: 0 0 0 8px rgba(237, 28, 36, 0); }
 }
 
 /* ---------- Segments : nombre variable ---------- */
-
 .inc-page .spg-pills.inc-pills {
-  grid-template-columns: repeat(var(--nb, 3), 1fr);
+  grid-template-columns: repeat(var(--nb, 3), minmax(0, 1fr));
+  width: min(100%, 540px);
 }
 
 .inc-page .inc-pills .spg-pills-indic {
@@ -35,414 +28,381 @@
 }
 
 .inc-pills .spg-pill.active .inc-point {
-  background: #ffffff;
   animation: none;
 }
 
-/* ---------- Gravité ---------- */
+/* ---------- Cartes .spg-rond adaptées aux incidents ---------- */
+.spg-photo.inc-gravite-cercle.CRITIQUE {
+  color: var(--spg-rouge-texte);
+  background: var(--spg-rouge-pale);
+}
 
-.inc-gravite {
-  display: inline-block;
-  padding: 4px 11px;
+.spg-photo.inc-gravite-cercle.MAJEURE {
+  color: var(--spg-ambre);
+  background: var(--spg-ambre-pale);
+}
+
+.spg-photo.inc-gravite-cercle.MINEURE {
+  color: var(--spg-vert-fonce);
+  background: var(--spg-vert-pale);
+}
+
+/* ---------- Badges gravité & statut (détail) ---------- */
+.inc-badges-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inc-statut,
+.inc-gravite,
+.inc-recurrent {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
-  background: #f1f5f9;
+}
+
+.inc-statut {
+  background: var(--spg-vert-pale);
+  color: var(--spg-vert-fonce);
+}
+
+.inc-statut.EN_COURS {
+  background: var(--spg-rouge-pale);
+  color: var(--spg-rouge-texte);
+}
+
+.inc-gravite {
+  background: #f1f2f4;
   color: var(--spg-txt2);
 }
 
-.inc-gravite.MAJEURE { background: var(--spg-ambre-clair); color: var(--spg-ambre); }
-.inc-gravite.CRITIQUE { background: var(--spg-rouge-clair); color: var(--spg-rouge); }
-
-/* ---------- Statut : pastille + texte (cartes) ---------- */
-
-.inc-etat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  white-space: nowrap;
-  color: var(--spg-vert-fonce);
-}
-
-.inc-etat::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--spg-vert-vif);
-}
-
-.inc-etat.EN_COURS { color: var(--spg-rouge); }
-
-.inc-etat.EN_COURS::before {
-  background: var(--spg-rouge);
-  animation: inc-pulse-rouge 2s ease-out infinite;
-}
-
-/* ---------- Cartes ---------- */
-
-.inc-carte.en-cours {
-  border-color: #fecdd3;
-}
-
-.inc-carte.en-cours::before {
-  background: linear-gradient(90deg, #e11d48, #fb7185);
-  transform: scaleX(0.55);
-}
-
-.inc-carte.en-cours:hover {
-  border-color: #fda4af;
-  box-shadow: 0 16px 36px -18px rgba(225, 29, 72, 0.24);
-}
-
-.inc-carte.en-cours:hover::before {
-  transform: scaleX(1);
-}
-
-.inc-puces {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
+.inc-gravite.MAJEURE { background: var(--spg-ambre-pale); color: var(--spg-ambre); }
+.inc-gravite.CRITIQUE { background: var(--spg-rouge-pale); color: var(--spg-rouge-texte); }
 
 .inc-recurrent {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--spg-ambre-clair);
+  background: var(--spg-ambre-pale);
   color: var(--spg-ambre);
-  font-size: 0.68rem;
-  font-weight: 800;
 }
 
-.inc-preuves-nb {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: var(--spg-txt3);
-  font-size: 0.72rem;
-  font-weight: 800;
-  white-space: nowrap;
+/* ---------- Détail sur page ---------- */
+.inc-detail-en-cours .sit-goutte-4 {
+  background: rgba(237, 28, 36, 0.55);
 }
 
-.inc-preuves-nb.avec {
-  background: var(--spg-vert-brume);
-  color: var(--spg-vert-fonce);
+.inc-bloc {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 122, 61, 0.18);
 }
 
-/* ---------- Pop-up : fiche ---------- */
-
-.modale .inc-statut {
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  background: var(--spg-vert-clair);
-  color: var(--spg-vert-fonce);
-}
-
-.modale .inc-statut.EN_COURS {
-  background: var(--spg-rouge-clair);
-  color: var(--spg-rouge);
-}
-
-.modale .sit-infos.inc-infos {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.modale .inc-infos .sit-info {
-  animation: inc-monte 0.45s var(--spg-ease) both;
-  animation-delay: calc(var(--i, 0) * 55ms);
-}
-
-.modale .inc-infos .sit-info dd {
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: anywhere;
-}
-
-.modale .inc-infos .inc-info-large {
-  grid-column: 1 / -1;
-}
-
-.modale .inc-bloc {
-  margin: 0 0 14px;
-  animation: inc-monte 0.45s var(--spg-ease) both;
-}
-
-.modale .inc-bloc h3 {
+.inc-bloc h3 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 8px;
-  font-size: 0.86rem;
+  margin: 0 0 10px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--spg-txt);
 }
 
-.modale .inc-bloc h3 small {
+.inc-bloc h3 small {
+  min-width: 24px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--spg-vert-clair);
+  background: var(--spg-vert-pale);
   color: var(--spg-vert-fonce);
-  font-size: 0.65rem;
+  font-size: 12px;
   font-weight: 800;
+  text-align: center;
 }
 
-.modale .inc-texte {
+.inc-texte {
   margin: 0;
-  padding: 12px 15px;
-  border-radius: 15px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-left: 3px solid var(--spg-vert);
-  font-size: 0.85rem;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   color: var(--spg-txt);
   white-space: pre-wrap;
 }
 
-.modale .inc-aide {
-  margin: 0;
-  font-size: 0.76rem;
+.inc-aide {
+  margin: 0 0 10px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--spg-txt2);
 }
 
 /* Preuves */
-.modale .inc-preuves {
+.inc-preuves {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
   gap: 10px;
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
 }
 
-.modale .inc-preuves a {
-  display: block;
-}
+.inc-preuves a { display: block; }
 
-.modale .inc-preuves img,
-.modale .inc-preuve-pdf {
+.inc-preuves img,
+.inc-preuve-pdf {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 14px;
-  border: 1px solid #e2e8f0;
-  background: #f1f5f9;
+  border: 1px solid var(--spg-bord);
+  background: #f1f2f4;
   transition: transform 0.35s var(--spg-ease), box-shadow 0.35s ease;
 }
 
-.modale .inc-preuves img {
-  object-fit: cover;
-}
+.inc-preuves img { object-fit: cover; }
 
-.modale .inc-preuve-pdf {
+.inc-preuve-pdf {
   display: grid;
   place-items: center;
   font-size: 0.9rem;
   font-weight: 800;
-  color: var(--spg-rouge);
-  background: var(--spg-rouge-clair);
-  border-color: #fecdd3;
+  color: var(--spg-rouge-texte);
+  background: var(--spg-rouge-pale);
+  border-color: var(--spg-rouge-bord);
 }
 
-.modale .inc-preuves a:hover img,
-.modale .inc-preuves a:hover .inc-preuve-pdf {
+.inc-preuves a:hover img,
+.inc-preuves a:hover .inc-preuve-pdf {
   transform: translateY(-3px);
-  box-shadow: 0 14px 24px -14px rgba(13, 148, 136, 0.35);
+  box-shadow: 0 14px 24px -14px rgba(0, 61, 30, 0.35);
 }
 
-.modale .inc-ajout-preuves {
+.inc-ajout-preuves {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-/* ---------- Pop-up : champs (formulaire et rétablissement) ---------- */
-
-.modale .inc-formulaire {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.modale .inc-ligne {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.modale .inc-champ {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  margin-bottom: 12px;
-}
-
-.modale .inc-formulaire .inc-champ,
-.modale .inc-ligne .inc-champ {
-  margin-bottom: 0;
-}
-
-.modale .inc-champ > span {
-  font-size: 0.74rem;
-  font-weight: 800;
-  color: var(--spg-txt);
-}
-
-.modale .inc-champ input[type="text"],
-.modale .inc-champ input[type="datetime-local"],
-.modale .inc-champ select,
-.modale .inc-champ textarea {
-  width: 100%;
-  padding: 10px 13px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  background: #f8fafc;
-  color: var(--spg-txt);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  transition: border-color 0.25s, background 0.25s, box-shadow 0.25s, transform 0.3s var(--spg-ease);
-}
-
-.modale .inc-champ textarea {
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.modale .inc-champ input:focus,
-.modale .inc-champ select:focus,
-.modale .inc-champ textarea:focus {
-  outline: none;
-  background: #ffffff;
-  border-color: var(--spg-vert);
-  box-shadow: 0 0 0 4px var(--spg-vert-clair);
-  transform: translateY(-1px);
-}
-
-.modale .inc-champ input:disabled,
-.modale .inc-champ select:disabled,
-.modale .inc-champ textarea:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Champ « fichier » */
+/* Input file harmonisé */
+.spg-page input[type="file"],
 .modale input[type="file"] {
   max-width: 100%;
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 13px;
   font-weight: 600;
   color: var(--spg-txt2);
 }
 
+.spg-page input[type="file"]::file-selector-button,
 .modale input[type="file"]::file-selector-button {
   margin-right: 12px;
-  padding: 8px 16px;
-  border: 1.5px solid var(--spg-bord-vert);
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1.5px solid var(--spg-vert-bord);
   border-radius: 999px;
-  background: var(--spg-vert-brume);
+  background: var(--spg-vert-pale);
   color: var(--spg-vert-fonce);
   font-family: inherit;
-  font-size: 0.76rem;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   transition: background 0.25s;
 }
 
+.spg-page input[type="file"]::file-selector-button:hover,
 .modale input[type="file"]::file-selector-button:hover {
-  background: var(--spg-vert-clair);
+  background: #d3ebdc;
 }
 
-/* Choix de la gravité */
-.modale .inc-choix {
+/* ---------- Pivot 3D rétablissement au dos de la carte ---------- */
+.inc-pivot {
+  display: grid;
+  width: 100%;
+  max-width: 450px;
+  transform-style: preserve-3d;
+  transition: transform 0.8s var(--spg-ease);
+}
+
+.inc-pivot.retournee { transform: rotateY(180deg); }
+
+.inc-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.inc-face-avant { transition: visibility 0s 0.25s; }
+.inc-face-arriere { transform: rotateY(180deg); visibility: hidden; transition: visibility 0s 0.25s; }
+.inc-pivot.retournee .inc-face-avant { visibility: hidden; }
+.inc-pivot.retournee .inc-face-arriere { visibility: visible; }
+
+.inc-dos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 22px;
+  border-radius: var(--spg-r-xl);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(0, 122, 61, 0.22);
+  border-top: 8px solid var(--spg-vert);
+  box-shadow: 0 24px 40px -26px rgba(0, 61, 30, 0.45);
+}
+
+.inc-dos h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--spg-txt);
+}
+
+.inc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ---------- Champs (dos de carte & formulaire modal) ---------- */
+.inc-formulaire-plaque {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 122, 61, 0.2);
+  border-top: 6px solid var(--spg-vert);
+}
+
+.inc-ligne {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.inc-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.inc-champ > span {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--spg-txt);
+}
+
+.inc-champ input[type="text"],
+.inc-champ input[type="datetime-local"],
+.inc-champ select,
+.inc-champ textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--spg-bord);
+  border-radius: var(--spg-r-m);
+  background: var(--spg-doux);
+  color: var(--spg-txt);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.inc-champ input[type="text"],
+.inc-champ input[type="datetime-local"],
+.inc-champ select {
+  min-height: 46px;
+}
+
+.inc-champ textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.inc-champ input:focus,
+.inc-champ select:focus,
+.inc-champ textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--spg-vert);
+}
+
+.inc-champ input:disabled,
+.inc-champ select:disabled,
+.inc-champ textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Choix de la gravité (pilules) */
+.inc-choix {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 8px;
 }
 
-.modale .inc-choix-bouton {
-  padding: 9px 14px;
-  border: 1.5px solid #e2e8f0;
+.inc-choix-bouton {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1.5px solid var(--spg-bord);
   border-radius: 999px;
   background: #ffffff;
   color: var(--spg-txt2);
-  font-size: 0.8rem;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.35s var(--spg-ressort);
+  transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.3s var(--spg-ressort);
 }
 
-.modale .inc-choix-bouton:hover:not(:disabled) {
+.inc-choix-bouton:hover:not(:disabled) {
   transform: translateY(-2px);
-  border-color: #cbd5e1;
+  border-color: var(--spg-vert);
 }
 
-.modale .inc-choix-bouton:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+.inc-choix-bouton:disabled { opacity: 0.6; cursor: not-allowed; }
 
-.modale .inc-choix-bouton.actif {
+.inc-choix-bouton.actif {
   color: #ffffff;
   border-color: transparent;
-  background: linear-gradient(135deg, #64748b, #94a3b8);
+  background: var(--spg-vert);
 }
 
-.modale .inc-choix-bouton.MAJEURE.actif {
-  background: linear-gradient(135deg, #d97706, #f59e0b);
-}
-
-.modale .inc-choix-bouton.CRITIQUE.actif {
-  background: linear-gradient(135deg, #e11d48, #f43f5e);
-}
-
-/* Rétablissement */
-.modale .inc-retablissement {
-  padding: 14px 16px;
-  border-radius: 15px;
-  background: var(--spg-vert-brume);
-  border: 1px solid var(--spg-bord-vert);
-}
-
-.modale .inc-retablissement h3 {
-  color: var(--spg-vert-fonce);
-}
-
-/* ---------- Responsive ---------- */
-
-@media (max-width: 860px) {
-  .inc-page .spg-pills.inc-pills {
-    overflow-x: auto;
-  }
-
-  .modale .sit-infos.inc-infos {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
+.inc-choix-bouton.MAJEURE.actif { background: #d97706; }
+.inc-choix-bouton.CRITIQUE.actif { background: var(--spg-rouge); }
 
 @media (max-width: 560px) {
-  .modale .sit-infos.inc-infos,
-  .modale .inc-ligne {
-    grid-template-columns: 1fr;
-  }
+  .inc-ligne { grid-template-columns: 1fr; }
+  .inc-actions { flex-direction: column-reverse; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .inc-point,
-  .inc-etat::before,
-  .modale .inc-infos .sit-info,
-  .modale .inc-bloc {
-    animation: none;
+  .inc-pivot,
+  .inc-face {
+    animation: none !important;
+    transition: none !important;
   }
+}
+
+
+/* ============================================================
+   En-tête aligné sur Grilles / Partenaires : filtres à gauche,
+   barre recherche + « + » en verre à droite (styles .spg-barre dans ../Sites/Sites.css).
+   Les couleurs ne changent pas.
+   ============================================================ */
+.inc-page .spg-filtres-zone {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
 }

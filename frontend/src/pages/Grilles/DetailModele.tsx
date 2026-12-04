@@ -6,6 +6,7 @@ import { Maki, Scene } from "./Scene";
 import type { Etat, Humeur } from "./Scene";
 import { LIBELLES_REPONSE } from "./types";
 import type { Critere, Modele } from "./types";
+import "./DetailModeleBoutons.css";
 
 interface Props {
   modele: Modele;
@@ -15,7 +16,6 @@ interface Props {
   onAjouterCritere: () => void;
   onModifierCritere: (critere: Critere) => void;
   onReordonner: (ids: number[]) => Promise<void>;
-  /** Le panneau des critères pivote pour montrer le formulaire */
   retournee: boolean;
   dos: ReactNode;
   fete: boolean;
@@ -23,11 +23,11 @@ interface Props {
 
 type Confirmation = "desactiver" | "supprimer" | null;
 
-function Icone({ children }: { children: ReactNode }) {
+function Icone({ children, taille = 18 }: { children: ReactNode; taille?: number }) {
   return (
     <svg
-      width="18"
-      height="18"
+      width={taille}
+      height={taille}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -89,7 +89,7 @@ export default function DetailModele({
   const message = fete
     ? "Youpi, c'est enregistré !"
     : !modele.est_actif
-      ? "Zzz… ce modèle est désactivé."
+      ? "Ce modèle est désactivé."
       : incomplet
         ? "Il manque des critères !"
         : "Ce modèle est prêt !";
@@ -144,20 +144,26 @@ export default function DetailModele({
         <BarreProgression actif={enCours} libelle="Enregistrement" className="ctl-progression" />
 
         {confirmation ? (
-          <div className="gri-confirmation gri-verre">
+          <div className="gri-confirmation gri-verre" role="alertdialog" aria-live="polite">
             <p>
               {confirmation === "desactiver"
                 ? "Désactiver ce modèle ? Il ne sera plus proposé pour les nouvelles missions."
                 : "Supprimer définitivement ce modèle et tous ses critères ?"}
             </p>
-            <div className="ctl-actions">
-              <button type="button" className="ctl-btn-annuler" onClick={() => setConfirmation(null)} disabled={enCours}>
+            <div className="gri-boutons">
+              <button
+                type="button"
+                className="gri-btn gri-btn-secondaire"
+                onClick={() => setConfirmation(null)}
+                disabled={enCours}
+              >
                 Annuler
               </button>
               <button
                 type="button"
-                className="ctl-btn-danger"
+                className={`gri-btn ${confirmation === "supprimer" ? "gri-btn-danger-plein" : "gri-btn-principal"}`}
                 disabled={enCours}
+                aria-busy={enCours}
                 onClick={() =>
                   confirmation === "desactiver"
                     ? executer(() => onChangerStatut(false), "Le changement de statut a échoué.")
@@ -165,32 +171,63 @@ export default function DetailModele({
                 }
               >
                 {confirmation === "desactiver"
-                  ? enCours ? "Désactivation…" : "Oui, désactiver"
-                  : enCours ? "Suppression…" : "Oui, supprimer"}
+                  ? enCours
+                    ? "Désactivation…"
+                    : "Oui, désactiver"
+                  : enCours
+                    ? "Suppression…"
+                    : "Oui, supprimer"}
               </button>
             </div>
           </div>
         ) : (
           <div className="gri-boutons">
-            <button type="button" className="ctl-btn-annuler" onClick={onModifier}>
+            <button type="button" className="gri-btn gri-btn-principal" onClick={onModifier}>
+              <Icone>
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+              </Icone>
               Modifier
             </button>
             {modele.est_actif ? (
-              <button type="button" className="ctl-btn-annuler" onClick={() => setConfirmation("desactiver")}>
+              <button
+                type="button"
+                className="gri-btn gri-btn-secondaire"
+                onClick={() => setConfirmation("desactiver")}
+              >
+                <Icone>
+                  <path d="M12 3v9" />
+                  <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
+                </Icone>
                 Désactiver
               </button>
             ) : (
               <button
                 type="button"
-                className="ctl-btn-annuler"
+                className="gri-btn gri-btn-secondaire"
                 disabled={enCours}
+                aria-busy={enCours}
                 onClick={() => executer(() => onChangerStatut(true), "Le changement de statut a échoué.")}
               >
+                <Icone>
+                  <path d="M12 3v9" />
+                  <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
+                </Icone>
                 {enCours ? "Réactivation…" : "Réactiver"}
               </button>
             )}
             {nombreMissions === 0 && (
-              <button type="button" className="ctl-btn-annuler gri-btn-supprimer" onClick={() => setConfirmation("supprimer")}>
+              <button
+                type="button"
+                className="gri-btn gri-btn-danger gri-btn-supprimer"
+                onClick={() => setConfirmation("supprimer")}
+              >
+                <Icone>
+                  <path d="M4 7h16" />
+                  <path d="M10 11v6M14 11v6" />
+                  <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+                  <path d="M9 7V4h6v3" />
+                </Icone>
                 Supprimer
               </button>
             )}
@@ -208,65 +245,68 @@ export default function DetailModele({
                 <p className="gri-vide">Aucun critère pour l'instant. Ajoutez le premier.</p>
               ) : (
                 <>
-              <ol className="gri-liste">
-                {criteres.map((c, i) => (
-                  <li key={c.id} className="gri-critere">
-                    <span className="gri-rang" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <div className="gri-texte">
-                      <strong>{c.libelle}</strong>
-                      <span className="gri-meta">
-                        <span className="gri-badge">{LIBELLES_REPONSE[c.type_reponse]}</span>
-                        <span>Pondération {Number(c.ponderation)}</span>
-                        <span className={`gri-badge${c.est_obligatoire ? " vert" : ""}`}>
-                          {c.est_obligatoire ? "Obligatoire" : "Facultatif"}
+                  <ol className="gri-liste">
+                    {criteres.map((c, i) => (
+                      <li key={c.id} className="gri-critere">
+                        <span className="gri-rang" aria-hidden="true">
+                          {i + 1}
                         </span>
-                      </span>
-                    </div>
-                    <div className="gri-actions">
-                      <button
-                        type="button"
-                        className="gri-icone"
-                        onClick={() => deplacer(i, -1)}
-                        disabled={i === 0 || enCours}
-                        aria-label={`Monter le critère ${i + 1}`}
-                      >
-                        <Icone>
-                          <path d="M12 19V5M5 12l7-7 7 7" />
-                        </Icone>
-                      </button>
-                      <button
-                        type="button"
-                        className="gri-icone"
-                        onClick={() => deplacer(i, 1)}
-                        disabled={i === criteres.length - 1 || enCours}
-                        aria-label={`Descendre le critère ${i + 1}`}
-                      >
-                        <Icone>
-                          <path d="M12 5v14M19 12l-7 7-7-7" />
-                        </Icone>
-                      </button>
-                      <button
-                        type="button"
-                        className="gri-icone"
-                        onClick={() => onModifierCritere(c)}
-                        aria-label={`Modifier le critère ${i + 1}`}
-                      >
-                        <Icone>
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-                        </Icone>
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+                        <div className="gri-texte">
+                          <strong>{c.libelle}</strong>
+                          <span className="gri-meta">
+                            <span className="gri-badge">{LIBELLES_REPONSE[c.type_reponse]}</span>
+                            <span>Pondération {Number(c.ponderation)}</span>
+                            <span className={`gri-badge${c.est_obligatoire ? " vert" : ""}`}>
+                              {c.est_obligatoire ? "Obligatoire" : "Facultatif"}
+                            </span>
+                          </span>
+                        </div>
+                        <div className="gri-actions">
+                          <button
+                            type="button"
+                            className="gri-icone"
+                            onClick={() => deplacer(i, -1)}
+                            disabled={i === 0 || enCours}
+                            aria-label={`Monter le critère ${i + 1}`}
+                          >
+                            <Icone>
+                              <path d="M12 19V5M5 12l7-7 7 7" />
+                            </Icone>
+                          </button>
+                          <button
+                            type="button"
+                            className="gri-icone"
+                            onClick={() => deplacer(i, 1)}
+                            disabled={i === criteres.length - 1 || enCours}
+                            aria-label={`Descendre le critère ${i + 1}`}
+                          >
+                            <Icone>
+                              <path d="M12 5v14M19 12l-7 7-7-7" />
+                            </Icone>
+                          </button>
+                          <button
+                            type="button"
+                            className="gri-icone"
+                            onClick={() => onModifierCritere(c)}
+                            aria-label={`Modifier le critère ${i + 1}`}
+                          >
+                            <Icone>
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                            </Icone>
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
                   <p className="gri-total">Total des pondérations : {totalPonderation}</p>
                 </>
               )}
             </div>
-            <button type="button" className="ctl-btn-enregistrer" onClick={onAjouterCritere}>
+            <button type="button" className="gri-btn gri-btn-principal gri-btn-large" onClick={onAjouterCritere}>
+              <Icone>
+                <path d="M12 5v14M5 12h14" />
+              </Icone>
               Ajouter un critère
             </button>
           </div>

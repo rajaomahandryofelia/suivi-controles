@@ -13,6 +13,7 @@ import type {
   TypeReponse,
   TypeSite,
 } from "./types";
+import "./CreationModele.css";
 
 interface Props {
   modele?: Modele;
@@ -56,7 +57,7 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
   const [creationType, setCreationType] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
-  const [fautive, setFautive] = useState<number | null>(null); // clé du critère à corriger
+  const [fautive, setFautive] = useState<number | null>(null);
 
   const typeVerrouille = (modele?.nombre_missions ?? 0) > 0;
   const typesChoisissables = types.filter((t) => t.est_actif || String(t.id) === typeId);
@@ -108,7 +109,6 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
     }
   }
 
-  /** Montre le critère à corriger : champ en rouge et curseur dedans */
   function signaler(index: number, message: string, champ: "libelle" | "poids") {
     const { cle } = lignes[index];
     setFautive(cle);
@@ -150,14 +150,22 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
       }
       const sansLibelle = lignes.findIndex((l) => l.libelle.trim() === "");
       if (sansLibelle >= 0) {
-        signaler(sansLibelle, `Écrivez le libellé du critère n° ${sansLibelle + 1}, ou choisissez un modèle type.`, "libelle");
+        signaler(
+          sansLibelle,
+          `Écrivez le libellé du critère n° ${sansLibelle + 1}, ou choisissez un modèle type.`,
+          "libelle"
+        );
         return;
       }
       const mauvaisPoids = lignes.findIndex(
         (l) => l.ponderation.trim() === "" || !(Number(l.ponderation) >= 0) || Number(l.ponderation) > 999
       );
       if (mauvaisPoids >= 0) {
-        signaler(mauvaisPoids, `Le poids du critère n° ${mauvaisPoids + 1} doit être un nombre entre 0 et 999.`, "poids");
+        signaler(
+          mauvaisPoids,
+          `Le poids du critère n° ${mauvaisPoids + 1} doit être un nombre entre 0 et 999.`,
+          "poids"
+        );
         return;
       }
     }
@@ -182,17 +190,18 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
       );
     } catch (e) {
       setErreur(
-        messagesErreur(
-          e,
-          creation ? "Le modèle n'a pas pu être créé." : "Le modèle n'a pas pu être modifié."
-        )
+        messagesErreur(e, creation ? "Le modèle n'a pas pu être créé." : "Le modèle n'a pas pu être modifié.")
       );
       setEnvoi(false);
     }
   }
 
   return (
-    <form onSubmit={soumettre} className={`ctl-dos gri-modele${creation ? " deux" : ""}`} onKeyDown={(e) => e.key === "Escape" && !envoi && onAnnuler()}>
+    <form
+      onSubmit={soumettre}
+      className={`ctl-dos gri-modele${creation ? " deux" : ""}`}
+      onKeyDown={(e) => e.key === "Escape" && !envoi && onAnnuler()}
+    >
       <h2>{creation ? "Nouveau modèle de grille" : "Modifier le modèle"}</h2>
       <div className="gri-contenu">
         {creation && (
@@ -268,20 +277,14 @@ export default function FormulaireModele({ modele, types, onEnvoyer, onCreerType
               )}
 
               {signalerTypeDesactive && typeExistant && (
-                <p className="ctl-erreur-texte">
-                  Le type « {typeExistant.libelle} » est désactivé.
-                </p>
+                <p className="ctl-erreur-texte">Le type « {typeExistant.libelle} » est désactivé.</p>
               )}
 
               {typesChoisissables.length === 0 && !proposerCreationType && !signalerTypeDesactive && (
-                <p className="ctl-erreur-texte">
-                  Aucun type de site actif. Créez-en un d'abord.
-                </p>
+                <p className="ctl-erreur-texte">Aucun type de site actif. Créez-en un d'abord.</p>
               )}
               {typeVerrouille && (
-                <p className="gri-aide">
-                  Ce modèle est utilisé par des missions : son type ne peut plus changer.
-                </p>
+                <p className="gri-aide">Ce modèle est utilisé par des missions : son type ne peut plus changer.</p>
               )}
             </div>
           </div>

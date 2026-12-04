@@ -1,4 +1,4 @@
-"""E-mails envoyés aux contrôleurs à propos de leurs missions (app controles)."""
+"""E-mails envoyés à propos des missions et de leurs rapports (app controles)."""
 
 import logging
 import threading
@@ -19,6 +19,11 @@ logger = logging.getLogger(__name__)
 def lien_mission(mission):
     """Adresse de la mission dans l'application React (contenue dans le QR code)."""
     return f"{settings.URL_APPLICATION.rstrip('/')}/missions/{mission.pk}"
+
+
+def lien_rapport(rapport):
+    """Adresse du rapport dans l'application React (page Rapports, rapport ouvert)."""
+    return f"{settings.URL_APPLICATION.rstrip('/')}/rapports?id={rapport.pk}"
 
 
 def generer_qr_png(texte):
@@ -107,8 +112,25 @@ def prevenir_nouvelle_mission(sender, instance, created, raw=False, **kwargs):
     )
 
 
+def _joindre_pdf(message, rapport):
+    """Ajoute le PDF du rapport à l'e-mail. Retourne True si la pièce jointe est ajoutée.
+
+    Un PDF introuvable ne doit pas empêcher l'e-mail de partir : on le signale
+    dans les journaux et le message part simplement sans pièce jointe."""
+    if not rapport.fichier_pdf:
+        return False
+    try:
+        with rapport.fichier_pdf.open("rb") as fichier:
+            contenu = fichier.read()
+    except Exception:
+        logger.exception("PDF du rapport %s illisible : e-mail envoyé sans pièce jointe", rapport.pk)
+        return False
+    message.attach(f"rapport-mission-{rapport.mission_id}.pdf", contenu, "application/pdf")
+    return True
+
+
 def envoyer_email_rapport(rapport):
-    """Prévient le contrôleur que son rapport est validé ou rejeté.
+    """Prévient le contrôleur que son rapport est validé ou rejeté, PDF en pièce jointe.
 
     Retourne True si l'e-mail est parti.
     """
@@ -136,6 +158,7 @@ def envoyer_email_rapport(rapport):
                 "puis clôturez de nouveau la mission.\n"
                 f"{lien_mission(mission)}\n\n"
             )
+        corps += "Le rapport en PDF est joint à cet e-mail.\n\n"
         corps += "Cordialement,\nLa Direction"
 
         message = EmailMessage(
@@ -144,6 +167,7 @@ def envoyer_email_rapport(rapport):
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[controleur.email],
         )
+        _joindre_pdf(message, rapport)
         message.send(fail_silently=False)
         return True
     except Exception:
@@ -169,5 +193,74 @@ def programmer_email_rapport(rapport):
     transaction.on_commit(
         lambda: threading.Thread(
             target=_envoyer_rapport_en_arriere_plan, args=(rapport_id,)
+        ).start()
+    )
+
+
+# --------------------------------------------------------------------------
+# Clôture d'une mission : le Directeur reçoit le rapport à valider
+# --------------------------------------------------------------------------
+
+def envoyer_email_cloture(rapport):
+    """Prévient le Directeur qu'un rapport l'attend, avec le PDF en pièce jointe.
+
+    Retourne True si l'e-mail est parti. Sans Directeur rattaché à la mission
+    ou sans adresse e-mail, rien n'est envoyé (et rien ne casse).
+    """
+    mission = rapport.mission
+    directeur = mission.directeur
+    if directeur is None or not directeur.email:
+        return False
+
+    try:
+        controleur = mission.controleur
+        nom_directeur = directeur.get_full_name() or directeur.username
+        nom_controleur = controleur.get_full_name() or controleur.username
+
+        corps = (
+            f"Bonjour {nom_directeur},\n\n"
+            f"{nom_controleur} vient de clôturer une mission de contrôle. "
+            "Le rapport est en attente de votre décision.\n\n"
+            f"Site : {mission.site.nom}\n"
+            f"Date de la mission : {mission.date_prevue:%d/%m/%Y}\n"
+            f"Score de conformité : {rapport.score_conformite} %\n\n"
+            "Le rapport en PDF est joint à cet e-mail. Pour le valider ou le rejeter :\n"
+            f"{lien_rapport(rapport)}\n\n"
+            "Cordialement,\n"
+            "Suivi des contrôles"
+        )
+
+        message = EmailMessage(
+            subject=f"Rapport à traiter : {mission.site.nom} - {mission.date_prevue:%d/%m/%Y}",
+            body=corps,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[directeur.email],
+        )
+        _joindre_pdf(message, rapport)
+        message.send(fail_silently=False)
+        return True
+    except Exception:
+        logger.exception("Échec d'envoi de l'e-mail de clôture au directeur %s", directeur.email)
+        return False
+
+
+def _envoyer_cloture_en_arriere_plan(rapport_id):
+    try:
+        rapport = Rapport.objects.select_related(
+            "mission__controleur", "mission__site"
+        ).get(pk=rapport_id)
+        envoyer_email_cloture(rapport)
+    except Exception:
+        logger.exception("E-mail de clôture du rapport %s non envoyé", rapport_id)
+    finally:
+        connection.close()
+
+
+def programmer_email_cloture(rapport):
+    """Envoie l'e-mail au Directeur en arrière-plan : la clôture n'attend pas."""
+    rapport_id = rapport.pk
+    transaction.on_commit(
+        lambda: threading.Thread(
+            target=_envoyer_cloture_en_arriere_plan, args=(rapport_id,)
         ).start()
     )

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { FILTRES_STATUT, formaterAr } from "./typesConventions";
 import type { StatutConvention } from "./typesConventions";
 
@@ -8,7 +9,6 @@ interface Props {
   onNouvelle: () => void;
   recherche: string;
   onRecherche: (texte: string) => void;
-  // null : le total n'est pas affiché (chargement ou erreur)
   totalArrieres: number | null;
 }
 
@@ -22,47 +22,15 @@ export default function BarreConventions({
   onRecherche,
   totalArrieres,
 }: Props) {
+  const indexSegment = Math.max(
+    0,
+    FILTRES_STATUT.findIndex((choix) => choix.valeur === filtre)
+  );
+
   return (
-    <>
-      <div className="lst-ilot-zone">
-        <div className="lst-ilot" role="group" aria-label="Filtrer les conventions">
-          {FILTRES_STATUT.map((choix) => {
-            const nombre = nombrePour(choix.valeur);
-            return (
-              <button
-                key={choix.valeur}
-                type="button"
-                aria-pressed={filtre === choix.valeur}
-                className={`lst-segment${filtre === choix.valeur ? " actif" : ""}`}
-                onClick={() => onFiltre(choix.valeur)}
-                title={`${nombre} convention${nombre > 1 ? "s" : ""}`}
-              >
-                {choix.texte}
-              </button>
-            );
-          })}
-
-          <span className="lst-separateur" aria-hidden="true" />
-          <button type="button" className="lst-ajout" onClick={onNouvelle}>
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Nouvelle convention
-          </button>
-        </div>
-      </div>
-
-      <div className="lst-outils">
-        <div className="lst-recherche">
+    <div className="cvg-entete">
+      <div className="cvg-entete-haut">
+        <label className="cvg-recherche">
           <svg
             width="18"
             height="18"
@@ -81,18 +49,68 @@ export default function BarreConventions({
             type="search"
             value={recherche}
             onChange={(e) => onRecherche(e.target.value)}
-            placeholder="Rechercher un partenaire, un site, un numéro…"
+            placeholder="Partenaire, site, numéro…"
             aria-label="Rechercher une convention"
           />
-        </div>
+        </label>
 
-        {totalArrieres !== null && (
-          <div className="cv-arrieres" title="Somme des montants échus et non payés">
-            <span>Total des arriérés</span>
-            <strong className={totalArrieres > 0 ? "du" : ""}>{formaterAr(totalArrieres)}</strong>
-          </div>
-        )}
+        <div className="cvg-topbar-right">
+          {totalArrieres !== null && (
+            <div
+              className={`cvg-arrieres${totalArrieres > 0 ? " du" : ""}`}
+              title="Somme des montants échus et non payés"
+            >
+              Arriérés
+              <span className="cvg-arrieres-badge">{formaterAr(totalArrieres)}</span>
+            </div>
+          )}
+
+          <button type="button" className="cvg-btn-primaire" onClick={onNouvelle}>
+            Nouvelle convention
+            <span className="cvg-btn-icone">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </span>
+          </button>
+        </div>
       </div>
-    </>
+
+      <div className="cvg-filtres-zone">
+        <div
+          className="cvg-pills"
+          role="group"
+          aria-label="Filtrer les conventions"
+          style={{ "--n": indexSegment, "--total": FILTRES_STATUT.length } as CSSProperties}
+        >
+          <span className="cvg-pills-indic" aria-hidden="true" />
+          {FILTRES_STATUT.map((choix) => {
+            const nombre = nombrePour(choix.valeur);
+            return (
+              <button
+                key={choix.valeur}
+                type="button"
+                aria-pressed={filtre === choix.valeur}
+                className={`cvg-pill${filtre === choix.valeur ? " active" : ""}`}
+                onClick={() => onFiltre(choix.valeur)}
+                title={`${nombre} convention${nombre > 1 ? "s" : ""}`}
+              >
+                {choix.texte}
+                <small>{nombre}</small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }

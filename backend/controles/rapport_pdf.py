@@ -7,14 +7,19 @@ du PDF. La préparation des données se fait dans `services.py`.
 Clés attendues dans le dictionnaire `donnees` :
     numero, site_nom, localisation, type_site, partenaire, controleur,
     date_prevue, debut, position_debut, fin, position_fin, duree,
-    score (nombre), nb_conformes, nb_criteres, genere_le, logo (Path ou None)
+    score (nombre), nb_conformes, nb_criteres, genere_le
     reponses       : liste de {ordre, libelle, valeur, conforme, commentaire}
     non_conformites: liste de {critere, constat, gravite, date_limite}
     inventaire     : liste de {type, description}
     photos         : liste de {contenu (octets), legende, contexte, date}
+
+Logos de l'en-tête : ORTM.jpeg (à gauche) et Mada.jpeg (à droite).
+Ils sont cherchés dans `frontend/public/`, puis dans un dossier `assets/` placé
+à côté de ce fichier. La clé `logo` n'est plus utilisée.
 """
 
 from io import BytesIO
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from PIL import Image as PILImage
@@ -48,6 +53,18 @@ SEUIL_SATISFAISANT = 80
 SEUIL_PARTIEL = 50
 
 LARGEUR_UTILE = 17 * cm  # A4 (21 cm) moins deux marges de 2 cm
+
+# Logos de l'en-tête.
+# Structure attendue : suivi_controles/backend/controles/rapport_pdf.py
+#                      suivi_controles/frontend/public/ORTM.jpeg et Mada.jpeg
+_ICI = Path(__file__).resolve().parent
+DOSSIERS_LOGOS = [
+    _ICI.parents[1] / "frontend" / "public",  # logos du frontend
+    _ICI / "assets",                          # solution de secours
+]
+NOM_LOGO_ORTM = "ORTM.jpeg"
+NOM_LOGO_MADA = "Mada.jpeg"
+TAILLE_LOGO = 1.8 * cm
 
 
 # --------------------------------------------------------------------------
@@ -346,6 +363,35 @@ def _bloc_signatures(d, st):
 # En-tête et pied de page (dessinés sur chaque page)
 # --------------------------------------------------------------------------
 
+def _trouver_logo(nom):
+    """Chemin du logo dans le premier dossier qui le contient, sinon None."""
+    for dossier in DOSSIERS_LOGOS:
+        chemin = dossier / nom
+        if chemin.is_file():
+            return chemin
+    return None
+
+
+def _dessiner_logo(canvas, nom, x, y, ancre):
+    """Dessine un logo dans un carré de TAILLE_LOGO, sans le déformer.
+
+    `ancre` : "w" pour coller l'image au bord gauche du carré, "e" pour le bord droit.
+    Renvoie True si le logo a été dessiné. Un logo absent ou illisible ne doit
+    jamais empêcher de générer le rapport."""
+    chemin = _trouver_logo(nom)
+    if chemin is None:
+        return False
+    try:
+        canvas.drawImage(
+            str(chemin), x, y,
+            width=TAILLE_LOGO, height=TAILLE_LOGO,
+            preserveAspectRatio=True, anchor=ancre,
+        )
+        return True
+    except Exception:
+        return False
+
+
 def _decorer_page(canvas, doc, d):
     largeur, hauteur = A4
     canvas.saveState()
@@ -356,24 +402,21 @@ def _decorer_page(canvas, doc, d):
     canvas.setFillColor(VERT)
     canvas.rect(largeur / 3, hauteur - 0.3 * cm, largeur * 2 / 3, 0.3 * cm, stroke=0, fill=1)
 
-    # En-tête officiel
+    # Logos : ORTM à gauche, Mada à droite (alignés sur les marges de 2 cm)
+    y_logo = hauteur - 2.5 * cm
+    logo_ortm = _dessiner_logo(canvas, NOM_LOGO_ORTM, 2 * cm, y_logo, "w")
+    _dessiner_logo(canvas, NOM_LOGO_MADA, largeur - 2 * cm - TAILLE_LOGO, y_logo, "e")
+
+    # En-tête officiel : décalé à droite du logo ORTM s'il est présent
+    x_texte = 2 * cm + TAILLE_LOGO + 0.4 * cm if logo_ortm else 2 * cm
     canvas.setFillColor(GRIS)
     canvas.setFont("Helvetica-Bold", 9)
-    canvas.drawString(2 * cm, hauteur - 1.2 * cm, "Ministère de la Communication et de la Culture")
-    canvas.drawString(2 * cm, hauteur - 1.65 * cm, "ORTM")
+    canvas.drawString(x_texte, hauteur - 1.2 * cm, "Ministère de la Communication et de la Culture")
+    canvas.drawString(x_texte, hauteur - 1.65 * cm, "ORTM")
     canvas.setFont("Helvetica", 8.5)
     canvas.drawString(
-        2 * cm, hauteur - 2.1 * cm, "Direction du Partenariat et de la Coopération (DPC)"
+        x_texte, hauteur - 2.1 * cm, "Direction du Partenariat et de la Coopération (DPC)"
     )
-    if d.get("logo"):
-        try:
-            canvas.drawImage(
-                str(d["logo"]), largeur - 3.8 * cm, hauteur - 2.5 * cm,
-                width=1.8 * cm, height=1.8 * cm,
-                preserveAspectRatio=True, mask="auto",
-            )
-        except Exception:
-            pass  # un logo illisible ne doit jamais empêcher de générer le rapport
     canvas.setStrokeColor(GRIS_CLAIR)
     canvas.setLineWidth(0.8)
     canvas.line(2 * cm, hauteur - 2.65 * cm, largeur - 2 * cm, hauteur - 2.65 * cm)

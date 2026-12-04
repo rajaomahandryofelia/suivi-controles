@@ -13,6 +13,7 @@ import "../Liste.css";
 import "./ListeControleurs.css";
 import "./ListeControleursAjouts.css";
 import "./ListeControleursDetail.css";
+import "./ListeControleursFond.css";
 
 interface Carte {
   numero: string;
@@ -848,16 +849,6 @@ export default function ListeControleurs() {
                 </p>
               )}
             </div>
-            <label className="ctl-recherche">
-              <IconeRecherche />
-              <input
-                type="search"
-                value={recherche}
-                onChange={(e) => setRecherche(e.target.value)}
-                placeholder="Nom, matricule, carte…"
-                aria-label="Rechercher un contrôleur"
-              />
-            </label>
           </div>
 
           {/* Dynamic Island : centrée, juste au-dessus des filtres */}
@@ -879,6 +870,19 @@ export default function ListeControleurs() {
                   <span>{compter(f.id)}</span>
                 </button>
               ))}
+            </div>
+
+            <div className="ctl-barre">
+              <label className="ctl-recherche">
+                <IconeRecherche />
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Nom, matricule, carte…"
+                  aria-label="Rechercher un contrôleur"
+                />
+              </label>
             </div>
           </div>
         </header>

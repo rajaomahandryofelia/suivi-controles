@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   onSortie: () => void; // appelé quand l'animation de sortie est terminée
   children: ReactNode;
 }
+
+const reduit = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function Modale({
   ouvert,
@@ -29,7 +31,6 @@ export default function Modale({
   const fermer = useRef(onDemandeFermer);
   fermer.current = onDemandeFermer;
 
-  // Bloque le défilement de la page derrière le pop-up
   useEffect(() => {
     const ancien = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -47,12 +48,18 @@ export default function Modale({
     return () => document.removeEventListener("keydown", touche);
   }, [bloque]);
 
-  // Laisse l'animation de sortie se jouer avant de retirer le pop-up
   useEffect(() => {
     if (ouvert) return;
     const t = setTimeout(() => sortie.current(), 320);
     return () => clearTimeout(t);
   }, [ouvert]);
+
+  function suivre(e: ReactPointerEvent<HTMLDivElement>) {
+    if (reduit()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    e.currentTarget.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  }
 
   return createPortal(
     <div
@@ -69,7 +76,14 @@ export default function Modale({
         aria-modal="true"
         aria-label={titre}
         style={{ "--largeur": `${largeur}px` } as CSSProperties}
+        onPointerMove={suivre}
       >
+        <div className="sit-liquide" aria-hidden="true">
+          {[1, 2, 3, 4].map((n) => (
+            <span key={n} className={`sit-goutte sit-goutte-${n}`} />
+          ))}
+        </div>
+
         <header className="modale-tete">
           <div className="modale-titres">
             <h2>{titre}</h2>

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { CSSProperties, KeyboardEvent } from "react";
-import { createPortal } from "react-dom";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import client from "../../api/client";
+import BoutonRetour from "../../components/BoutonRetour";
+import Modale from "../Sites/Modale";
 import { extraireListe } from "./apiOutils";
 import { ouvrirPdf } from "./ouvrirPdf";
 import PanneauConvention from "./PanneauConvention";
@@ -13,15 +15,120 @@ import type {
   StatutConvention,
 } from "./typesConventions";
 import "../Liste.css";
+import "../Sites/Sites.css";
 import "./Conventions.css";
 import "./ConventionsVerre.css";
 import "./Echeances.css";
 
-// Le panneau central : fermé, en création, ou ouvert sur une convention
-type Onglet = "details" | "echeances";
-type Panneau = { mode: "creer" } | { mode: "voir"; id: number; onglet: Onglet } | null;
+type EtatCarte = "valide" | "alerte" | "attente" | "brouillon";
+
+function initiales(nom: string): string {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "?";
+  if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+  return `${mots[0].charAt(0)}${mots[1].charAt(0)}`.toUpperCase();
+}
+
+function etatConvention(c: Convention): EtatCarte {
+  if ((Number(c.arrieres) || 0) > 0 || c.statut === "EXPIREE") return "alerte";
+  if (c.statut === "ACTIVE") return "valide";
+  if (c.statut === "BROUILLON") return "brouillon";
+  return "attente";
+}
+
+function Svg({ taille = 16, epaisseur = 2.4, children }: { taille?: number; epaisseur?: number; children: ReactNode }) {
+  return (
+    <svg
+      width={taille}
+      height={taille}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={epaisseur}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+function IconeEtatConv({ etat }: { etat: EtatCarte }) {
+  return (
+    <Svg taille={14} epaisseur={2.6}>
+      {etat === "valide" && <path d="M5 12.5l4.5 4.5L19 7.5" />}
+      {etat === "attente" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </>
+      )}
+      {etat === "alerte" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5M12 16h.01" />
+        </>
+      )}
+      {etat === "brouillon" && <path d="M6 12h12" />}
+    </Svg>
+  );
+}
+
+// ---------- Dynamic Island ----------
+
+function IleConventions({
+  alertes,
+  chargement,
+}: {
+  alertes: Convention[];
+  chargement: boolean;
+}) {
+  const [ouverte, setOuverte] = useState(false);
+  const deploye = ouverte && alertes.length > 0;
+  const n = alertes.length;
+
+  const texte = chargement
+    ? "Chargement…"
+    : n > 0
+      ? `${n} convention${n > 1 ? "s" : ""} avec arriérés`
+      : "Aucun arriéré en cours";
+
+  return (
+    <div className={`cvg-ile${deploye ? " ouverte" : ""}`} onKeyDown={(e) => e.key === "Escape" && setOuverte(false)}>
+      <button type="button" className="cvg-ile-tete" onClick={() => setOuverte((o) => !o)} aria-expanded={deploye}>
+        <span className={`cvg-ile-point${n > 0 ? " alerte" : ""}`} aria-hidden="true" />
+        <span key={texte} className="cvg-ile-texte" role="status">
+          {texte}
+        </span>
+        {n > 0 && <span className="cvg-ile-chevron" aria-hidden="true" />}
+      </button>
+
+      <div className="cvg-ile-corps">
+        <ul>
+          {alertes.map((c) => (
+            <li key={c.id}>
+              <Link to={`?id=${c.id}&onglet=echeances`} onClick={() => setOuverte(false)}>
+                <span className="cvg-photo" aria-hidden="true">
+                  {initiales(c.partenaire_nom)}
+                </span>
+                <strong>{c.partenaire_nom}</strong>
+                <span>{formaterAr(c.arrieres)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export default function Conventions() {
+  const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const idOuvert = params.get("id");
+  const ongletParam = params.get("onglet") === "echeances" ? "echeances" : "details";
+
   const [conventions, setConventions] = useState<Convention[]>([]);
   const [partenaires, setPartenaires] = useState<OptionPartenaire[]>([]);
   const [sites, setSites] = useState<OptionSite[]>([]);
@@ -31,9 +138,13 @@ export default function Conventions() {
   const [filtre, setFiltre] = useState<StatutConvention | "TOUTES">("TOUTES");
   const [recherche, setRecherche] = useState("");
   const [pdfEnCours, setPdfEnCours] = useState<number | null>(null);
-  const [panneau, setPanneau] = useState<Panneau>(null);
 
-  // (Re)charge la liste : aussi appelée après chaque création, modification ou suppression
+  // Modale uniquement pour la création d'une nouvelle convention
+  const [creerOuvert, setCreerOuvert] = useState(false);
+  const [modaleMontee, setModaleMontee] = useState(false);
+  const fermerModale = useCallback(() => setCreerOuvert(false), []);
+  const apresSortie = useCallback(() => setModaleMontee(false), []);
+
   const charger = useCallback(async () => {
     try {
       const reponse = await client.get("/conventions/conventions/");
@@ -50,7 +161,10 @@ export default function Conventions() {
     void charger();
   }, [charger]);
 
-  // Partenaires et sites : nécessaires au formulaire de création et de modification
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [idOuvert]);
+
   useEffect(() => {
     Promise.all([
       client.get("/referentiels/partenaires/"),
@@ -63,35 +177,63 @@ export default function Conventions() {
       .catch(() => setOptionsIndisponibles(true));
   }, []);
 
-  // Total de tous les arriérés, quel que soit le filtre choisi
   const totalArrieres = useMemo(
     () => conventions.reduce((somme, c) => somme + (Number(c.arrieres) || 0), 0),
     [conventions]
   );
 
+  const alertes = useMemo(
+    () =>
+      conventions
+        .filter((c) => (Number(c.arrieres) || 0) > 0)
+        .sort((a, b) => (Number(b.arrieres) || 0) - (Number(a.arrieres) || 0)),
+    [conventions]
+  );
+
+  const mot = recherche.trim().toLowerCase();
+
+  const filtreTexte = useMemo(() => {
+    if (!mot) return conventions;
+    return conventions.filter((c) =>
+      [c.reference, c.partenaire_nom, c.site_nom].some((texte) =>
+        texte.toLowerCase().includes(mot)
+      )
+    );
+  }, [conventions, mot]);
+
   const nombrePour = (valeur: StatutConvention | "TOUTES") =>
-    valeur === "TOUTES" ? conventions.length : conventions.filter((c) => c.statut === valeur).length;
+    valeur === "TOUTES"
+      ? filtreTexte.length
+      : filtreTexte.filter((c) => c.statut === valeur).length;
 
   const affichees = useMemo(() => {
-    const mot = recherche.trim().toLowerCase();
-    return conventions.filter((c) => {
-      if (filtre !== "TOUTES" && c.statut !== filtre) return false;
-      if (!mot) return true;
-      return [c.reference, c.partenaire_nom, c.site_nom].some((texte) =>
-        texte.toLowerCase().includes(mot)
-      );
-    });
-  }, [conventions, filtre, recherche]);
+    if (filtre === "TOUTES") return filtreTexte;
+    return filtreTexte.filter((c) => c.statut === filtre);
+  }, [filtreTexte, filtre]);
 
-  const fermerPanneau = useCallback(() => setPanneau(null), []);
+  const groupes = [
+    {
+      id: "surveiller",
+      titre: "À surveiller (arriérés ou expirées)",
+      membres: affichees.filter((c) => (Number(c.arrieres) || 0) > 0 || c.statut === "EXPIREE"),
+    },
+    {
+      id: "valides",
+      titre: "Actives",
+      membres: affichees.filter((c) => c.statut === "ACTIVE" && (Number(c.arrieres) || 0) <= 0),
+    },
+    {
+      id: "autres",
+      titre: "En attente · Suspendues",
+      membres: affichees.filter(
+        (c) => (Number(c.arrieres) || 0) <= 0 && c.statut !== "EXPIREE" && c.statut !== "ACTIVE"
+      ),
+    },
+  ].filter((g) => g.membres.length > 0);
 
-  // La convention ouverte est relue dans la liste : elle reste à jour après chaque action
-  const ouverte =
-    panneau?.mode === "voir"
-      ? (conventions.find((c) => c.id === panneau.id) ?? null)
-      : null;
+  const courant =
+    idOuvert !== null ? (conventions.find((c) => String(c.id) === idOuvert) ?? null) : null;
 
-  // Ouvre l'état de paiement (PDF) dans un nouvel onglet
   async function ouvrirEtat(convention: Convention) {
     setErreur("");
     setPdfEnCours(convention.id);
@@ -105,7 +247,6 @@ export default function Conventions() {
     0,
     FILTRES_STATUT.findIndex((choix) => choix.valeur === filtre)
   );
-  const indice = (n: number) => ({ "--i": n }) as CSSProperties;
 
   function reinitialiser() {
     setFiltre("TOUTES");
@@ -116,285 +257,266 @@ export default function Conventions() {
     if (e.target !== e.currentTarget) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      setPanneau({ mode: "voir", id, onglet: "details" });
+      setParams({ id: String(id) });
     }
   }
 
   const nbResultats = affichees.length;
 
   return (
-    <div className="cvg-page">
-      {/* En-tête */}
-      <header className="cvg-topbar">
-        <div className="cvg-topbar-left">
-          <div className="cvg-pastille">
-            <span className="cvg-dot" />
-            Suivi en direct · {conventions.length} convention{conventions.length > 1 ? "s" : ""}
+    <div className="spg-page cvg-page">
+      {idOuvert ? (
+        <>
+          <div className="cvg-ile-zone">
+            <IleConventions alertes={alertes} chargement={chargement} />
           </div>
-          <h1 className="cvg-titre">Conventions et paiements</h1>
-          <p className="cvg-sous-titre">
-            Suivez vos conventions, leurs échéances et les paiements reçus.
-          </p>
-        </div>
+          <div className="sit-retour">
+            <BoutonRetour vers={pathname} texte="Retour aux conventions" />
+          </div>
+        </>
+      ) : (
+        <header className="cvg-entete">
+          <div className="cvg-bulles" aria-hidden="true">
+            <span className="cvg-bulle cvg-bulle-1" />
+            <span className="cvg-bulle cvg-bulle-2" />
+          </div>
 
-        <div className="cvg-topbar-right">
-          {filtresActifs && (
-            <button type="button" className="cvg-btn-verre" onClick={reinitialiser}>
-              Réinitialiser
-            </button>
-          )}
-
-          {!chargement && !erreur && (
-            <div
-              className={`cvg-arrieres${totalArrieres > 0 ? " du" : ""}`}
-              title="Somme des montants échus et non payés"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 3v18h18" />
-                <path d="M7 15v-4M12 15V7M17 15v-7" />
-              </svg>
-              Arriérés
-              <span className="cvg-arrieres-badge">{formaterAr(totalArrieres)}</span>
+          <div className="cvg-entete-haut">
+            <div>
+              <h1 className="cvg-titre">Conventions</h1>
+              {!chargement && !erreur && (
+                <p className="cvg-sous-titre">
+                  {conventions.length} convention{conventions.length > 1 ? "s" : ""} · paiements et échéances
+                </p>
+              )}
             </div>
-          )}
 
-          <button type="button" className="cvg-btn-primaire" onClick={() => setPanneau({ mode: "creer" })}>
-            Nouvelle convention
-            <span className="cvg-btn-icone">
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                aria-hidden="true"
+            <div className="cvg-topbar-right">
+              {filtresActifs && (
+                <button type="button" className="cvg-btn-verre" onClick={reinitialiser}>
+                  Réinitialiser
+                </button>
+              )}
+
+              {!chargement && !erreur && (
+                <div
+                  className={`cvg-arrieres${totalArrieres > 0 ? " du" : ""}`}
+                  title="Somme des montants échus et non payés"
+                >
+                  Arriérés
+                  <span className="cvg-arrieres-badge">{formaterAr(totalArrieres)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="cvg-ile-zone">
+            <IleConventions alertes={alertes} chargement={chargement} />
+          </div>
+
+          <div className="cvg-filtres-zone">
+            <div
+              className="cvg-pills"
+              role="group"
+              aria-label="Filtrer les conventions"
+              style={{ "--n": indexSegment, "--total": FILTRES_STATUT.length } as CSSProperties}
+            >
+              <span className="cvg-pills-indic" aria-hidden="true" />
+              {FILTRES_STATUT.map((choix) => (
+                <button
+                  key={choix.valeur}
+                  type="button"
+                  aria-pressed={filtre === choix.valeur}
+                  className={`cvg-pill${filtre === choix.valeur ? " active" : ""}`}
+                  onClick={() => setFiltre(choix.valeur)}
+                  title={`${nombrePour(choix.valeur)} convention${nombrePour(choix.valeur) > 1 ? "s" : ""}`}
+                >
+                  {choix.texte}
+                  <small>{nombrePour(choix.valeur)}</small>
+                </button>
+              ))}
+            </div>
+
+            <div className="cvg-barre">
+              <label className="cvg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Partenaire, site, numéro…"
+                  aria-label="Rechercher une convention"
+                />
+              </label>
+              <button
+                type="button"
+                className="cvg-ajouter"
+                onClick={() => {
+                  setModaleMontee(true);
+                  setCreerOuvert(true);
+                }}
+                aria-label="Nouvelle convention"
+                title="Nouvelle convention"
               >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </span>
+                <Svg taille={20} epaisseur={2.8}>
+                  <path d="M12 5v14M5 12h14" />
+                </Svg>
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
+
+      {erreur && (
+        <div className="cvg-erreur" role="alert">
+          {erreur}
+          <button type="button" onClick={() => void charger()}>
+            Réessayer
           </button>
         </div>
-      </header>
+      )}
 
-      {/* Recherche et filtres */}
-      <div className="cvg-toolbar" style={indice(1)}>
-        <label className="cvg-recherche">
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Rechercher un partenaire, un site, un numéro…"
-            aria-label="Rechercher une convention"
-          />
-          <span className="cvg-compte" aria-live="polite">
-            {nbResultats} résultat{nbResultats > 1 ? "s" : ""}
-          </span>
-        </label>
-
-        <div
-          className="cvg-pills"
-          role="group"
-          aria-label="Filtrer les conventions"
-          style={{ "--n": indexSegment, "--total": FILTRES_STATUT.length } as CSSProperties}
-        >
-          <span className="cvg-pills-indic" />
-          {FILTRES_STATUT.map((choix) => (
-            <button
-              key={choix.valeur}
-              type="button"
-              aria-pressed={filtre === choix.valeur}
-              className={`cvg-pill${filtre === choix.valeur ? " active" : ""}`}
-              onClick={() => setFiltre(choix.valeur)}
-              title={`${nombrePour(choix.valeur)} convention${nombrePour(choix.valeur) > 1 ? "s" : ""}`}
-            >
-              {choix.texte}
-              <small>{nombrePour(choix.valeur)}</small>
-            </button>
+      {chargement ? (
+        <div className="cvg-squelettes" aria-busy="true">
+          {[0, 1, 2, 3, 4, 5].map((n) => (
+            <span key={n} className="cvg-sq" />
           ))}
         </div>
-      </div>
-
-      <section className="cvg-main">
-        {erreur && (
-          <div className="cvg-erreur" role="alert">
-            {erreur}
-            <button type="button" onClick={() => void charger()}>
-              Réessayer
-            </button>
-          </div>
-        )}
-
-        {chargement ? (
-          <div className="cvg-grille" aria-busy="true">
-            {[0, 1, 2, 3, 4, 5].map((n) => (
-              <div key={n} className="cvg-squelette" style={indice(n)}>
-                <span className="l1" />
-                <span className="l2" />
-                <span className="l3" />
-              </div>
-            ))}
-          </div>
-        ) : nbResultats === 0 ? (
-          !erreur && (
-            <div className="cvg-vide">
-              <strong>
-                {conventions.length === 0 ? "Aucune convention pour l'instant" : "Aucun résultat"}
-              </strong>
-              <p>
-                {conventions.length === 0
-                  ? "Cliquez sur « Nouvelle convention » pour en créer une."
-                  : "Aucune convention ne correspond à ces critères."}
-              </p>
-            </div>
-          )
-        ) : (
-          <div className="cvg-grille">
-            {affichees.map((c, index) => {
-              const arrieres = Number(c.arrieres) || 0;
-              const paye = Number(c.total_paye) || 0;
-              return (
-                <article
-                  key={c.id}
-                  className={`cvg-carte ${c.statut.toLowerCase()}${arrieres > 0 ? " attention" : ""}`}
-                  style={indice(Math.min(index, 12))}
-                  tabIndex={0}
-                  aria-label={`Convention ${c.reference}, ${c.partenaire_nom}`}
-                  onClick={() => setPanneau({ mode: "voir", id: c.id, onglet: "details" })}
-                  onKeyDown={(e) => surTouche(e, c.id)}
-                >
-                  <div className="cvg-carte-haut">
-                    <span className="cvg-carte-ref">{c.reference}</span>
-                    <span className="cvg-carte-statut">{c.statut_libelle}</span>
-                  </div>
-
-                  <div className="cvg-carte-corps">
-                    <h3>{c.partenaire_nom}</h3>
-                    <p>
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z" />
-                        <circle cx="12" cy="10" r="2.5" />
-                      </svg>
-                      {c.site_nom}
-                    </p>
-                    <p>
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <rect x="3" y="5" width="18" height="16" rx="3" />
-                        <path d="M3 10h18M8 3v4M16 3v4" />
-                      </svg>
-                      {formaterDate(c.date_debut)} → {formaterDate(c.date_fin)}
-                    </p>
-                    <div className="cvg-puces">
-                      <span className="cvg-puce montant">
-                        {formaterAr(c.montant_periodique)} · {c.periodicite_libelle.toLowerCase()}
-                      </span>
-                      {paye > 0 && <span className="cvg-puce paye">Payé {formaterAr(c.total_paye)}</span>}
-                    </div>
-                  </div>
-
-                  <div className="cvg-carte-pied">
-                    <div>
-                      <span>Arriérés</span>
-                      <span className={`cvg-carte-nc ${arrieres > 0 ? "alerte" : "ok"}`}>
-                        {arrieres > 0 ? formaterAr(c.arrieres) : "Aucun"}
-                      </span>
-                    </div>
-
-                    <div className="cvg-actions">
-                      <button
-                        type="button"
-                        className="conv-pdf"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPanneau({ mode: "voir", id: c.id, onglet: "echeances" });
-                        }}
-                        onKeyDown={(e) => e.stopPropagation()}
-                        title="Voir les échéances et enregistrer un paiement"
-                      >
-                        Paiements
-                      </button>
-                      <button
-                        type="button"
-                        className="conv-pdf"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void ouvrirEtat(c);
-                        }}
-                        onKeyDown={(e) => e.stopPropagation()}
-                        disabled={pdfEnCours === c.id}
-                        title="Ouvrir l'état de paiement en PDF"
-                      >
-                        {pdfEnCours === c.id ? "…" : "État PDF"}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Rendu directement dans <body> : le panneau se centre sur l'écran */}
-      {(panneau?.mode === "creer" || ouverte) &&
-        createPortal(
+      ) : idOuvert ? (
+        courant ? (
           <PanneauConvention
-            key={ouverte ? ouverte.id : "nouvelle"}
-            convention={ouverte}
+            key={courant.id}
+            convention={courant}
             partenaires={partenaires}
             sites={sites}
             optionsIndisponibles={optionsIndisponibles}
-            onFermer={fermerPanneau}
+            onFermer={() => setParams({})}
             onActualiser={charger}
-            ongletInitial={panneau?.mode === "voir" ? panneau.onglet : "details"}
-            onCree={(id) => setPanneau({ mode: "voir", id, onglet: "details" })}
-          />,
-          document.body
-        )}
+            ongletInitial={ongletParam}
+            onCree={(id) => setParams({ id: String(id) })}
+          />
+        ) : (
+          !erreur && (
+            <div className="cvg-vide">
+              <strong>Convention introuvable</strong>
+            </div>
+          )
+        )
+      ) : nbResultats === 0 ? (
+        !erreur && (
+          <div className="cvg-vide">
+            <strong>
+              {conventions.length === 0 ? "Aucune convention pour l'instant" : "Aucun résultat"}
+            </strong>
+            <p>
+              {conventions.length === 0
+                ? "Cliquez sur « Nouvelle convention » pour en créer une."
+                : "Aucune convention ne correspond à ces critères."}
+            </p>
+          </div>
+        )
+      ) : (
+        groupes.map((g) => (
+          <section key={g.id} className={`cvg-groupe cvg-groupe-${g.id}`}>
+            <h2>
+              {g.titre} <span>{g.membres.length}</span>
+            </h2>
+            <ul>
+              {g.membres.map((c, index) => {
+                const arrieres = Number(c.arrieres) || 0;
+                const etat = etatConvention(c);
+                const pilule = arrieres > 0 ? formaterAr(c.arrieres) : c.statut_libelle;
+
+                return (
+                  <li key={c.id} style={{ "--i": Math.min(index, 14) } as CSSProperties}>
+                    <article
+                      className={`cvg-rond cvg-rond-${etat}`}
+                      tabIndex={0}
+                      aria-label={`Convention ${c.reference}, ${c.partenaire_nom}`}
+                      title={`${c.reference} · ${c.site_nom} · ${formaterDate(c.date_debut)} → ${formaterDate(c.date_fin)}`}
+                      onClick={() => setParams({ id: String(c.id) })}
+                      onKeyDown={(e) => surTouche(e, c.id)}
+                    >
+                      <span className="cvg-rond-bande" aria-hidden="true" />
+                      <span className="cvg-rond-cercle">
+                        <span className="cvg-photo" aria-hidden="true">
+                          {initiales(c.partenaire_nom)}
+                        </span>
+                        <span className={`cvg-etat cvg-etat-${etat}`} aria-hidden="true">
+                          <IconeEtatConv etat={etat} />
+                        </span>
+                      </span>
+
+                      <span className="cvg-rond-nom">{c.partenaire_nom}</span>
+                      <span className="cvg-rond-sub">
+                        {c.reference} · {c.site_nom}
+                      </span>
+                      <span className="cvg-rond-delai">{pilule}</span>
+
+                      <div className="cvg-actions">
+                        <button
+                          type="button"
+                          className="conv-pdf"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setParams({ id: String(c.id), onglet: "echeances" });
+                          }}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          title="Voir les échéances et enregistrer un paiement"
+                        >
+                          Paiements
+                        </button>
+                        <button
+                          type="button"
+                          className="conv-pdf"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void ouvrirEtat(c);
+                          }}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          disabled={pdfEnCours === c.id}
+                          title="Ouvrir l'état de paiement en PDF"
+                        >
+                          {pdfEnCours === c.id ? "…" : "État PDF"}
+                        </button>
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
+      )}
+
+      {modaleMontee && (
+        <Modale
+          ouvert={creerOuvert}
+          titre="Nouvelle convention"
+          sousTitre="Créez une convention et associez-la à un partenaire et un site."
+          largeur={780}
+          onDemandeFermer={fermerModale}
+          onSortie={apresSortie}
+        >
+          <div className="modale-anim">
+            <PanneauConvention
+              convention={null}
+              partenaires={partenaires}
+              sites={sites}
+              optionsIndisponibles={optionsIndisponibles}
+              onFermer={fermerModale}
+              onActualiser={charger}
+              onCree={(id) => {
+                fermerModale();
+                setParams({ id: String(id) });
+              }}
+            />
+          </div>
+        </Modale>
+      )}
     </div>
   );
 }

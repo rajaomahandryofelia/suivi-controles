@@ -261,6 +261,9 @@ export default function FicheSite() {
       </div>
 
       <header className="fs-entete" style={etape(1)}>
+        <span className="fs-bulle fs-bulle-1" aria-hidden="true" />
+        <span className="fs-bulle fs-bulle-2" aria-hidden="true" />
+
         <div>
           <h1 className="fs-titre">{site.nom}</h1>
           <p className="fs-sous-titre">{site.localisation}</p>

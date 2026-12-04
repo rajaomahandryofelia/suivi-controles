@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { messagesErreur } from "../Missions/outils";
@@ -14,18 +13,14 @@ interface Props {
   onAnnuler: () => void;
 }
 
-// Animation progressive des champs
-const champAnim = (i: number) =>
-  ({ "--f-i": i }) as CSSProperties;
+const champAnim = (i: number) => ({ "--f-i": i }) as CSSProperties;
 
-// Les services qu'un site peut diffuser
 const SERVICES = [
   { valeur: "RADIO", libelle: "Radio" },
   { valeur: "TELEVISION", libelle: "Télévision" },
   { valeur: "RADIO_TELEVISION", libelle: "Radio et télévision" },
 ];
 
-// Les 22 régions de Madagascar
 const REGIONS = [
   { valeur: "ALAOTRA_MANGORO", libelle: "Alaotra-Mangoro" },
   { valeur: "AMORON_I_MANIA", libelle: "Amoron'i Mania" },
@@ -59,35 +54,21 @@ export default function FormulaireSite({
   onAnnuler,
 }: Props) {
   const [nom, setNom] = useState(site?.nom ?? "");
-  const [typeId, setTypeId] = useState(
-    site ? String(site.type_site) : ""
-  );
-  const [partenaireId, setPartenaireId] = useState(
-    site?.partenaire ? String(site.partenaire) : ""
-  );
+  const [typeId, setTypeId] = useState(site ? String(site.type_site) : "");
+  const [partenaireId, setPartenaireId] = useState(site?.partenaire ? String(site.partenaire) : "");
 
   const [service, setService] = useState(site?.service ?? "");
-  const [localisation, setLocalisation] = useState(
-    site?.localisation ?? ""
-  );
+  const [localisation, setLocalisation] = useState(site?.localisation ?? "");
   const [region, setRegion] = useState(site?.region ?? "");
   const [latitude, setLatitude] = useState(site?.latitude ?? "");
   const [longitude, setLongitude] = useState(site?.longitude ?? "");
-  const [estActif, setEstActif] = useState(
-    site?.est_actif ?? true
-  );
+  const [estActif, setEstActif] = useState(site?.est_actif ?? true);
 
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
-  const [localisationEnCours, setLocalisationEnCours] =
-    useState(false);
+  const [localisationEnCours, setLocalisationEnCours] = useState(false);
+  const [infoPosition, setInfoPosition] = useState<{ texte: string; erreur: boolean } | null>(null);
 
-  const [infoPosition, setInfoPosition] = useState<{
-    texte: string;
-    erreur: boolean;
-  } | null>(null);
-
-  // Vérifie si les données ont été modifiées
   const modifie =
     !site ||
     nom.trim() !== site.nom ||
@@ -100,14 +81,12 @@ export default function FormulaireSite({
     Number(longitude) !== Number(site.longitude) ||
     estActif !== site.est_actif;
 
-  // Récupération de la position GPS
   function utiliserMaPosition() {
     setInfoPosition(null);
 
     if (!window.isSecureContext || !navigator.geolocation) {
       setInfoPosition({
-        texte:
-          "La localisation n'est disponible qu'en HTTPS ou sur localhost, avec un navigateur compatible.",
+        texte: "La localisation n'est disponible qu'en HTTPS ou sur localhost, avec un navigateur compatible.",
         erreur: true,
       });
       return;
@@ -119,14 +98,10 @@ export default function FormulaireSite({
       (position) => {
         setLatitude(position.coords.latitude.toFixed(6));
         setLongitude(position.coords.longitude.toFixed(6));
-
         setInfoPosition({
-          texte: `Position récupérée (précision d'environ ${Math.round(
-            position.coords.accuracy
-          )} m).`,
+          texte: `Position récupérée (précision d'environ ${Math.round(position.coords.accuracy)} m).`,
           erreur: false,
         });
-
         setLocalisationEnCours(false);
       },
       (e) => {
@@ -135,28 +110,18 @@ export default function FormulaireSite({
           2: "Position indisponible. Vérifiez le GPS ou la connexion.",
           3: "Délai dépassé. Réessayez.",
         };
-
         setInfoPosition({
-          texte:
-            messages[e.code] ??
-            "La position n'a pas pu être obtenue.",
+          texte: messages[e.code] ?? "La position n'a pas pu être obtenue.",
           erreur: true,
         });
-
         setLocalisationEnCours(false);
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0,
-      }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   }
 
-  // Vérification des coordonnées
   const latNombre = Number(latitude);
   const lonNombre = Number(longitude);
-
   const positionValide =
     latitude.trim() !== "" &&
     longitude.trim() !== "" &&
@@ -165,7 +130,6 @@ export default function FormulaireSite({
     Math.abs(latNombre) <= 90 &&
     Math.abs(lonNombre) <= 180;
 
-  // Soumission du formulaire
   async function soumettre(evenement: FormEvent) {
     evenement.preventDefault();
     setErreur("");
@@ -173,30 +137,18 @@ export default function FormulaireSite({
     const lat = Number(latitude);
     const lon = Number(longitude);
 
-    if (
-      latitude.trim() === "" ||
-      !Number.isFinite(lat) ||
-      lat < -90 ||
-      lat > 90
-    ) {
+    if (latitude.trim() === "" || !Number.isFinite(lat) || lat < -90 || lat > 90) {
       setErreur("La latitude doit être comprise entre -90 et 90.");
       return;
     }
 
-    if (
-      longitude.trim() === "" ||
-      !Number.isFinite(lon) ||
-      lon < -180 ||
-      lon > 180
-    ) {
+    if (longitude.trim() === "" || !Number.isFinite(lon) || lon < -180 || lon > 180) {
       setErreur("La longitude doit être comprise entre -180 et 180.");
       return;
     }
 
     if (!service) {
-      setErreur(
-        "Indiquez si le site diffuse de la radio, de la télévision ou les deux."
-      );
+      setErreur("Indiquez si le site diffuse de la radio, de la télévision ou les deux.");
       return;
     }
 
@@ -213,9 +165,7 @@ export default function FormulaireSite({
         localisation: localisation.trim(),
         region,
         type_site: Number(typeId),
-        partenaire: partenaireId
-          ? Number(partenaireId)
-          : null,
+        partenaire: partenaireId ? Number(partenaireId) : null,
         service,
         latitude: lat.toFixed(6),
         longitude: lon.toFixed(6),
@@ -223,22 +173,14 @@ export default function FormulaireSite({
       });
     } catch (e) {
       setErreur(
-        messagesErreur(
-          e,
-          site
-            ? "Le site n'a pas pu être modifié."
-            : "Le site n'a pas pu être créé."
-        )
+        messagesErreur(e, site ? "Le site n'a pas pu être modifié." : "Le site n'a pas pu être créé.")
       );
       setEnvoi(false);
     }
   }
 
   return (
-    <form
-      onSubmit={soumettre}
-      className={`sit-modale-in${envoi ? " sit-occupe" : ""}`}
-    >
+    <form onSubmit={soumettre} className={`sit-modale-in${envoi ? " sit-occupe" : ""}`}>
       <div className="sit-contenu">
         {erreur && (
           <div className="ile-erreur" role="alert">
@@ -247,7 +189,6 @@ export default function FormulaireSite({
         )}
 
         <div className="sit-form">
-          {/* Colonne de gauche : informations */}
           <div className="sit-form-col">
             <div className="champ sit-champ-anim" style={champAnim(0)}>
               <label htmlFor="sit-nom">Nom du site</label>
@@ -265,12 +206,7 @@ export default function FormulaireSite({
             <div className="sit-duo sit-champ-anim" style={champAnim(1)}>
               <div className="champ">
                 <label htmlFor="sit-type">Type de site</label>
-                <select
-                  id="sit-type"
-                  value={typeId}
-                  onChange={(e) => setTypeId(e.target.value)}
-                  required
-                >
+                <select id="sit-type" value={typeId} onChange={(e) => setTypeId(e.target.value)} required>
                   <option value="">— Choisir un type —</option>
                   {types.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -281,15 +217,11 @@ export default function FormulaireSite({
               </div>
 
               <div className="champ">
-                <label htmlFor="sit-partenaire">
-                  Partenaire (facultatif)
-                </label>
+                <label htmlFor="sit-partenaire">Partenaire (facultatif)</label>
                 <select
                   id="sit-partenaire"
                   value={partenaireId}
-                  onChange={(e) =>
-                    setPartenaireId(e.target.value)
-                  }
+                  onChange={(e) => setPartenaireId(e.target.value)}
                 >
                   <option value="">— Aucun partenaire —</option>
                   {partenaires.map((p) => (
@@ -303,19 +235,13 @@ export default function FormulaireSite({
 
             {types.length === 0 && (
               <p className="sit-aide alerte">
-                Aucun type de site. Créez-en un d'abord dans
-                l'administration.
+                Aucun type de site. Créez-en un d'abord dans l'administration.
               </p>
             )}
 
             <div className="champ sit-champ-anim" style={champAnim(2)}>
               <label htmlFor="sit-service">Service diffusé</label>
-              <select
-                id="sit-service"
-                value={service}
-                onChange={(e) => setService(e.target.value)}
-                required
-              >
+              <select id="sit-service" value={service} onChange={(e) => setService(e.target.value)} required>
                 <option value="">— Choisir un service —</option>
                 {SERVICES.map((s) => (
                   <option key={s.valeur} value={s.valeur}>
@@ -327,12 +253,7 @@ export default function FormulaireSite({
 
             <div className="champ sit-champ-anim" style={champAnim(3)}>
               <label htmlFor="sit-region">Région</label>
-              <select
-                id="sit-region"
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                required
-              >
+              <select id="sit-region" value={region} onChange={(e) => setRegion(e.target.value)} required>
                 <option value="">— Choisir une région —</option>
                 {REGIONS.map((r) => (
                   <option key={r.valeur} value={r.valeur}>
@@ -388,14 +309,9 @@ export default function FormulaireSite({
             </div>
           </div>
 
-          {/* Colonne de droite : GPS, carte et statut */}
           <div className="sit-form-col">
-            <div
-              className="sit-gps-entete sit-champ-anim"
-              style={champAnim(1)}
-            >
+            <div className="sit-gps-entete sit-champ-anim" style={champAnim(1)}>
               <p className="sit-groupe">Position GPS</p>
-
               <button
                 type="button"
                 className="bouton secondaire sit-gps-bouton"
@@ -417,41 +333,26 @@ export default function FormulaireSite({
                   <circle cx="12" cy="12" r="8" />
                   <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
                 </svg>
-
-                {localisationEnCours
-                  ? "Localisation…"
-                  : "Utiliser ma position"}
+                {localisationEnCours ? "Localisation…" : "Utiliser ma position"}
               </button>
             </div>
 
             {localisationEnCours && (
-              <BarreProgression
-                actif={localisationEnCours}
-                libelle="Recherche du signal GPS…"
-                className="prg-bloc"
-              />
+              <BarreProgression actif={localisationEnCours} libelle="Recherche du signal GPS…" className="prg-bloc" />
             )}
 
             {infoPosition && (
               <p
-                className={`sit-info-position${
-                  infoPosition.erreur ? " erreur" : ""
-                }`}
+                className={`sit-info-position${infoPosition.erreur ? " erreur" : ""}`}
                 role={infoPosition.erreur ? "alert" : "status"}
               >
                 {infoPosition.texte}
               </p>
             )}
 
-            <div
-              className="sit-champ-anim"
-              style={champAnim(2)}
-            >
+            <div className="sit-champ-anim" style={champAnim(2)}>
               {positionValide ? (
-                <CarteSite
-                  latitude={latNombre}
-                  longitude={lonNombre}
-                />
+                <CarteSite latitude={latNombre} longitude={lonNombre} />
               ) : (
                 <div className="sit-carte-vide">
                   <svg
@@ -468,27 +369,16 @@ export default function FormulaireSite({
                     <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
                     <circle cx="12" cy="10" r="2.5" />
                   </svg>
-
                   La carte apparaît dès que la position est valide.
                 </div>
               )}
             </div>
 
-            <label
-              className="sit-case sit-champ-anim"
-              style={champAnim(3)}
-            >
-              <input
-                type="checkbox"
-                checked={estActif}
-                onChange={(e) => setEstActif(e.target.checked)}
-              />
-
+            <label className="sit-case sit-champ-anim" style={champAnim(3)}>
+              <input type="checkbox" checked={estActif} onChange={(e) => setEstActif(e.target.checked)} />
               <span>
                 Site suivi
-                <small>
-                  Un site suivi peut recevoir de nouvelles missions.
-                </small>
+                <small>Un site suivi peut recevoir de nouvelles missions.</small>
               </span>
             </label>
           </div>
@@ -497,25 +387,11 @@ export default function FormulaireSite({
 
       <div className="sit-pied">
         <div className="sit-pied-boutons">
-          <button
-            type="button"
-            className="bouton secondaire"
-            onClick={onAnnuler}
-            disabled={envoi}
-          >
+          <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>
             Annuler
           </button>
-
-          <button
-            type="submit"
-            className="bouton"
-            disabled={envoi || !modifie}
-          >
-            {envoi
-              ? "Enregistrement…"
-              : site
-                ? "Enregistrer"
-                : "Créer le site"}
+          <button type="submit" className="bouton" disabled={envoi || !modifie}>
+            {envoi ? "Enregistrement…" : site ? "Enregistrer" : "Créer le site"}
           </button>
         </div>
       </div>

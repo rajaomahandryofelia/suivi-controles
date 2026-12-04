@@ -1,366 +1,316 @@
 /* ============================================================
-   Page Rapports — même design que la page Sites
-   Les styles de base (spg-*, modale, sit-*, bouton, attente…)
-   viennent de ../Sites/Sites.css. Ce fichier ajoute seulement
-   ce qui est propre aux rapports (préfixe « rap- »).
+   Page Rapports — réplique exacte du design Contrôleurs / Sites
+   Les styles de base (spg-*, sit-*, spg-rond…) viennent de ../Sites/Sites.css.
    ============================================================ */
 
-@keyframes rap-monte {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes rap-remplit {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-@keyframes rap-pulse-ambre {
-  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
-  100% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
-}
-
-@keyframes rap-pulse-rouge {
-  0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
-  100% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
-}
-
-/* ---------- Segments : 4 au lieu de 3 ---------- */
-
-.rap-page .spg-pills.rap-pills {
-  grid-template-columns: repeat(4, 1fr);
-}
-
-.rap-page .rap-pills .spg-pills-indic {
-  width: calc((100% - 10px) / 4);
-}
-
-/* Petit point : quelque chose attend (ambre = décision, rouge = rejeté) */
-.rap-point {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.rap-point.ambre {
-  background: #f59e0b;
-  animation: rap-pulse-ambre 1.8s ease-out infinite;
-}
-
-.rap-point.rouge {
-  background: var(--spg-rouge);
-  animation: rap-pulse-rouge 1.8s ease-out infinite;
-}
-
-.rap-pills .spg-pill.active .rap-point {
-  background: #ffffff;
-  animation: none;
-}
-
-/* ---------- Cartes ---------- */
-
-.rap-carte.a-traiter {
-  border-color: var(--spg-bord-vert);
-}
-
-.rap-carte.a-traiter::before {
-  transform: scaleX(0.55);
-}
-
-.rap-carte.rejete::before {
-  background: linear-gradient(90deg, #e11d48, #fb7185);
-}
-
-.rap-carte.rejete:hover {
-  border-color: #fecdd3;
-  box-shadow: 0 16px 36px -18px rgba(225, 29, 72, 0.22);
-}
-
-.rap-carte.a-traiter:hover::before,
-.rap-carte.rejete:hover::before {
-  transform: scaleX(1);
-}
-
-/* Statut (pastille + texte) */
-.rap-etat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.rap-etat::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
-.rap-etat.GENERE {
-  color: var(--spg-ambre);
-}
-
-.rap-etat.GENERE::before {
-  background: #f59e0b;
-  animation: rap-pulse-ambre 2s ease-out infinite;
-}
-
-.rap-etat.VALIDE {
-  color: var(--spg-vert-fonce);
-}
-
-.rap-etat.VALIDE::before {
-  background: var(--spg-vert-vif);
-  animation: spg-pulse 2s ease-out infinite;
-}
-
-.rap-etat.REJETE {
-  color: var(--spg-rouge);
-}
-
-.rap-etat.REJETE::before {
-  background: var(--spg-rouge);
-}
-
-/* Motif de rejet */
-.spg-site-corps p.rap-motif {
-  margin-top: 8px;
-  padding: 8px 11px;
-  border-radius: 12px;
-  background: #fff1f2;
-  border: 1px solid #fecdd3;
-  color: #9f1239;
-  font-size: 0.74rem;
-  font-weight: 700;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-/* Jauge de conformité */
-.rap-jauge {
-  height: 6px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  overflow: hidden;
-}
-
-.rap-jauge span {
-  display: block;
-  width: var(--w, 0%);
-  height: 100%;
-  border-radius: 999px;
-  transform-origin: left;
-  animation: rap-remplit 0.9s var(--spg-ease) both;
-  animation-delay: calc(var(--i, 0) * 65ms + 250ms);
-}
-
-.rap-jauge span.bon { background: linear-gradient(90deg, #0d9488, #34d399); }
-.rap-jauge span.moyen { background: linear-gradient(90deg, #d97706, #fbbf24); }
-.rap-jauge span.faible { background: linear-gradient(90deg, #e11d48, #fb7185); }
-
-/* Score */
-.rap-score {
-  display: inline-block;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.spg-site-pied strong.rap-score {
-  font-size: 0.95rem;
-}
-
-.rap-score.bon { color: var(--spg-vert-fonce); }
-.rap-score.moyen { color: #b45309; }
-.rap-score.faible { color: #be123c; }
-
-.rap-score.gros {
-  font-size: 1.3rem;
-  line-height: 1.15;
-}
-
-/* Lien PDF */
-.rap-pdf-lien {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 13px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  white-space: nowrap;
-  text-decoration: none;
-  color: var(--spg-vert-fonce);
-  background: var(--spg-vert-brume);
-  border: 1px solid var(--spg-bord-vert);
-  transition: background 0.25s, transform 0.35s var(--spg-ressort);
-}
-
-.rap-pdf-lien:hover {
-  background: var(--spg-vert-clair);
-  transform: translateY(-2px);
-}
-
-.rap-pdf-lien:active {
-  transform: scale(0.96);
-}
-
-.rap-pdf-lien:focus-visible {
-  outline: 2px solid var(--spg-vert);
-  outline-offset: 3px;
-}
-
-.rap-note {
-  margin: 18px 4px 0;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--spg-txt2);
-}
-
-/* ---------- Pop-up ---------- */
-
-.modale .rap-badge {
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 800;
-}
-
-.modale .rap-badge.GENERE { background: var(--spg-ambre-clair); color: var(--spg-ambre); }
-.modale .rap-badge.VALIDE { background: var(--spg-vert-clair); color: var(--spg-vert-fonce); }
-.modale .rap-badge.REJETE { background: var(--spg-rouge-clair); color: var(--spg-rouge); }
-
-.modale .sit-infos.rap-infos {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.modale .rap-infos .sit-info {
-  animation: rap-monte 0.45s var(--spg-ease) both;
-  animation-delay: calc(var(--i, 0) * 65ms);
-}
-
-.modale .rap-infos .rap-info-large {
-  grid-column: 1 / -1;
-}
-
-.modale .rap-alerte-rejet {
-  margin-bottom: 14px;
-  padding: 12px 15px;
-  border-radius: 15px;
-  background: #fff1f2;
-  border: 1px solid #fecdd3;
-  color: #9f1239;
-  animation: rap-monte 0.45s var(--spg-ease) both;
-}
-
-.modale .rap-alerte-rejet strong {
-  display: block;
-  margin-bottom: 3px;
-  font-size: 0.72rem;
-  font-weight: 800;
-}
-
-.modale .rap-alerte-rejet p {
-  margin: 0;
-  font-size: 0.84rem;
-  font-weight: 600;
-  line-height: 1.45;
-  white-space: pre-wrap;
-}
-
-.modale a.bouton {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-
-.modale .bouton.rap-pdf {
-  margin-right: auto;
-}
-
-/* Formulaire de rejet */
-.modale .rap-champ {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-bottom: 12px;
-}
-
-.modale .rap-champ label {
-  font-size: 0.74rem;
-  font-weight: 800;
-  color: var(--spg-txt);
-}
-
-.modale .rap-champ textarea {
-  display: block;
-  width: 100%;
-  padding: 10px 13px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  background: #f8fafc;
-  color: var(--spg-txt);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1.5;
-  resize: vertical;
-  transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
-}
-
-.modale .rap-champ textarea:focus {
-  outline: none;
-  background: #ffffff;
-  border-color: var(--spg-vert);
-  box-shadow: 0 0 0 4px var(--spg-vert-clair);
-}
-
-.modale .rap-champ textarea[aria-invalid="true"] {
-  border-color: var(--spg-rouge);
-  box-shadow: 0 0 0 4px var(--spg-rouge-clair);
-}
-
-.modale .rap-aide {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--spg-txt2);
-}
-
-/* ---------- Responsive ---------- */
-
-@media (max-width: 860px) {
+   @keyframes rap-pulse-ambre {
+    0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.5); }
+    100% { box-shadow: 0 0 0 8px rgba(217, 119, 6, 0); }
+  }
+  
+  @keyframes rap-pulse-rouge {
+    0% { box-shadow: 0 0 0 0 rgba(237, 28, 36, 0.45); }
+    100% { box-shadow: 0 0 0 8px rgba(237, 28, 36, 0); }
+  }
+  
+  /* ---------- Segments : 4 au lieu de 3 ---------- */
   .rap-page .spg-pills.rap-pills {
-    overflow-x: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(100%, 640px);
   }
-
-  .modale .sit-infos.rap-infos {
-    grid-template-columns: repeat(2, 1fr);
+  
+  .rap-page .rap-pills .spg-pills-indic {
+    width: calc((100% - 10px) / 4);
   }
-}
-
-@media (max-width: 560px) {
-  .modale .sit-infos.rap-infos {
-    grid-template-columns: 1fr;
+  
+  .rap-point {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
   }
-
-  .modale .bouton.rap-pdf {
-    margin-right: 0;
-    width: 100%;
-    justify-content: center;
+  
+  .rap-point.ambre {
+    background: #d97706;
+    animation: rap-pulse-ambre 1.8s ease-out infinite;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rap-point,
-  .rap-etat::before,
-  .rap-jauge span,
-  .modale .rap-infos .sit-info,
-  .modale .rap-alerte-rejet {
+  
+  .rap-point.rouge {
+    background: var(--spg-rouge);
+    animation: rap-pulse-rouge 1.8s ease-out infinite;
+  }
+  
+  .rap-pills .spg-pill.active .rap-point {
     animation: none;
   }
-}
+  
+  /* ---------- Cartes .spg-rond adaptées aux rapports ---------- */
+  .spg-rond-attente .spg-rond-bande {
+    background: linear-gradient(135deg, #d97706, #b45309);
+  }
+  
+  .spg-etat-attente {
+    color: var(--spg-ambre);
+    background: var(--spg-ambre-pale);
+  }
+  
+  .spg-rond-attente .spg-rond-delai {
+    color: var(--spg-ambre);
+    background: var(--spg-ambre-pale);
+  }
+  
+  /* Score dans le cercle de la carte */
+  .spg-photo.rap-score-cercle {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  
+  .spg-photo.rap-score-cercle.bon {
+    color: var(--spg-vert-fonce);
+    background: var(--spg-vert-pale);
+  }
+  
+  .spg-photo.rap-score-cercle.moyen {
+    color: var(--spg-ambre);
+    background: var(--spg-ambre-pale);
+  }
+  
+  .spg-photo.rap-score-cercle.faible {
+    color: var(--spg-rouge-texte);
+    background: var(--spg-rouge-pale);
+  }
+  
+  .rap-note {
+    margin: 4px 4px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--spg-txt2);
+  }
+  
+  /* ---------- Détail du rapport ---------- */
+  .rap-detail-rejete .sit-goutte-4 {
+    background: rgba(237, 28, 36, 0.55);
+  }
+  
+  .rap-detail-attente .sit-goutte-4 {
+    background: rgba(217, 119, 6, 0.32);
+  }
+  
+  .rap-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  
+  .rap-badge.GENERE { background: var(--spg-ambre-pale); color: var(--spg-ambre); }
+  .rap-badge.VALIDE { background: var(--spg-vert-pale); color: var(--spg-vert-fonce); }
+  .rap-badge.REJETE { background: var(--spg-rouge-pale); color: var(--spg-rouge-texte); }
+  
+  .rap-alerte-rejet {
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--spg-rouge-pale);
+    border: 1px solid var(--spg-rouge-bord);
+    color: var(--spg-rouge-texte);
+  }
+  
+  .rap-alerte-rejet strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  
+  .rap-alerte-rejet p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  
+  /* Anneau du score dans la carte 3D */
+  .rap-anneau-bon .sit-anneau-arc { stroke: var(--spg-vert); }
+  .rap-anneau-moyen .sit-anneau-arc { stroke: #d97706; }
+  .rap-anneau-faible .sit-anneau-arc { stroke: var(--spg-rouge); }
+  
+  .rap-score { font-weight: 800; }
+  .rap-score.bon { color: var(--spg-vert-fonce); }
+  .rap-score.moyen { color: var(--spg-ambre); }
+  .rap-score.faible { color: var(--spg-rouge-texte); }
+  
+  /* ---------- Pivot 3D de la carte (rejet au dos, identique .ctl-pivot) ---------- */
+  .rap-pivot {
+    display: grid;
+    width: 100%;
+    max-width: 450px;
+    transform-style: preserve-3d;
+    transition: transform 0.8s var(--spg-ease);
+  }
+  
+  .rap-pivot.retournee {
+    transform: rotateY(180deg);
+  }
+  
+  .rap-face {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  
+  .rap-face-avant {
+    transition: visibility 0s 0.25s;
+  }
+  
+  .rap-face-arriere {
+    transform: rotateY(180deg);
+    visibility: hidden;
+    transition: visibility 0s 0.25s;
+  }
+  
+  .rap-pivot.retournee .rap-face-avant { visibility: hidden; }
+  .rap-pivot.retournee .rap-face-arriere { visibility: visible; }
+  
+  /* Dos de la carte : formulaire de rejet façon .ctl-dos */
+  .rap-dos {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: 22px;
+    border-radius: var(--spg-r-xl);
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--spg-rouge-bord);
+    border-top: 8px solid var(--spg-rouge);
+    box-shadow: 0 24px 40px -26px rgba(196, 18, 26, 0.35);
+  }
+  
+  .rap-dos h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--spg-txt);
+  }
+  
+  .rap-champ {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  
+  .rap-champ label {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--spg-txt);
+  }
+  
+  .rap-champ textarea {
+    display: block;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--spg-bord);
+    border-radius: var(--spg-r-m);
+    background: var(--spg-doux);
+    color: var(--spg-txt);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  
+  .rap-champ textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--spg-vert);
+  }
+  
+  .rap-champ textarea[aria-invalid="true"] {
+    border-color: var(--spg-rouge);
+    background: var(--spg-rouge-pale);
+  }
+  
+  .rap-aide {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--spg-txt2);
+  }
+  
+  .rap-erreur-texte {
+    margin: 0;
+    color: var(--spg-rouge-texte);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  
+  .rap-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  
+  .sit-btn-enregistrer.rap-btn-rejet {
+    background: var(--spg-rouge);
+  }
+  
+  .sit-btn-enregistrer.rap-btn-rejet:hover:not(:disabled) {
+    background: var(--spg-rouge-texte);
+  }
+  
+  /* ---------- Responsive ---------- */
+  @media (max-width: 560px) {
+    .rap-page .spg-pills.rap-pills {
+      grid-template-columns: 1fr 1fr;
+      border-radius: var(--spg-r-xl);
+    }
+  
+    .rap-page .rap-pills .spg-pills-indic {
+      display: none;
+    }
+  
+    .rap-page .rap-pills .spg-pill.active {
+      background: #ffffff;
+    }
+  
+    .rap-actions {
+      flex-direction: column-reverse;
+    }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .rap-point,
+    .rap-pivot,
+    .rap-face {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+  
+  
+  /* ============================================================
+     En-tête aligné sur Grilles / Partenaires : filtres à gauche,
+     barre recherche en verre à droite (styles .spg-barre dans ../Sites/Sites.css).
+     Les couleurs ne changent pas.
+     ============================================================ */
+  .rap-page .spg-filtres-zone {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }

@@ -1,0 +1,162 @@
+/* Page Contrôleurs : vert transparent (verre) + pylônes visibles + texte noir */
+
+/* ---------- Pylônes directement sur la page ---------- */
+.ctl-page {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+  
+  .ctl-page::before {
+    content: "";
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: min(48vw, 620px);
+    height: min(88vh, 920px);
+    background: url("/fond-pylones.svg") no-repeat right bottom / contain;
+    opacity: 0.6;
+    pointer-events: none;
+    z-index: -1;
+  }
+  
+  @media (max-width: 860px) {
+    .ctl-page::before {
+      width: 80vw;
+      height: 60vh;
+      opacity: 0.35;
+    }
+  }
+  
+  /* ---------- En-tête : verre vert transparent ---------- */
+  .ctl-page .ctl-entete {
+    background: linear-gradient(135deg, rgba(0, 122, 61, 0.12), rgba(0, 122, 61, 0.04));
+    border: 1px solid rgba(0, 122, 61, 0.25);
+    -webkit-backdrop-filter: blur(6px) saturate(140%);
+    backdrop-filter: blur(6px) saturate(140%);
+    box-shadow: 0 8px 28px rgba(0, 122, 61, 0.08);
+  }
+  
+  .ctl-page .ctl-bulle {
+    background: rgba(0, 122, 61, 0.1);
+    opacity: 0.7;
+  }
+  
+  /* ---------- Texte en noir (jamais blanc) ---------- */
+  .ctl-page .ctl-entete,
+  .ctl-page .ctl-entete h1,
+  .ctl-page .ctl-entete p,
+  .ctl-page .ctl-entete h2,
+  .ctl-page .ctl-filtres button,
+  .ctl-page .ctl-filtres button span,
+  .ctl-page .ctl-recherche,
+  .ctl-page .ctl-recherche input,
+  .ctl-page .ctl-groupe h2,
+  .ctl-page .ctl-groupe h2 span,
+  .ctl-page .ctl-rond-nom,
+  .ctl-page .ctl-rond-delai,
+  .ctl-page .ctl-detail h1,
+  .ctl-page .ctl-detail p,
+  .ctl-page .ctl-detail dt,
+  .ctl-page .ctl-detail dd,
+  .ctl-page .ctl-contact,
+  .ctl-page .ctl-contact span,
+  .ctl-page .ctl-cv small,
+  .ctl-page .ctl-cv strong,
+  .ctl-page .ctl-cv-titre,
+  .ctl-page .ctl-cv-vide p,
+  .ctl-page .ctl-anneau-texte b,
+  .ctl-page .ctl-anneau-texte span,
+  .ctl-page .ctl-vide {
+    color: #111111;
+  }
+  
+  .ctl-page .ctl-recherche input::placeholder {
+    color: #4b5563;
+  }
+  
+  .ctl-page .ctl-detail p,
+  .ctl-page .ctl-detail small,
+  .ctl-page .ctl-cv small {
+    color: #343434;
+  }
+  
+  /* ---------- Filtres et recherche ---------- */
+  .ctl-page .ctl-recherche {
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid #e5e7eb;
+  }
+  
+  .ctl-page .ctl-filtres {
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(0, 122, 61, 0.2);
+  }
+
+  .ctl-page .ctl-filtres-indic {
+    background: #ffffff;
+    box-shadow: 0 8px 18px -8px rgba(0, 40, 20, 0.25), inset 0 -2px 4px rgba(0, 122, 61, 0.12);
+  }
+
+  .ctl-page .ctl-filtres button[aria-pressed="true"] {
+    color: #007a3d;
+  }
+
+  .ctl-page .ctl-filtres button[aria-pressed="true"] span {
+    background: #007a3d;
+    color: #ffffff;
+  }
+  
+  /* ---------- Détail : verre vert léger pour laisser voir les pylônes ---------- */
+  .ctl-page .ctl-detail {
+    background: linear-gradient(135deg, rgba(0, 122, 61, 0.08), rgba(255, 255, 255, 0.35));
+    border: 1px solid rgba(0, 122, 61, 0.22);
+    -webkit-backdrop-filter: blur(4px) saturate(140%);
+    backdrop-filter: blur(4px) saturate(140%);
+  }
+  
+  .ctl-page .ctl-stat,
+  .ctl-page .ctl-contact {
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid #e5e7eb;
+  }
+  
+  /* Carte professionnelle : verre clair, texte noir */
+  .ctl-page .ctl-cv {
+    background: linear-gradient(135deg, rgba(0, 122, 61, 0.14), rgba(255, 255, 255, 0.5));
+    border: 1px solid rgba(0, 122, 61, 0.25);
+  }
+  
+  /* ---------- Listes : très transparentes, pylônes bien visibles ---------- */
+  .ctl-page .ctl-groupe {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(0, 122, 61, 0.18);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  
+  .ctl-page .ctl-rond {
+    background: rgba(255, 255, 255, 0.28);
+    border: 1px solid rgba(0, 122, 61, 0.15);
+    box-shadow: none;
+    -webkit-backdrop-filter: blur(1px);
+    backdrop-filter: blur(1px);
+  }
+  
+  .ctl-page .ctl-rond:hover,
+  .ctl-page .ctl-rond:focus-visible {
+    background: rgba(255, 255, 255, 0.5);
+  }
+  
+  /* ---------- Dos de la carte (formulaire) ---------- */
+  .ctl-page .ctl-dos {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(0, 122, 61, 0.2);
+  }
+  
+  .ctl-page .ctl-dos h2,
+  .ctl-page .ctl-champ span {
+    color: #111111;
+  }

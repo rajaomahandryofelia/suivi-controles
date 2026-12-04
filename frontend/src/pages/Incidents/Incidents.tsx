@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { CSSProperties, KeyboardEvent as ToucheReact } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
+import BoutonRetour from "../../components/BoutonRetour";
 import Notification from "../../components/layout/Notification";
 import { AttenteCentre } from "../../components/joge/Progression";
 
@@ -18,19 +20,12 @@ import type {
   DonneesIncident,
   DonneesRetablissement,
   Incident,
-  ModePanneau,
   SiteChoix,
 } from "./types";
 
-// Même pop-up et mêmes styles de base que la page Sites
 import Modale from "../Sites/Modale";
 import "../Sites/Sites.css";
 import "./incidents.css";
-
-interface EtatPanneau {
-  mode: ModePanneau;
-  incident?: Incident;
-}
 
 interface EtatNotification {
   cle: number;
@@ -38,14 +33,8 @@ interface EtatNotification {
   texte: string;
 }
 
-// Durée minimale d'affichage de l'écran d'attente
 const DUREE_MINI_ATTENTE = 1000;
-
-const indice = (i: number) => ({ "--i": i }) as CSSProperties;
-
-const pause = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
-
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const ENTETE_FICHIER = { headers: { "Content-Type": "multipart/form-data" } };
 
 async function envoyerPiece(idIncident: number, fichier: File) {
@@ -54,8 +43,131 @@ async function envoyerPiece(idIncident: number, fichier: File) {
   await api.post(`/incidents/${idIncident}/pieces/`, donnees, ENTETE_FICHIER);
 }
 
+function initialesSite(nom: string): string {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "?";
+  if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+  return `${mots[0].charAt(0)}${mots[1].charAt(0)}`.toUpperCase();
+}
+
+function Svg({ taille = 16, epaisseur = 2.4, children }: { taille?: number; epaisseur?: number; children: ReactNode }) {
+  return (
+    <svg
+      width={taille}
+      height={taille}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={epaisseur}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+function IconeEtatIncident({ enCours }: { enCours: boolean }) {
+  return (
+    <Svg taille={14} epaisseur={2.6}>
+      {enCours ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5M12 16h.01" />
+        </>
+      ) : (
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      )}
+    </Svg>
+  );
+}
+
+// ---------- Dynamic Island ----------
+
+function IleIncidents({ enCours, chargement }: { enCours: Incident[]; chargement: boolean }) {
+  const [ouverte, setOuverte] = useState(false);
+  const deploye = ouverte && enCours.length > 0;
+  const n = enCours.length;
+
+  const texte = chargement
+    ? "Chargement…"
+    : n > 0
+      ? `${n} incident${n > 1 ? "s" : ""} en cours`
+      : "Aucun incident en cours";
+
+  return (
+    <div className={`sit-ile${deploye ? " ouverte" : ""}`} onKeyDown={(e) => e.key === "Escape" && setOuverte(false)}>
+      <button type="button" className="sit-ile-tete" onClick={() => setOuverte((o) => !o)} aria-expanded={deploye}>
+        <span className={`sit-ile-point${n > 0 ? " alerte" : ""}`} aria-hidden="true" />
+        <span key={texte} className="sit-ile-texte" role="status">
+          {texte}
+        </span>
+        {n > 0 && <span className="sit-ile-chevron" aria-hidden="true" />}
+      </button>
+
+      <div className="sit-ile-corps">
+        <ul>
+          {enCours.map((inc) => (
+            <li key={inc.id}>
+              <Link to={`?id=${inc.id}`} onClick={() => setOuverte(false)}>
+                <span className="spg-photo" aria-hidden="true">
+                  {initialesSite(inc.site_nom)}
+                </span>
+                <strong>{inc.site_nom}</strong>
+                <span>{formaterDuree(inc.duree_minutes)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Badge cliquable (identique à Rond dans ListeControleurs) ----------
+
+function RondIncident({ inc, rang }: { inc: Incident; rang: number }) {
+  const enCours = inc.statut === "EN_COURS";
+  const classeEtat = enCours ? "alerte" : "valide";
+
+  return (
+    <li style={{ "--i": Math.min(rang, 14) } as CSSProperties}>
+      <Link
+        to={`?id=${inc.id}`}
+        className={`spg-rond spg-rond-${classeEtat}`}
+        aria-label={`${inc.type_libelle}, ${inc.site_nom}, ${inc.statut_libelle}`}
+        title={`${inc.site_nom} · ${inc.type_libelle} · Début le ${formaterDateHeure(inc.date_debut)}`}
+      >
+        <span className="spg-rond-bande" aria-hidden="true" />
+        <span className="spg-rond-cercle">
+          <span className={`spg-photo inc-gravite-cercle ${inc.gravite}`} aria-hidden="true">
+            {initialesSite(inc.site_nom)}
+          </span>
+          <span className={`spg-etat spg-etat-${classeEtat}`} aria-hidden="true">
+            <IconeEtatIncident enCours={enCours} />
+          </span>
+        </span>
+        <span className="spg-rond-nom">{inc.site_nom}</span>
+        <span className="spg-rond-sub">
+          {inc.type_libelle} · {inc.service_libelle}
+        </span>
+        <span className="spg-rond-delai">
+          {enCours ? formaterDuree(inc.duree_minutes) : inc.statut_libelle}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+// ---------- Page ----------
+
 export default function Incidents() {
   const { estDirecteur, utilisateur } = useAuth();
+  const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const idOuvert = params.get("id");
 
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [sites, setSites] = useState<SiteChoix[]>([]);
@@ -65,13 +177,10 @@ export default function Incidents() {
   const [segment, setSegment] = useState("");
   const [recherche, setRecherche] = useState("");
 
-  const [panneau, setPanneau] = useState<EtatPanneau | null>(null);
-  const [ouvert, setOuvert] = useState(false);
+  const [creerOuvert, setCreerOuvert] = useState(false);
+  const [modaleMontee, setModaleMontee] = useState(false);
 
-  const [notification, setNotification] = useState<EtatNotification | null>(
-    null
-  );
-
+  const [notification, setNotification] = useState<EtatNotification | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [issue, setIssue] = useState<"ok" | "echec">("ok");
   const [libelleTache, setLibelleTache] = useState("");
@@ -81,11 +190,8 @@ export default function Incidents() {
   }, []);
   const fermerNotification = useCallback(() => setNotification(null), []);
 
-  // Fermer le pop-up avec son animation de sortie
-  const retourListe = useCallback(() => setOuvert(false), []);
-  const apresSortie = useCallback(() => setPanneau(null), []);
-
-  // ---- Chargement des données (synchronisées avec le backend) ----
+  const fermerModale = useCallback(() => setCreerOuvert(false), []);
+  const apresSortie = useCallback(() => setModaleMontee(false), []);
 
   const chargerIncidents = useCallback(async (silencieux = false) => {
     try {
@@ -104,7 +210,7 @@ export default function Incidents() {
       const reponse = await api.get("/referentiels/sites/");
       setSites((reponse.data as SiteChoix[]).filter((s) => s.est_actif));
     } catch {
-      // Silencieux : la liste des incidents reste utilisable
+      // Silencieux
     }
   }, []);
 
@@ -113,7 +219,10 @@ export default function Incidents() {
     chargerSites();
   }, [chargerIncidents, chargerSites]);
 
-  // Rafraîchissement automatique : toutes les 30 s et au retour sur l'onglet
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [idOuvert]);
+
   useEffect(() => {
     const rafraichir = () => {
       if (document.visibilityState === "visible") chargerIncidents(true);
@@ -128,18 +237,13 @@ export default function Incidents() {
     };
   }, [chargerIncidents]);
 
-  // ---- Opérations avec écran d'attente central ----
-
   async function executer(libelle: string, action: () => Promise<void>) {
     const debut = Date.now();
-
     setLibelleTache(libelle);
     setIssue("ok");
     setOccupe(true);
-
     try {
       await action();
-
       const reste = DUREE_MINI_ATTENTE - (Date.now() - debut);
       if (reste > 0) await pause(reste);
     } catch (e) {
@@ -150,8 +254,6 @@ export default function Incidents() {
     }
   }
 
-  // Déclare l'incident puis envoie les preuves choisies. Une erreur de déclaration
-  // remonte au formulaire, qui l'affiche.
   async function declarer(donnees: DonneesIncident, fichiers: File[]) {
     let echecs = 0;
 
@@ -173,15 +275,13 @@ export default function Incidents() {
     if (echecs > 0) {
       notifier(
         "erreur",
-        `L'incident a été déclaré, mais ${echecs} fichier${
-          echecs > 1 ? "s n'ont" : " n'a"
-        } pas pu être envoyé${echecs > 1 ? "s" : ""}.`
+        `L'incident a été déclaré, mais ${echecs} fichier${echecs > 1 ? "s n'ont" : " n'a"} pas pu être envoyé${echecs > 1 ? "s" : ""}.`
       );
     } else {
       notifier("succes", "L'incident a été déclaré.");
     }
 
-    retourListe();
+    fermerModale();
   }
 
   async function retablir(id: number, donnees: DonneesRetablissement) {
@@ -192,10 +292,7 @@ export default function Incidents() {
       });
       notifier("succes", "L'incident a été marqué comme rétabli.");
     } catch (e) {
-      notifier(
-        "erreur",
-        messageErreur(e, "Impossible de rétablir l'incident.")
-      );
+      notifier("erreur", messageErreur(e, "Impossible de rétablir l'incident."));
     }
   }
 
@@ -216,17 +313,10 @@ export default function Incidents() {
     if (echecs > 0) {
       notifier(
         "erreur",
-        `${echecs} fichier${echecs > 1 ? "s" : ""} n'${
-          echecs > 1 ? "ont" : "a"
-        } pas pu être envoyé${echecs > 1 ? "s" : ""}.`
+        `${echecs} fichier${echecs > 1 ? "s" : ""} n'${echecs > 1 ? "ont" : "a"} pas pu être envoyé${echecs > 1 ? "s" : ""}.`
       );
     } else {
-      notifier(
-        "succes",
-        fichiers.length > 1
-          ? "Les preuves ont été ajoutées."
-          : "La preuve a été ajoutée."
-      );
+      notifier("succes", fichiers.length > 1 ? "Les preuves ont été ajoutées." : "La preuve a été ajoutée.");
     }
   }
 
@@ -237,399 +327,274 @@ export default function Incidents() {
         await chargerIncidents(true);
       });
       notifier("succes", "L'incident a été supprimé.");
-      retourListe();
+      navigate(pathname);
     } catch (e) {
-      notifier(
-        "erreur",
-        messageErreur(e, "Impossible de supprimer l'incident.")
-      );
+      notifier("erreur", messageErreur(e, "Impossible de supprimer l'incident."));
     }
   }
 
-  // ---- Pop-up ----
-
-  function ouvrir(mode: ModePanneau, incident?: Incident) {
-    if (mode === "creer") chargerSites();
-    setPanneau({ mode, incident });
-    setOuvert(true);
+  function ouvrirCreation() {
+    chargerSites();
+    setModaleMontee(true);
+    setCreerOuvert(true);
   }
 
-  function surTouche(e: ToucheReact<HTMLElement>, incident: Incident) {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      ouvrir("voir", incident);
-    }
-  }
-
-  // L'incident affiché dans le pop-up suit toujours la dernière version reçue
-  const incidentOuvert = panneau?.incident
-    ? incidents.find((i) => i.id === panneau.incident?.id) ?? panneau.incident
-    : undefined;
-
-  let titreModale = "";
-  let sousTitreModale: string | undefined;
-
-  if (panneau?.mode === "creer") {
-    titreModale = "Déclarer un incident";
-    sousTitreModale = "Signalez une interruption ou une panne sur un site.";
-  } else if (incidentOuvert) {
-    titreModale = incidentOuvert.type_libelle;
-    sousTitreModale = `${incidentOuvert.site_nom} · ${formaterDateHeure(
-      incidentOuvert.date_debut
-    )}`;
-  }
-
-  // ---- Filtrage et tri ----
-
-  const nombrePour = (valeur: string) =>
-    valeur
-      ? incidents.filter((i) => i.statut === valeur).length
-      : incidents.length;
+  const courant = incidents.find((i) => String(i.id) === idOuvert) ?? null;
 
   const terme = recherche.trim().toLowerCase();
 
-  // Les incidents en cours d'abord, puis les plus récents
+  const filtreTexte = useMemo(
+    () =>
+      incidents.filter(
+        (i) =>
+          !terme ||
+          [
+            i.site_nom,
+            i.type_libelle,
+            i.service_libelle,
+            i.element_description ?? "",
+            i.cause_supposee ?? "",
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(terme)
+      ),
+    [incidents, terme]
+  );
+
+  const nombrePour = (valeur: string) =>
+    valeur ? filtreTexte.filter((i) => i.statut === valeur).length : filtreTexte.length;
+
   const visibles = useMemo(
     () =>
-      incidents
+      filtreTexte
         .filter((i) => !segment || i.statut === segment)
-        .filter(
-          (i) =>
-            !terme ||
-            [
-              i.site_nom,
-              i.type_libelle,
-              i.service_libelle,
-              i.element_description ?? "",
-              i.cause_supposee ?? "",
-            ]
-              .join(" ")
-              .toLowerCase()
-              .includes(terme)
-        )
         .sort((a, b) => {
           if (a.statut !== b.statut) return a.statut === "EN_COURS" ? -1 : 1;
           return b.date_debut.localeCompare(a.date_debut);
         }),
-    [incidents, segment, terme]
+    [filtreTexte, segment]
   );
 
-  const nombreEnCours = nombrePour("EN_COURS");
+  const groupes = [
+    {
+      id: "surveiller",
+      titre: "En cours",
+      membres: visibles.filter((i) => i.statut === "EN_COURS"),
+    },
+    {
+      id: "valides",
+      titre: "Rétablis",
+      membres: visibles.filter((i) => i.statut !== "EN_COURS"),
+    },
+  ].filter((g) => g.membres.length > 0);
+
+  const incidentsEnCours = useMemo(
+    () =>
+      incidents
+        .filter((i) => i.statut === "EN_COURS")
+        .sort((a, b) => b.date_debut.localeCompare(a.date_debut)),
+    [incidents]
+  );
+
+  const nombreEnCours = incidentsEnCours.length;
   const total = incidents.length;
   const filtresActifs = recherche.trim() !== "" || segment !== "";
   const indexSegment = Math.max(
     0,
     SEGMENTS.findIndex((s) => s.valeur === segment)
   );
-
-  function reinitialiser() {
-    setRecherche("");
-    setSegment("");
-  }
-
   const prenom = utilisateur?.first_name || utilisateur?.username || "";
 
   return (
     <div className="spg-page inc-page">
-      {/* En-tête */}
-      <header className="spg-topbar">
-        <div className="spg-topbar-left">
-          <div className="spg-pastille">
-            <span className="spg-dot" />
-            Suivi en direct · {total} incident{total > 1 ? "s" : ""}
+      {idOuvert ? (
+        <>
+          <div className="sit-ile-zone">
+            <IleIncidents enCours={incidentsEnCours} chargement={chargement} />
+          </div>
+          <div className="sit-retour">
+            <BoutonRetour vers={pathname} texte="Retour aux incidents" />
+          </div>
+        </>
+      ) : (
+        <header className="spg-entete">
+          <div className="spg-bulles" aria-hidden="true">
+            <span className="spg-bulle spg-bulle-1" />
+            <span className="spg-bulle spg-bulle-2" />
           </div>
 
-          <h1 className="spg-titre">Registre des incidents</h1>
+          <div className="spg-entete-haut">
+            <div>
+              <h1 className="spg-titre">Incidents</h1>
+              {!chargement && !erreur && (
+                <p className="spg-sous-titre">
+                  {total} incident{total > 1 ? "s" : ""} · Bonjour, {prenom}
+                </p>
+              )}
+            </div>
 
-          <p className="spg-sous-titre">
-            Bonjour, {prenom} — suivez les interruptions de diffusion, de leur
-            début jusqu'au rétablissement.
-          </p>
-        </div>
-
-        <div className="spg-topbar-right">
-          {filtresActifs && (
-            <button
-              type="button"
-              className="spg-btn-verre"
-              onClick={reinitialiser}
-            >
-              Réinitialiser
-            </button>
-          )}
-
-          {nombreEnCours > 0 && (
-            <button
-              type="button"
-              className="spg-btn-stats"
-              onClick={() => setSegment("EN_COURS")}
-            >
-              En cours
-              <span className="spg-btn-stats-badge">{nombreEnCours}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="spg-btn-primaire"
-            onClick={() => ouvrir("creer")}
-          >
-            Déclarer un incident
-
-            <span className="spg-btn-icone">
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </span>
-          </button>
-        </div>
-      </header>
-
-      {/* Recherche et filtres */}
-      <div className="spg-toolbar" style={indice(1)}>
-        <label className="spg-recherche">
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
-
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Rechercher un site, un type d'incident, un service…"
-          />
-
-          <span className="spg-compte">
-            {visibles.length} résultat{visibles.length > 1 ? "s" : ""}
-          </span>
-        </label>
-
-        {/* Segments par statut */}
-        <div
-          className="spg-pills inc-pills"
-          style={
-            { "--n": indexSegment, "--nb": SEGMENTS.length } as CSSProperties
-          }
-          role="group"
-          aria-label="Filtrer les incidents"
-        >
-          <span className="spg-pills-indic" />
-
-          {SEGMENTS.map((s) => (
-            <button
-              type="button"
-              key={s.valeur || "tous"}
-              aria-pressed={segment === s.valeur}
-              className={`spg-pill${segment === s.valeur ? " active" : ""}`}
-              onClick={() => setSegment(s.valeur)}
-            >
-              {s.libelle}
-
-              {s.valeur === "EN_COURS" && nombreEnCours > 0 && (
-                <span
-                  className="inc-point"
-                  aria-label="Il y a des incidents en cours"
-                />
+            <div className="spg-topbar-right">
+              {filtresActifs && (
+                <button
+                  type="button"
+                  className="spg-btn-verre"
+                  onClick={() => {
+                    setRecherche("");
+                    setSegment("");
+                  }}
+                >
+                  Réinitialiser
+                </button>
               )}
 
-              <small>{nombrePour(s.valeur)}</small>
-            </button>
+              {nombreEnCours > 0 && (
+                <button
+                  type="button"
+                  className="spg-btn-stats"
+                  onClick={() => setSegment("EN_COURS")}
+                >
+                  En cours
+                  <span className="spg-btn-stats-badge">{nombreEnCours}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="sit-ile-zone">
+            <IleIncidents enCours={incidentsEnCours} chargement={chargement} />
+          </div>
+
+          <div className="spg-filtres-zone">
+            <div
+              className="spg-pills inc-pills"
+              style={{ "--n": indexSegment, "--nb": SEGMENTS.length } as CSSProperties}
+              role="group"
+              aria-label="Filtrer les incidents"
+            >
+              <span className="spg-pills-indic" aria-hidden="true" />
+              {SEGMENTS.map((s) => (
+                <button
+                  type="button"
+                  key={s.valeur || "tous"}
+                  aria-pressed={segment === s.valeur}
+                  className={`spg-pill${segment === s.valeur ? " active" : ""}`}
+                  onClick={() => setSegment(s.valeur)}
+                >
+                  {s.libelle}
+                  {s.valeur === "EN_COURS" && nombreEnCours > 0 && (
+                    <span className="inc-point" aria-label="Il y a des incidents en cours" />
+                  )}
+                  <small>{nombrePour(s.valeur)}</small>
+                </button>
+              ))}
+            </div>
+
+            <div className="spg-barre">
+              <label className="spg-recherche">
+                <Svg taille={18} epaisseur={2}>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </Svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Site, type, service…"
+                  aria-label="Rechercher un incident"
+                />
+              </label>
+              <button
+                type="button"
+                className="spg-ajouter"
+                onClick={ouvrirCreation}
+                aria-label="Déclarer un incident"
+                title="Déclarer un incident"
+              >
+                <Svg taille={20} epaisseur={2.8}>
+                  <path d="M12 5v14M5 12h14" />
+                </Svg>
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
+
+      {erreur && (
+        <div className="spg-erreur" role="alert">
+          {erreur}
+          <button type="button" onClick={() => chargerIncidents()}>
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {chargement ? (
+        <div className="spg-squelettes" aria-busy="true" aria-label="Chargement des incidents">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className="spg-sq" />
           ))}
         </div>
-      </div>
-
-      {/* Grille des incidents */}
-      <section className="spg-main">
-        {erreur && (
-          <div className="spg-erreur" role="alert">
-            {erreur}
-
-            <button type="button" onClick={() => chargerIncidents()}>
-              Réessayer
-            </button>
-          </div>
-        )}
-
-        {chargement ? (
-          <div
-            className="spg-grille"
-            aria-busy="true"
-            aria-label="Chargement des incidents"
-          >
-            {Array.from({ length: 6 }, (_, i) => (
-              <div className="spg-squelette" key={i} style={indice(i)}>
-                <span className="l1" />
-                <span className="l2" />
-                <span className="l3" />
-              </div>
-            ))}
-          </div>
-        ) : visibles.length === 0 ? (
+      ) : idOuvert ? (
+        courant ? (
+          <DetailIncident
+            key={courant.id}
+            incident={courant}
+            estDirecteur={estDirecteur}
+            onRetablir={(donnees) => retablir(courant.id, donnees)}
+            onAjouterPreuves={(fichiers) => ajouterPreuves(courant.id, fichiers)}
+            onSupprimer={() => supprimer(courant.id)}
+          />
+        ) : (
+          !erreur && (
+            <div className="spg-vide">
+              <strong>Incident introuvable</strong>
+            </div>
+          )
+        )
+      ) : groupes.length === 0 ? (
+        !erreur && (
           <div className="spg-vide">
             <strong>Aucun incident trouvé</strong>
-
             <p>
               {incidents.length === 0
                 ? "Aucun incident enregistré. Utilisez « Déclarer un incident » pour en signaler un."
                 : "Essayez un autre mot-clé ou changez de filtre."}
             </p>
           </div>
-        ) : (
-          <div className="spg-grille">
-            {visibles.map((inc, i) => {
-              const enCours = inc.statut === "EN_COURS";
-              const nbPreuves = inc.pieces_jointes?.length ?? 0;
+        )
+      ) : (
+        groupes.map((g) => (
+          <section key={g.id} className={`spg-groupe spg-groupe-${g.id}`}>
+            <h2>
+              {g.titre} <span>{g.membres.length}</span>
+            </h2>
+            <ul>
+              {g.membres.map((inc, i) => (
+                <RondIncident key={inc.id} inc={inc} rang={i} />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
 
-              return (
-                <div
-                  key={inc.id}
-                  className={`spg-site inc-carte${enCours ? " en-cours" : ""}`}
-                  style={indice(Math.min(i, 12))}
-                  onClick={() => ouvrir("voir", inc)}
-                  onKeyDown={(e) => surTouche(e, inc)}
-                  role="button"
-                  tabIndex={0}
-                >
-                  {/* En-tête de la carte */}
-                  <div className="spg-site-haut">
-                    <span className={`inc-gravite ${inc.gravite}`}>
-                      {inc.gravite_libelle}
-                    </span>
-
-                    <span className={`inc-etat ${inc.statut}`}>
-                      {inc.statut_libelle}
-                    </span>
-                  </div>
-
-                  {/* Informations principales */}
-                  <div className="spg-site-corps">
-                    <h3>{inc.type_libelle}</h3>
-
-                    <p>
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
-                        <circle cx="12" cy="10" r="2.5" />
-                      </svg>
-                      {inc.site_nom} · {inc.service_libelle}
-                    </p>
-
-                    <p>
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 7v5l3 2" />
-                      </svg>
-                      Début le {formaterDateHeure(inc.date_debut)}
-                    </p>
-
-                    {inc.est_recurrent && (
-                      <div className="inc-puces">
-                        <span className="inc-recurrent">Récurrent</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Pied de la carte */}
-                  <div className="spg-site-pied">
-                    <div>
-                      <span>
-                        {enCours ? "Durée jusqu'à maintenant" : "Durée"}
-                      </span>
-
-                      <strong>{formaterDuree(inc.duree_minutes)}</strong>
-                    </div>
-
-                    <span
-                      className={`inc-preuves-nb${nbPreuves > 0 ? " avec" : ""}`}
-                      title="Preuves jointes"
-                    >
-                      {nbPreuves} preuve{nbPreuves > 1 ? "s" : ""}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Pop-up : déclaration et détail */}
-      {panneau && (
+      {modaleMontee && (
         <Modale
-          ouvert={ouvert}
-          titre={titreModale}
-          sousTitre={sousTitreModale}
-          largeur={panneau.mode === "voir" ? 900 : 720}
+          ouvert={creerOuvert}
+          titre="Déclarer un incident"
+          sousTitre="Signalez une interruption ou une panne sur un site."
+          largeur={720}
           bloque={occupe}
-          onDemandeFermer={retourListe}
+          onDemandeFermer={fermerModale}
           onSortie={apresSortie}
         >
-          <div className="modale-anim" key={panneau.mode}>
-            {panneau.mode === "creer" && (
-              <FormulaireIncident
-                sites={sites}
-                onEnvoyer={declarer}
-                onAnnuler={retourListe}
-              />
-            )}
-
-            {panneau.mode === "voir" && incidentOuvert && (
-              <DetailIncident
-                incident={incidentOuvert}
-                estDirecteur={estDirecteur}
-                onRetablir={(donnees) => retablir(incidentOuvert.id, donnees)}
-                onAjouterPreuves={(fichiers) =>
-                  ajouterPreuves(incidentOuvert.id, fichiers)
-                }
-                onSupprimer={() => supprimer(incidentOuvert.id)}
-                onFermer={retourListe}
-              />
-            )}
+          <div className="modale-anim">
+            <FormulaireIncident sites={sites} onEnvoyer={declarer} onAnnuler={fermerModale} />
           </div>
         </Modale>
       )}
 
-      {/* Écran d'attente central */}
-      <AttenteCentre
-        actif={occupe}
-        libelle={libelleTache}
-        succes={issue === "ok"}
-      />
+      <AttenteCentre actif={occupe} libelle={libelleTache} succes={issue === "ok"} />
 
       {notification && (
         <Notification

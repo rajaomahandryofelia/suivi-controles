@@ -9,8 +9,10 @@ import {
   NOM_MINISTERE,
   NOM_INSTITUTION,
   NOM_APPLICATION,
-  URL_LOGO,
 } from "./identite";
+
+// Logo placé dans `public/` : on le référence par son chemin, sans import
+const LOGO_ORTM = `${import.meta.env.BASE_URL}ORTM.jpeg`;
 
 const ACCROCHE =
   "Un espace sécurisé pour piloter les missions de contrôle des sites, du terrain jusqu'au rapport.";
@@ -53,8 +55,8 @@ export default function PanneauInstitutionnel() {
         {logoDisponible && (
           <img
             className="cnx-logo"
-            src={URL_LOGO}
-            alt={`Logo – ${NOM_MINISTERE}`}
+            src={LOGO_ORTM}
+            alt="Logo de l'ORTM"
             onError={() => setLogoDisponible(false)}
           />
         )}

@@ -6,9 +6,9 @@ interface Props {
   titre: string;
   sousTitre?: string;
   largeur?: number;
-  bloque?: boolean; // Empêche la fermeture si une action est en cours
+  bloque?: boolean;
   onDemandeFermer: () => void;
-  onSortie: () => void; // Appelé quand l'animation de fermeture est terminée
+  onSortie: () => void;
   children: ReactNode;
 }
 
@@ -25,13 +25,11 @@ export default function Modale({
   const [sortie, setSortie] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  // Gérer l'état de sortie pour lancer l'animation avant de démonter
   useEffect(() => {
     if (!ouvert) setSortie(true);
     else setSortie(false);
   }, [ouvert]);
 
-  // Fermer avec la touche Échap
   useEffect(() => {
     function surTouche(e: KeyboardEvent) {
       if (e.key === "Escape" && !bloque && ouvert) {
@@ -42,7 +40,6 @@ export default function Modale({
     return () => window.removeEventListener("keydown", surTouche);
   }, [bloque, ouvert, onDemandeFermer]);
 
-  // Focus sur la modale à l'ouverture
   useEffect(() => {
     if (ouvert && ref.current) {
       ref.current.focus();
@@ -68,11 +65,14 @@ export default function Modale({
         style={{ "--largeur": `${largeur}px` } as CSSProperties}
         ref={ref}
         tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modale-titre-principal"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modale-tete">
           <div className="modale-titres">
-            <h2>{titre}</h2>
+            <h2 id="modale-titre-principal">{titre}</h2>
             {sousTitre && <p>{sousTitre}</p>}
           </div>
           <button
@@ -90,15 +90,13 @@ export default function Modale({
               stroke="currentColor"
               strokeWidth="2.5"
               strokeLinecap="round"
+              aria-hidden="true"
             >
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
         </div>
-        <div className="modale-corps">
-          {/* Le contenu passe ici (Formulaire ou Détail) */}
-          {children}
-        </div>
+        <div className="modale-corps">{children}</div>
       </div>
     </div>
   );

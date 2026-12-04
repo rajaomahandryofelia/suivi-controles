@@ -5,12 +5,12 @@
    ============================================================ */
 
    .ctl-page {
-    --ctl-vert: var(--ortm-vert, #007a3d);
-    --ctl-vert-fonce: var(--ortm-vert-fonce, #00612f);
-    --ctl-fond-vert: #e3efe8;
-    --ctl-vert-pale: #e8f5ee;
-    --ctl-vert-bord: rgba(0, 122, 61, 0.28);
-    --ctl-vert-lumiere: #3ccf82;
+    --ctl-vert: var(--ortm-vert, #18181b);
+    --ctl-vert-fonce: var(--ortm-vert-fonce, #09090b);
+    --ctl-fond-vert: #f4f4f5;
+    --ctl-vert-pale: #e4e4e7;
+    --ctl-vert-bord: rgba(24, 24, 27, 0.25);
+    --ctl-vert-lumiere: #52525b;
     --ctl-rouge: #ed1c24;
     --ctl-rouge-texte: #c4121a;
     --ctl-rouge-pale: #fdecec;
@@ -337,7 +337,7 @@
     font-size: 12px;
   }
   
-  .ctl-filtres button[aria-pressed="true"] { color: var(--ctl-vert-fonce); }
+  .ctl-filtres button[aria-pressed="true"] { color: #ffffff; }
   .ctl-filtres button[aria-pressed="true"] span { background: var(--ctl-vert); }
   
   /* ---------- Groupes de badges ---------- */
@@ -923,3 +923,100 @@
       transition: none !important;
     }
   }
+
+
+/* ============================================================
+   En-tête aligné sur Grilles / Partenaires : filtres à gauche,
+   barre de recherche en verre (même hauteur que les filtres) à droite.
+   Les couleurs de l'en-tête ne changent pas.
+   ============================================================ */
+html body .ctl-page .ctl-filtres-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 54px;
+  overflow: visible;
+}
+html body .ctl-page .ctl-filtres-zone .ctl-filtres { flex: 0 1 600px; width: auto; margin-left: 0; min-height: 54px; }
+
+.ctl-page .ctl-barre {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex: 0 1 360px;
+  gap: 8px;
+  min-width: 0;
+  height: 54px;
+  margin-left: auto;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: 0 16px 34px -14px rgba(0, 60, 35, 0.38), 0 0 0 1px rgba(0, 80, 45, 0.1),
+    inset 0 1.5px 1px #ffffff, inset 0 -1px 1px rgba(255, 255, 255, 0.7);
+  animation: ctl-barre-entre 0.7s var(--ctl-ressort) 0.1s both;
+  transition: flex-basis 0.4s var(--ctl-ressort), box-shadow 0.25s;
+}
+.ctl-page .ctl-barre:focus-within {
+  flex-basis: 420px;
+  box-shadow: 0 0 0 5px rgba(0, 122, 61, 0.16), inset 0 1.5px 1px #ffffff;
+}
+
+html body .ctl-page .ctl-barre .ctl-recherche {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(118, 128, 124, 0.13);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: #6b7280;
+}
+html body .ctl-page .ctl-barre .ctl-recherche:focus-within { background: rgba(255, 255, 255, 0.85); color: #007a3d; box-shadow: none; }
+html body .ctl-page .ctl-barre .ctl-recherche svg { position: static; flex-shrink: 0; transition: rotate 0.35s, scale 0.35s; }
+html body .ctl-page .ctl-barre .ctl-recherche:focus-within svg { rotate: -15deg; scale: 1.2; }
+html body .ctl-page .ctl-barre .ctl-recherche input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #111111;
+  font-size: 14px;
+}
+html body .ctl-page .ctl-barre .ctl-recherche input::placeholder { color: #6b7280; }
+
+@keyframes ctl-barre-entre {
+  from { opacity: 0; transform: translateX(40px) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 760px) {
+  html body .ctl-page .ctl-filtres-zone .ctl-filtres,
+  .ctl-page .ctl-barre,
+  .ctl-page .ctl-barre:focus-within { flex: 1 1 100%; max-width: 100%; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctl-page .ctl-barre { animation: none; transition: none; }
+}

@@ -8,7 +8,7 @@ export default function LogoSecondaire() {
     return (
       <img
         className="cnx-logo-secondaire"
-        src={`${import.meta.env.BASE_URL}logo-ministere2.png`}
+        src={`${import.meta.env.BASE_URL}Mada.jpeg`}
         alt="Logo du ministère"
       />
     );

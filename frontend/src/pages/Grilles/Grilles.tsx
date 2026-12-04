@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import api from "../../api/client";
 import BoutonRetour from "../../components/BoutonRetour";
@@ -113,7 +113,6 @@ export default function Grilles() {
   const [confirmation, setConfirmation] = useState<{ titre: string; texte: string } | null>(null);
   const [tampon, setTampon] = useState(false);
 
-  // La vue ouverte est lue dans l'adresse, comme sur la page Contrôleurs
   const [params, setParams] = useSearchParams();
   const { pathname } = useLocation();
   const vue = params.get("vue") ?? "";
@@ -130,7 +129,6 @@ export default function Grilles() {
   }, []);
   const fermerNotification = useCallback(() => setNotification(null), []);
   const confirmer = useCallback((titre: string, texte: string) => setConfirmation({ titre, texte }), []);
-  // Le coup de tampon tombe à la fermeture de la confirmation
   const fermerConfirmation = useCallback(() => {
     setConfirmation(null);
     setTampon(true);
@@ -165,7 +163,6 @@ export default function Grilles() {
     charger();
   }, [charger]);
 
-  /** La progression est affichée par la barre de chaque formulaire */
   async function executer(action: () => Promise<void>) {
     await action();
   }
@@ -203,7 +200,10 @@ export default function Grilles() {
         `Le modèle « ${donnees.nom} » a été créé, mais seuls ${ajoutes} critère${ajoutes > 1 ? "s" : ""} sur ${criteres.length} ont été ajoutés. Complétez-les ci-dessous.`
       );
     } else {
-      confirmer("Modèle enregistré", `Le modèle « ${donnees.nom} » a été créé avec ${criteres.length} critère${criteres.length > 1 ? "s" : ""}.`);
+      confirmer(
+        "Modèle enregistré",
+        `Le modèle « ${donnees.nom} » a été créé avec ${criteres.length} critère${criteres.length > 1 ? "s" : ""}.`
+      );
     }
   }
 
@@ -218,15 +218,12 @@ export default function Grilles() {
 
   async function changerStatutModele(modele: Modele, actif: boolean) {
     await executer(async () => {
-        await api.patch(`${URL_MODELES}${modele.id}/`, { est_actif: actif });
-        await charger(true);
-      }
-    );
+      await api.patch(`${URL_MODELES}${modele.id}/`, { est_actif: actif });
+      await charger(true);
+    });
     confirmer(
       actif ? "Modèle réactivé" : "Modèle désactivé",
-      actif
-        ? `Le modèle « ${modele.nom} » est de nouveau actif.`
-        : `Le modèle « ${modele.nom} » est désactivé.`
+      actif ? `Le modèle « ${modele.nom} » est de nouveau actif.` : `Le modèle « ${modele.nom} » est désactivé.`
     );
   }
 
@@ -320,7 +317,6 @@ export default function Grilles() {
   const critere: Critere | undefined = modele?.criteres.find((c) => String(c.id) === idCritere);
   const retournee = vue === "critere" && Boolean(modele);
 
-  // Le formulaire reste en place pendant que le panneau revient à l'endroit
   const [dos, setDos] = useState<{ cle: number; id: string | null } | null>(null);
   useEffect(() => {
     if (retournee) setDos((d) => ({ cle: (d?.cle ?? 0) + 1, id: idCritere }));
@@ -328,7 +324,9 @@ export default function Grilles() {
   const critereDuDos = modele?.criteres.find((c) => String(c.id) === dos?.id);
 
   const terme = recherche.trim().toLowerCase();
-  const modelesVisibles = modeles.filter((m) => !terme || [m.nom, m.description, m.type_site_libelle].join(" ").toLowerCase().includes(terme));
+  const modelesVisibles = modeles.filter(
+    (m) => !terme || [m.nom, m.description, m.type_site_libelle].join(" ").toLowerCase().includes(terme)
+  );
   const typesVisibles = types.filter((t) => !terme || [t.libelle, t.description].join(" ").toLowerCase().includes(terme));
   const alertes = modeles.filter((m) => etatDuModele(m) === "bientot");
 
@@ -345,8 +343,7 @@ export default function Grilles() {
   );
   const rienAAfficher = filtre === "types" ? typesVisibles.length === 0 : groupes.length === 0;
 
-  /** Un formulaire seul dans le cadre, avec Maki en haut au coin */
-  const cadre = (message: string, formulaire: JSX.Element) => (
+  const cadre = (message: string, formulaire: ReactNode) => (
     <Scene etat="valide" large>
       <div className="ctl-detail-carte">
         <Maki humeur="content" message={tampon ? "Youpi, c'est enregistré !" : message} />
@@ -459,19 +456,6 @@ export default function Grilles() {
                 </p>
               )}
             </div>
-            <label className="ctl-recherche">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" />
-              </svg>
-              <input
-                type="search"
-                value={recherche}
-                onChange={(e) => setRecherche(e.target.value)}
-                placeholder={filtre === "types" ? "Rechercher un type…" : "Rechercher un modèle…"}
-                aria-label="Rechercher"
-              />
-            </label>
           </div>
 
           <div className="ctl-ile-zone">
@@ -479,7 +463,12 @@ export default function Grilles() {
           </div>
 
           <div className="ctl-filtres-zone">
-            <div className="ctl-filtres" style={{ "--n": rang } as CSSProperties} role="group" aria-label="Filtrer les grilles">
+            <div
+              className="ctl-filtres"
+              style={{ "--n": rang } as CSSProperties}
+              role="group"
+              aria-label="Filtrer les grilles"
+            >
               <span className="ctl-filtres-indic" aria-hidden="true" />
               {FILTRES.map((f) => (
                 <button key={f.id} type="button" onClick={() => setFiltre(f.id)} aria-pressed={filtre === f.id}>
@@ -488,21 +477,61 @@ export default function Grilles() {
                 </button>
               ))}
             </div>
-          </div>
 
-          <button
-            type="button"
-            className="gri-nouveau"
-            onClick={() => aller({ vue: filtre === "types" ? "nouveau-type" : "nouveau-modele" })}
-          >
-            + {filtre === "types" ? "Nouveau type" : "Nouveau modèle"}
-          </button>
+            <div className="gri-barre">
+              <label className="ctl-recherche">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder={filtre === "types" ? "Rechercher un type…" : "Rechercher un modèle…"}
+                  aria-label="Rechercher"
+                />
+              </label>
+              <button
+                type="button"
+                className="gri-ajouter"
+                onClick={() => aller({ vue: filtre === "types" ? "nouveau-type" : "nouveau-modele" })}
+                aria-label={filtre === "types" ? "Nouveau type" : "Nouveau modèle"}
+                title={filtre === "types" ? "Nouveau type" : "Nouveau modèle"}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </header>
       )}
 
       {erreur && (
         <div className="ctl-erreur" role="alert">
-          {erreur} <button type="button" className="ctl-btn-annuler" onClick={() => charger()}>Réessayer</button>
+          {erreur}{" "}
+          <button type="button" className="ctl-btn-annuler" onClick={() => charger()}>
+            Réessayer
+          </button>
         </div>
       )}
 
@@ -515,7 +544,9 @@ export default function Grilles() {
       ) : ouvert ? (
         contenuOuvert()
       ) : rienAAfficher ? (
-        !erreur && <p className="ctl-vide">{terme ? `Aucun résultat pour « ${recherche} ».` : "Rien dans cette catégorie pour l'instant."}</p>
+        !erreur && (
+          <p className="ctl-vide">{terme ? `Aucun résultat pour « ${recherche} ».` : "Rien dans cette catégorie pour l'instant."}</p>
+        )
       ) : filtre === "types" ? (
         <section className="ctl-groupe">
           <h2>
@@ -542,7 +573,14 @@ export default function Grilles() {
             </h2>
             <ul>
               {g.membres.map((m, i) => (
-                <Rond key={m.id} rang={i} vers={`?id=${m.id}`} etat={g.etat} nom={m.nom} detail={pluriel(m.criteres.length, "critère")} />
+                <Rond
+                  key={m.id}
+                  rang={i}
+                  vers={`?id=${m.id}`}
+                  etat={g.etat}
+                  nom={m.nom}
+                  detail={pluriel(m.criteres.length, "critère")}
+                />
               ))}
             </ul>
           </section>
@@ -558,7 +596,12 @@ export default function Grilles() {
         </span>
       )}
       {notification && (
-        <Notification key={notification.cle} type={notification.type} texte={notification.texte} onFermer={fermerNotification} />
+        <Notification
+          key={notification.cle}
+          type={notification.type}
+          texte={notification.texte}
+          onFermer={fermerNotification}
+        />
       )}
     </div>
   );
