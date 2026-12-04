@@ -14,7 +14,7 @@ from suivi.notifications import notifier_mission_creee
 
 from .documents import generer_pdf_officiel
 from .echeances import _debut, appliquer_echeances
-from . import emails  # noqa: F401  (active l'envoi automatique des e-mails)
+from . import emails  # active l'envoi automatique des e-mails
 from .gestion_missions import GestionMissionMixin
 from .models import Mission, ReponseCritere, Tournee
 from .ordres import delivrer_ordre_mission, ordre_mission_de, url_verification
@@ -410,6 +410,9 @@ class MissionViewSet(
             mission.longitude_fin = position.validated_data["longitude"]
             mission.save()
             rapport = generer_rapport_pdf(mission)
+
+        # Le Directeur reçoit le rapport à valider, PDF en pièce jointe (arrière-plan)
+        emails.programmer_email_cloture(rapport)
 
         return Response(
             {
