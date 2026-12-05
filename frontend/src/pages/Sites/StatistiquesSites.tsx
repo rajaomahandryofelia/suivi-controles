@@ -41,8 +41,8 @@ function Jauge({ pct, pret }: { pct: number; pret: boolean }) {
     <svg viewBox="0 0 200 108" className="spg-jauge-svg" aria-hidden="true">
       <defs>
         <linearGradient id="spgGradPopup" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#0d9488" />
-          <stop offset="100%" stopColor="#10b981" />
+          <stop offset="0%" stopColor="#007a3d" />
+          <stop offset="100%" stopColor="#008a45" />
         </linearGradient>
       </defs>
       {traits}
