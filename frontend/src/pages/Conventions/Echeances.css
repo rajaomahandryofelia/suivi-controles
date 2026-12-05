@@ -1,129 +1,332 @@
 /* Onglet « Échéances et paiements » : synthèse en cartes, bandeaux, état vide.
    Harmonisé sur le design Contrôleurs (#007a3d · #ed1c24 · #111111). */
 
-.ech-synthese {
-  display: grid;
-  gap: 12px;
-  margin: 0 0 20px;
-  padding: 0;
-  background: transparent;
-}
-
-.ech-synthese-chiffres {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.ech-synthese-chiffres > div {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(0, 122, 61, 0.2);
-  border-top: 3px solid rgba(0, 122, 61, 0.25);
-  border-radius: 18px;
-}
-
-.ech-synthese-chiffres > div:nth-child(2) { border-top-color: #007a3d; }
-.ech-synthese-chiffres > div:nth-child(3) { border-top-color: #d97706; }
-.ech-synthese-chiffres > div:nth-child(4) { border-top-color: #ed1c24; }
-
-.ech-synthese-chiffres span {
-  display: block;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #343434;
-}
-
-.ech-synthese-chiffres strong {
-  font-size: 1.1rem;
-  font-weight: 800;
-  white-space: nowrap;
-  color: #111111;
-}
-
-.ech-synthese-chiffres strong.vert { color: #00612f; }
-.ech-synthese-chiffres strong.du { color: #c4121a; }
-
-.ech-progression {
-  height: 10px;
-  overflow: hidden;
-  background: rgba(0, 122, 61, 0.14);
-  border-radius: 999px;
-}
-
-.ech-progression span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #007a3d, #009c4f);
-  border-radius: inherit;
-  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ech-synthese > small {
-  font-size: 13px;
-  font-weight: 600;
-  color: #343434;
-}
-
-.ech-info,
-.conv-succes,
-.conv-erreur {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 12px 16px;
-  font-size: 14px;
-  font-weight: 700;
-  border-radius: 14px;
-}
-
-.ech-info::before,
-.conv-succes::before,
-.conv-erreur::before {
-  content: "";
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.ech-info {
-  color: #b45309;
-  background: #fef3c7;
-  border: 1px solid rgba(217, 119, 6, 0.3);
-}
-
-.ech-barre {
-  margin: 6px 0 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(0, 122, 61, 0.16);
-}
-
-.ech-barre h3 { font-size: 1.1rem; font-weight: 800; color: #111111; }
-
-.ech-barre ~ .conv-vide {
-  display: grid;
-  place-items: center;
-  margin: 8px 0 0;
-  padding: 32px 20px;
-  text-align: center;
-  line-height: 1.5;
-  color: #343434;
-  background: rgba(255, 255, 255, 0.5);
-  border: 1.5px dashed rgba(0, 122, 61, 0.3);
-  border-radius: 18px;
-}
-
-@media (max-width: 760px) {
-  .ech-synthese-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ech-progression span { transition: none; }
-}
+   .ech-synthese {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 20px;
+    padding: 0;
+    background: transparent;
+  }
+  
+  .ech-synthese-chiffres {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  
+  .ech-synthese-chiffres > div {
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(0, 122, 61, 0.2);
+    border-top: 3px solid rgba(0, 122, 61, 0.25);
+    border-radius: 18px;
+  }
+  
+  .ech-synthese-chiffres > div:nth-child(2) { border-top-color: #007a3d; }
+  .ech-synthese-chiffres > div:nth-child(3) { border-top-color: #d97706; }
+  .ech-synthese-chiffres > div:nth-child(4) { border-top-color: #ed1c24; }
+  
+  .ech-synthese-chiffres span {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #343434;
+  }
+  
+  .ech-synthese-chiffres strong {
+    font-size: 1.1rem;
+    font-weight: 800;
+    white-space: nowrap;
+    color: #111111;
+  }
+  
+  .ech-synthese-chiffres strong.vert { color: #00612f; }
+  .ech-synthese-chiffres strong.du { color: #c4121a; }
+  
+  .ech-progression {
+    height: 10px;
+    overflow: hidden;
+    background: rgba(0, 122, 61, 0.14);
+    border-radius: 999px;
+  }
+  
+  .ech-progression span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #007a3d, #009c4f);
+    border-radius: inherit;
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  
+  .ech-synthese > small {
+    font-size: 13px;
+    font-weight: 600;
+    color: #343434;
+  }
+  
+  .ech-info,
+  .conv-succes,
+  .conv-erreur {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 14px;
+  }
+  
+  .ech-info::before,
+  .conv-succes::before,
+  .conv-erreur::before {
+    content: "";
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  
+  .ech-info {
+    color: #b45309;
+    background: #fef3c7;
+    border: 1px solid rgba(217, 119, 6, 0.3);
+  }
+  
+  .ech-barre {
+    margin: 6px 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(0, 122, 61, 0.16);
+  }
+  
+  .ech-barre h3 { font-size: 1.1rem; font-weight: 800; color: #111111; }
+  
+  .ech-barre ~ .conv-vide {
+    display: grid;
+    place-items: center;
+    margin: 8px 0 0;
+    padding: 32px 20px;
+    text-align: center;
+    line-height: 1.5;
+    color: #343434;
+    background: rgba(255, 255, 255, 0.5);
+    border: 1.5px dashed rgba(0, 122, 61, 0.3);
+    border-radius: 18px;
+  }
+  
+  @media (max-width: 760px) {
+    .ech-synthese-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .ech-progression span { transition: none; }
+  }
+  
+  
+  /* ============================================================
+     Liste des échéances : colonnes alignées, filtres, détail en
+     deux colonnes. Les couleurs sont celles de la charte existante.
+     ============================================================ */
+  
+  /* ---------- Barre : titre, filtres, ajout ---------- */
+  .ech-barre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+  
+  .ech-barre h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+  
+  .ech-compte-total {
+    min-width: 24px;
+    padding: 1px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+    color: #00612f;
+    background: #e6f4ec;
+    border-radius: 999px;
+  }
+  
+  .ech-filtres {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(0, 122, 61, 0.08);
+    border: 1px solid rgba(0, 122, 61, 0.2);
+    border-radius: 999px;
+  }
+  
+  .ech-filtre {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    color: #343434;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  
+  .ech-filtre small {
+    min-width: 20px;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: center;
+    color: inherit;
+    background: rgba(0, 0, 0, 0.08);
+    border-radius: 999px;
+  }
+  
+  .ech-filtre:hover { color: #111111; }
+  .ech-filtre.actif { color: #ffffff; background: #007a3d; }
+  .ech-filtre.actif small { background: rgba(255, 255, 255, 0.25); }
+  .ech-filtre:focus-visible { outline: 3px solid rgba(0, 122, 61, 0.55); outline-offset: 2px; }
+  
+  /* ---------- En-têtes de colonnes et lignes ---------- */
+  .ech-entetes,
+  .ech-resume {
+    display: grid;
+    grid-template-columns:
+      minmax(120px, 1.1fr) minmax(110px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr)
+      118px minmax(120px, 1fr) 20px;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .ech-entetes {
+    margin: 0 0 6px;
+    padding: 0 19px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #4b5563;
+  }
+  .ech-entetes span:nth-child(2),
+  .ech-entetes span:nth-child(3),
+  .ech-entetes span:nth-child(4) { text-align: right; }
+  
+  .ech-liste { gap: 8px; }
+  
+  .ech-carte {
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .ech-carte:hover { border-color: rgba(0, 122, 61, 0.4); }
+  .ech-carte.ouverte {
+    border-color: #007a3d;
+    box-shadow: 0 10px 24px -16px rgba(0, 61, 30, 0.45);
+  }
+  
+  /* Échéance en retard : repère rouge à gauche, sans décaler le contenu */
+  .ech-carte.retard { box-shadow: inset 4px 0 0 #ed1c24; }
+  .ech-carte.retard:hover { border-color: rgba(237, 28, 36, 0.4); }
+  .ech-carte.retard.ouverte {
+    border-color: #ed1c24;
+    box-shadow: inset 4px 0 0 #ed1c24, 0 10px 24px -16px rgba(0, 61, 30, 0.45);
+  }
+  
+  .ech-resume {
+    min-height: 60px;
+    padding: 12px 18px;
+    transition: background 0.2s;
+  }
+  .ech-resume:hover { background: rgba(0, 122, 61, 0.04); }
+  .ech-resume:focus-visible { outline: 3px solid rgba(0, 122, 61, 0.55); outline-offset: -3px; border-radius: 18px; }
+  
+  .ech-date { display: grid; gap: 2px; font-weight: 800; color: #111111; }
+  .ech-retard { font-size: 12px; font-weight: 800; color: #c4121a; }
+  
+  .ech-montant { font-size: 14px; font-weight: 700; color: #111111; }
+  .ech-montant.paye { color: #00612f; }
+  .ech-reste { font-size: 14px; }
+  .ech-statut { display: flex; }
+  
+  .ech-facture { font-size: 13px; font-weight: 700; color: #343434; overflow-wrap: anywhere; }
+  .ech-absent { font-weight: 600; color: #4b5563; }
+  
+  /* ---------- Détail d'une échéance : deux colonnes ---------- */
+  .ech-detail {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 14px 18px;
+    padding: 16px 18px 18px;
+    background: #f9fafb;
+  }
+  
+  .ech-colonne { display: grid; align-content: start; gap: 12px; min-width: 0; }
+  
+  .ech-colonne .ech-bloc {
+    gap: 10px;
+    padding: 14px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+  }
+  
+  .ech-bloc h4 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #111111;
+  }
+  .ech-compte { font-size: 12px; font-weight: 700; color: #4b5563; }
+  
+  .ech-actions .conv-bouton { min-height: 40px; padding: 0 18px; font-size: 13px; }
+  
+  .ech-colonne-laterale .ech-formulaire { grid-template-columns: 1fr; }
+  
+  /* ---------- Écrans moyens et petits ---------- */
+  @media (max-width: 1000px) {
+    .ech-detail { grid-template-columns: minmax(0, 1fr); }
+  }
+  
+  @media (max-width: 860px) {
+    .ech-entetes { display: none; }
+  
+    .ech-resume {
+      position: relative;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      padding-right: 44px;
+    }
+  
+    .ech-resume > [data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #4b5563;
+    }
+    .ech-resume > .ech-statut { display: grid; justify-items: start; gap: 2px; }
+  
+    .ech-montant,
+    .ech-reste { text-align: left; }
+    .ech-facture { grid-column: auto; }
+  
+    .ech-chevron { position: absolute; top: 20px; right: 16px; }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .ech-carte,
+    .ech-resume,
+    .ech-filtre { transition: none; }
+  }

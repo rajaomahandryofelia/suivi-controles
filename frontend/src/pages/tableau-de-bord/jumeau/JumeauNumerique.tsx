@@ -4,7 +4,7 @@ import { formaterDuree } from "../../Incidents/outils";
 import { extraireListe, formaterDate } from "../../outilsListe";
 import { URL_SITES } from "../../Sites/types";
 import type { ElementInventaire, Site } from "../../Sites/types";
-import Scene3D from "./Scene3D";
+import Scene3D, { type ModeEtiquettes } from "./Scene3D";
 import {
   EQUIPEMENTS,
   LIBELLE_ETAT,
@@ -12,14 +12,25 @@ import {
   type IdEquipement,
 } from "./donnees";
 import {
-  LIBELLE_DIFFUSION,
-  etatDiffusion,
   etatsDepuis,
   incidentsParEquipement,
   inventairePourSite,
   type IncidentJumeau,
 } from "./incidentsVersEtats";
+import { IMPACT_ALERTE, calculerChaine, diagnostiquer } from "./chaineSignal";
 import "./Jumeau.css";
+
+// Le bouton d'étiquettes passe d'un mode au suivant : alertes → toutes → aucune
+const LIBELLE_ETIQUETTES: Record<ModeEtiquettes, string> = {
+  alertes: "Étiquettes : alertes",
+  toutes: "Étiquettes : toutes",
+  aucune: "Étiquettes : aucune",
+};
+const ETIQUETTES_SUIVANT: Record<ModeEtiquettes, ModeEtiquettes> = {
+  alertes: "toutes",
+  toutes: "aucune",
+  aucune: "alertes",
+};
 
 // « 2 décembre, 08:30 »
 function formaterDebut(valeur: string): string {
@@ -50,9 +61,44 @@ function ListeElements({ elements }: { elements: ElementInventaire[] }) {
   );
 }
 
+/* ───────── Schéma de la chaîne du signal ───────── */
+
+interface NoeudProps {
+  id: IdEquipement;
+  libelle: string;
+  etat: EtatEquipement;
+  selectionne: boolean;
+  onChoisir: (id: IdEquipement) => void;
+}
+
+function NoeudChaine({ id, libelle, etat, selectionne, onChoisir }: NoeudProps) {
+  return (
+    <button
+      type="button"
+      className={`jum-noeud jum-noeud--${etat}${selectionne ? " actif" : ""}`}
+      aria-pressed={selectionne}
+      onClick={() => onChoisir(id)}
+    >
+      <i className={`jum-point jum-point--${etat}`} aria-hidden="true" />
+      {libelle}
+      <span className="jum-sr"> : {LIBELLE_ETAT[etat]}</span>
+    </button>
+  );
+}
+
+function Lien({ passe }: { passe: boolean }) {
+  return (
+    <li
+      className={`jum-lien jum-lien--${passe ? "circule" : "coupe"}`}
+      aria-hidden="true"
+    />
+  );
+}
+
 export default function JumeauNumerique() {
   const [selection, setSelection] = useState<IdEquipement | null>(null);
   const [toitVisible, setToitVisible] = useState(true);
+  const [etiquettes, setEtiquettes] = useState<ModeEtiquettes>("alertes");
   const [mouvementReduit] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
@@ -129,7 +175,35 @@ export default function JumeauNumerique() {
     return demo;
   }, [donneesReelles, parEquipement]);
 
-  const diffusion = etatDiffusion(incidentsDuSite);
+  // Un équipement du bâtiment passe en alerte : on retire le toit pour le montrer
+  const interieurEnAlerte =
+    etatsActuels.onduleur === "alerte" || etatsActuels.emetteur === "alerte";
+  useEffect(() => {
+    if (interieurEnAlerte) setToitVisible(false);
+  }, [interieurEnAlerte]);
+
+  // Chaîne du signal et diagnostic, calculés une seule fois pour la 3D et pour le schéma
+  const statuts = useMemo(() => calculerChaine(etatsActuels), [etatsActuels]);
+  const diagnostic = useMemo(() => diagnostiquer(etatsActuels), [etatsActuels]);
+
+  // Phrase courte pour la bulle d'alerte de chaque équipement
+  const messages = useMemo(() => {
+    const resultat: Partial<Record<IdEquipement, string>> = {};
+    for (const equipement of EQUIPEMENTS) {
+      const liste = parEquipement[equipement.id];
+      if (liste.length === 0) continue;
+      resultat[equipement.id] =
+        liste[0].type_libelle +
+        (liste.length > 1 ? ` (+${liste.length - 1})` : "");
+    }
+    return resultat;
+  }, [parEquipement]);
+
+  // Choisir un équipement ; ceux du bâtiment s'ouvrent en retirant le toit
+  const choisir = useCallback((id: IdEquipement | null) => {
+    setSelection(id);
+    if (id === "emetteur" || id === "onduleur") setToitVisible(false);
+  }, []);
 
   const choisi = EQUIPEMENTS.find((e) => e.id === selection) ?? null;
   const incidentsChoisi = choisi ? parEquipement[choisi.id] : [];
@@ -148,10 +222,12 @@ export default function JumeauNumerique() {
         <Scene3D
           etats={etatsActuels}
           selection={selection}
-          onSelection={setSelection}
+          onSelection={choisir}
           toitVisible={toitVisible}
           rotationAuto={!mouvementReduit}
           signalAnime={!mouvementReduit}
+          messages={messages}
+          etiquettes={etiquettes}
         />
       </div>
 
@@ -178,34 +254,33 @@ export default function JumeauNumerique() {
             </select>
           )}
 
+          <div className={`jum-diag jum-diag--${diagnostic.niveau}`} role="status">
+            <span className="jum-diag-icone" aria-hidden="true">
+              {diagnostic.niveau === "ok" ? "✓" : "!"}
+            </span>
+            <div>
+              <p className="jum-diag-titre">{diagnostic.titre}</p>
+              <p className="jum-diag-detail">{diagnostic.detail}</p>
+            </div>
+          </div>
+
           {donneesReelles && siteActuel && (
-            <>
-              <span className={`jum-etat jum-etat--${diffusion}`} role="status">
-                <i
-                  className={`jum-point jum-point--${
-                    diffusion === "normale" ? "conforme" : "alerte"
-                  }`}
-                  aria-hidden="true"
-                />
-                {LIBELLE_DIFFUSION[diffusion]}
-              </span>
-              <ul className="jum-infos">
-                <li>{siteActuel.service_libelle}</li>
-                <li>
-                  {siteActuel.dernier_controle
-                    ? `Contrôlé le ${formaterDate(siteActuel.dernier_controle)}`
-                    : "Jamais contrôlé"}
-                </li>
-                <li>
-                  {nbOuvertes} non-conformité{nbOuvertes > 1 ? "s" : ""} ouverte
-                  {nbOuvertes > 1 ? "s" : ""}
-                </li>
-                <li>
-                  {nbElements} élément{nbElements > 1 ? "s" : ""} enregistré
-                  {nbElements > 1 ? "s" : ""}
-                </li>
-              </ul>
-            </>
+            <ul className="jum-infos">
+              <li>{siteActuel.service_libelle}</li>
+              <li>
+                {siteActuel.dernier_controle
+                  ? `Contrôlé le ${formaterDate(siteActuel.dernier_controle)}`
+                  : "Jamais contrôlé"}
+              </li>
+              <li>
+                {nbOuvertes} non-conformité{nbOuvertes > 1 ? "s" : ""} ouverte
+                {nbOuvertes > 1 ? "s" : ""}
+              </li>
+              <li>
+                {nbElements} élément{nbElements > 1 ? "s" : ""} enregistré
+                {nbElements > 1 ? "s" : ""}
+              </li>
+            </ul>
           )}
 
           <div className="jum-legende">
@@ -220,14 +295,81 @@ export default function JumeauNumerique() {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="jum-verre jum-bouton"
-          aria-pressed={!toitVisible}
-          onClick={() => setToitVisible((v) => !v)}
-        >
-          {toitVisible ? "Voir l'intérieur" : "Remettre le toit"}
-        </button>
+        <div className="jum-outils">
+          <div className="jum-verre jum-chaine-carte">
+            <p className="jum-chaine-titre">Chaîne du signal</p>
+            <ol
+              className="jum-chaine"
+              aria-label="Chaîne du signal, de l'énergie jusqu'à l'antenne"
+            >
+              <li className="jum-chaine-lot">
+                <NoeudChaine
+                  id="groupe"
+                  libelle="Groupe"
+                  etat={etatsActuels.groupe}
+                  selectionne={selection === "groupe"}
+                  onChoisir={choisir}
+                />
+                <NoeudChaine
+                  id="batteries"
+                  libelle="Batteries"
+                  etat={etatsActuels.batteries}
+                  selectionne={selection === "batteries"}
+                  onChoisir={choisir}
+                />
+              </li>
+              <Lien passe={statuts.alimentation} />
+              <li>
+                <NoeudChaine
+                  id="onduleur"
+                  libelle="Onduleur"
+                  etat={etatsActuels.onduleur}
+                  selectionne={selection === "onduleur"}
+                  onChoisir={choisir}
+                />
+              </li>
+              <Lien passe={statuts.onduleur === "circule"} />
+              <li>
+                <NoeudChaine
+                  id="emetteur"
+                  libelle="Émetteur"
+                  etat={etatsActuels.emetteur}
+                  selectionne={selection === "emetteur"}
+                  onChoisir={choisir}
+                />
+              </li>
+              <Lien passe={statuts.antenne === "circule"} />
+              <li>
+                <NoeudChaine
+                  id="antenne"
+                  libelle="Antenne"
+                  etat={etatsActuels.antenne}
+                  selectionne={selection === "antenne"}
+                  onChoisir={choisir}
+                />
+              </li>
+            </ol>
+          </div>
+
+          <div className="jum-boutons">
+            <button
+              type="button"
+              className="jum-verre jum-bouton"
+              aria-pressed={!toitVisible}
+              onClick={() => setToitVisible((v) => !v)}
+            >
+              {toitVisible ? "Voir l'intérieur" : "Remettre le toit"}
+            </button>
+            <button
+              type="button"
+              className="jum-verre jum-bouton"
+              aria-label="Changer les étiquettes affichées dans la scène"
+              onClick={() => setEtiquettes((m) => ETIQUETTES_SUIVANT[m])}
+            >
+              {LIBELLE_ETIQUETTES[etiquettes]}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="jum-bas">
@@ -237,7 +379,7 @@ export default function JumeauNumerique() {
               type="button"
               className="jum-fermer"
               aria-label="Fermer la fiche"
-              onClick={() => setSelection(null)}
+              onClick={() => choisir(null)}
             >
               ×
             </button>
@@ -251,6 +393,13 @@ export default function JumeauNumerique() {
               {LIBELLE_ETAT[etatsActuels[choisi.id]]}
             </span>
             <p className="jum-fiche-texte">{choisi.description}</p>
+
+            {etatsActuels[choisi.id] === "alerte" && (
+              <p className="jum-impact">
+                <strong>Conséquence</strong>
+                {IMPACT_ALERTE[choisi.id]}
+              </p>
+            )}
 
             {incidentsChoisi.length > 0 && (
               <div className="jum-section">
@@ -324,9 +473,11 @@ export default function JumeauNumerique() {
               <li key={equipement.id}>
                 <button
                   type="button"
-                  className={`jum-verre jum-puce${actif ? " actif" : ""}`}
+                  className={`jum-verre jum-puce${actif ? " actif" : ""}${
+                    etat === "alerte" ? " jum-puce--alerte" : ""
+                  }`}
                   aria-pressed={actif}
-                  onClick={() => setSelection(actif ? null : equipement.id)}
+                  onClick={() => choisir(actif ? null : equipement.id)}
                 >
                   <i className={`jum-point jum-point--${etat}`} aria-hidden="true" />
                   {equipement.nom}

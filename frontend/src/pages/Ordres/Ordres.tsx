@@ -8,6 +8,10 @@ import { AttenteCentre } from "../../components/joge/Progression";
 import Notification from "../../components/layout/Notification";
 import "./Ordres.css";
 
+/* ============================================================
+   1. Types
+   ============================================================ */
+
 type TypeOrdre = "MISSION" | "ROUTE";
 
 interface Ordre {
@@ -44,6 +48,10 @@ interface EtatNotification {
   texte: string;
 }
 
+/* ============================================================
+   2. Constantes et fonctions utilitaires
+   ============================================================ */
+
 const TAILLE_PAGE = 15;
 const DUREE_MINI_ATTENTE = 850;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -59,6 +67,10 @@ const SEGMENTS: { valeur: string; libelle: string }[] = [
   { valeur: "MISSION", libelle: "Mission" },
   { valeur: "ROUTE", libelle: "Route" },
 ];
+
+function cleOrdre(ordre: Ordre): string {
+  return `${ordre.type}-${ordre.numero}`;
+}
 
 function formaterDate(valeur: string): string {
   const [annee, mois, jour] = valeur.slice(0, 10).split("-");
@@ -85,6 +97,10 @@ function cheminTrajet(ordre: Ordre): string {
     ? `/trajets/${ordre.mission_id}`
     : `/trajets/tournee/${ordre.tournee_id}`;
 }
+
+/* ============================================================
+   3. Icônes
+   ============================================================ */
 
 function Svg({ taille = 18, epaisseur = 2, children }: { taille?: number; epaisseur?: number; children: ReactNode }) {
   return (
@@ -121,15 +137,11 @@ function IconeEtatOrdre({ ordre }: { ordre: Ordre }) {
   );
 }
 
-// ---------- Dynamic Island ----------
+/* ============================================================
+   4. En-tête : Dynamic Island
+   ============================================================ */
 
-function IleOrdres({
-  proposes,
-  chargement,
-}: {
-  proposes: Ordre[];
-  chargement: boolean;
-}) {
+function IleOrdres({ proposes, chargement }: { proposes: Ordre[]; chargement: boolean }) {
   const [ouverte, setOuverte] = useState(false);
   const deploye = ouverte && proposes.length > 0;
   const n = proposes.length;
@@ -153,7 +165,7 @@ function IleOrdres({
       <div className="ord-ile-corps">
         <ul>
           {proposes.map((o) => {
-            const cle = `${o.type}-${o.numero}`;
+            const cle = cleOrdre(o);
             return (
               <li key={cle}>
                 <Link to={`?ordre=${encodeURIComponent(cle)}`} onClick={() => setOuverte(false)}>
@@ -172,16 +184,134 @@ function IleOrdres({
   );
 }
 
-// ---------- Badge cliquable (identique à Rond dans ListeControleurs) ----------
+/* ============================================================
+   5. En-tête : filtres (type, recherche, contrôleur, période)
+   ============================================================ */
+
+interface PropsFiltres {
+  saisie: string;
+  type: string;
+  controleur: string;
+  du: string;
+  au: string;
+  controleurs: OptionControleur[];
+  onSaisie: (valeur: string) => void;
+  onType: (valeur: string) => void;
+  onControleur: (valeur: string) => void;
+  onDu: (valeur: string) => void;
+  onAu: (valeur: string) => void;
+}
+
+function FiltresOrdres({
+  saisie,
+  type,
+  controleur,
+  du,
+  au,
+  controleurs,
+  onSaisie,
+  onType,
+  onControleur,
+  onDu,
+  onAu,
+}: PropsFiltres) {
+  const indexSegment = Math.max(
+    0,
+    SEGMENTS.findIndex((s) => s.valeur === type)
+  );
+
+  return (
+    <div className="ord-filtres-zone">
+      {/* Ligne 1 : type d'ordre à gauche, recherche et ajout à droite */}
+      <div className="ord-filtres-ligne">
+        <div
+          className="ord-pills"
+          style={{ "--n": indexSegment } as CSSProperties}
+          role="group"
+          aria-label="Filtrer par type d'ordre"
+        >
+          <span className="ord-pills-indic" aria-hidden="true" />
+          {SEGMENTS.map((s) => (
+            <button
+              key={s.valeur || "tous"}
+              type="button"
+              aria-pressed={type === s.valeur}
+              className={`ord-pill${type === s.valeur ? " active" : ""}`}
+              onClick={() => onType(s.valeur)}
+            >
+              {s.libelle}
+            </button>
+          ))}
+        </div>
+
+        <div className="ord-barre">
+          <label className="ord-recherche">
+            <Svg taille={18} epaisseur={2}>
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </Svg>
+            <input
+              id="ord-q"
+              type="search"
+              value={saisie}
+              onChange={(e) => onSaisie(e.target.value)}
+              placeholder="Numéro, contrôleur…"
+              aria-label="Rechercher un ordre"
+              autoComplete="off"
+            />
+          </label>
+          <Link
+            to="/missions"
+            className="ord-ajouter"
+            aria-label="Attribuer une mission"
+            title="Attribuer une mission"
+          >
+            <Svg taille={20} epaisseur={2.8}>
+              <path d="M12 5v14M5 12h14" />
+            </Svg>
+          </Link>
+        </div>
+      </div>
+
+      {/* Ligne 2 : filtres précis, chacun avec son libellé */}
+      <div className="ord-sous-filtres">
+        <div className="ord-champ">
+          <label htmlFor="ord-controleur">Contrôleur</label>
+          <select id="ord-controleur" value={controleur} onChange={(e) => onControleur(e.target.value)}>
+            <option value="">Tous les contrôleurs</option>
+            {controleurs.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nom}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="ord-champ">
+          <label htmlFor="ord-du">Délivré du</label>
+          <input id="ord-du" type="date" value={du} max={au || undefined} onChange={(e) => onDu(e.target.value)} />
+        </div>
+
+        <div className="ord-champ">
+          <label htmlFor="ord-au">Délivré au</label>
+          <input id="ord-au" type="date" value={au} min={du || undefined} onChange={(e) => onAu(e.target.value)} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   6. Liste : groupes de badges
+   ============================================================ */
 
 function RondOrdre({ o, rang }: { o: Ordre; rang: number }) {
-  const cle = `${o.type}-${o.numero}`;
   const etat = o.statut === "PROPOSEE" ? "attente" : o.type === "ROUTE" ? "route" : "valide";
 
   return (
     <li style={{ "--i": Math.min(rang, 14) } as CSSProperties}>
       <Link
-        to={`?ordre=${encodeURIComponent(cle)}`}
+        to={`?ordre=${encodeURIComponent(cleOrdre(o))}`}
         className={`ord-rond ord-rond-${etat}`}
         aria-label={`${LIBELLE_TYPE[o.type]} ${o.numero}, ${o.controleur}`}
         title={`${o.numero} · ${o.controleur} · Contrôle le ${formaterDate(o.date_tournee)}`}
@@ -195,14 +325,94 @@ function RondOrdre({ o, rang }: { o: Ordre; rang: number }) {
             <IconeEtatOrdre ordre={o} />
           </span>
         </span>
+
         <span className="ord-rond-nom">{o.numero}</span>
+        <span className="ord-rond-sub">{LIBELLE_TYPE[o.type]}</span>
         <span className="ord-rond-delai">{o.controleur}</span>
+        <span className="ord-rond-sub">Délivré le {formaterDate(o.date_emission)}</span>
       </Link>
     </li>
   );
 }
 
-// ---------- Détail sur page (identique à Detail dans ListeControleurs) ----------
+function GroupeOrdres({ id, titre, membres }: { id: string; titre: string; membres: Ordre[] }) {
+  return (
+    <section className={`ord-groupe ord-groupe-${id}`} aria-labelledby={`ord-groupe-${id}-titre`}>
+      <h2 id={`ord-groupe-${id}-titre`}>
+        {titre} <span>{membres.length}</span>
+      </h2>
+      <ul>
+        {membres.map((o, i) => (
+          <RondOrdre key={cleOrdre(o)} o={o} rang={i} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PaginationOrdres({
+  page,
+  pages,
+  occupe,
+  onPage,
+}: {
+  page: number;
+  pages: number;
+  occupe: boolean;
+  onPage: (page: number) => void;
+}) {
+  return (
+    <nav className="ord-pagination" aria-label="Pagination des ordres">
+      <button
+        type="button"
+        className="ord-page-btn"
+        onClick={() => onPage(Math.max(1, page - 1))}
+        disabled={page <= 1 || occupe}
+      >
+        Précédent
+      </button>
+      <span aria-current="page">
+        Page {page} sur {pages}
+      </span>
+      <button
+        type="button"
+        className="ord-page-btn"
+        onClick={() => onPage(Math.min(pages, page + 1))}
+        disabled={page >= pages || occupe}
+      >
+        Suivant
+      </button>
+    </nav>
+  );
+}
+
+function EtatVide({ filtresActifs, onReinitialiser }: { filtresActifs: boolean; onReinitialiser: () => void }) {
+  return (
+    <div className="ord-vide">
+      <strong>Aucun ordre trouvé</strong>
+      <p>
+        {filtresActifs ? (
+          <>
+            Modifiez la recherche ou les filtres, ou{" "}
+            <button type="button" onClick={onReinitialiser}>
+              réinitialisez les filtres
+            </button>
+            .
+          </>
+        ) : (
+          <>
+            Les ordres apparaissent ici lorsque vous attribuez une mission.{" "}
+            <Link to="/missions">Aller aux missions</Link>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================
+   7. Détail d'un ordre
+   ============================================================ */
 
 function DetailOrdre({
   ordre: o,
@@ -214,7 +424,7 @@ function DetailOrdre({
   onOuvrirPdf: (o: Ordre) => void;
 }) {
   const cv = useRef<HTMLDivElement>(null);
-  const cle = `${o.type}-${o.numero}`;
+  const cle = cleOrdre(o);
   const isole = o.portee === "MISSION";
 
   function suivre(e: ReactPointerEvent<HTMLElement>) {
@@ -256,7 +466,7 @@ function DetailOrdre({
         ))}
       </div>
 
-      {/* Colonne gauche : Identité, Stats, Liens */}
+      {/* Colonne gauche : identité, chiffres clés, liens */}
       <div className="ord-detail-infos">
         <div className="ord-profil">
           <span className="ord-photo" aria-hidden="true">
@@ -271,6 +481,10 @@ function DetailOrdre({
         </div>
 
         <dl className="ord-stats">
+          <div className="ord-stat">
+            <dt>Statut</dt>
+            <dd>{o.statut_libelle}</dd>
+          </div>
           <div className="ord-stat">
             <dt>Délivré le</dt>
             <dd>{formaterDate(o.date_emission)}</dd>
@@ -317,7 +531,7 @@ function DetailOrdre({
         </div>
       </div>
 
-      {/* Colonne droite : Carte 3D + bouton PDF */}
+      {/* Colonne droite : carte 3D et bouton PDF */}
       <div className="ord-detail-carte">
         <div className="ord-cv-scene" onPointerMove={bougerCv} onPointerLeave={quitterCv}>
           <div ref={cv} className={`ord-cv${o.type === "ROUTE" ? " ord-cv-route" : ""}`}>
@@ -369,13 +583,16 @@ function DetailOrdre({
   );
 }
 
-// ---------- Page ----------
+/* ============================================================
+   8. Page
+   ============================================================ */
 
 export default function Ordres() {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const ordreOuvertCle = params.get("ordre");
 
+  // Filtres
   const [saisie, setSaisie] = useState("");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
@@ -384,15 +601,16 @@ export default function Ordres() {
   const [au, setAu] = useState("");
   const [page, setPage] = useState(1);
 
+  // Données
   const [reponse, setReponse] = useState<Reponse | null>(null);
   const [controleurs, setControleurs] = useState<OptionControleur[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
   const [tentative, setTentative] = useState(0);
 
+  // Ouverture des PDF et retours à l'utilisateur
   const [ouverture, setOuverture] = useState<string | null>(null);
   const [notification, setNotification] = useState<EtatNotification | null>(null);
-
   const [attenteActif, setAttenteActif] = useState(false);
   const [attenteLibelle, setAttenteLibelle] = useState<string | undefined>(undefined);
   const [attenteSucces, setAttenteSucces] = useState(true);
@@ -402,6 +620,7 @@ export default function Ordres() {
   }, []);
   const fermerNotification = useCallback(() => setNotification(null), []);
 
+  // La recherche attend 300 ms après la dernière frappe
   useEffect(() => {
     const minuteur = window.setTimeout(() => {
       setQ(saisie.trim());
@@ -465,20 +684,26 @@ export default function Ordres() {
     setPage(1);
   }
 
-  function changer(modifier: (valeur: string) => void) {
-    return (e: { target: { value: string } }) => {
-      modifier(e.target.value);
-      setPage(1);
-    };
-  }
-
-  function choisirType(valeur: string) {
+  // Chaque changement de filtre ramène à la première page
+  const surType = (valeur: string) => {
     setType(valeur);
     setPage(1);
-  }
+  };
+  const surControleur = (valeur: string) => {
+    setControleur(valeur);
+    setPage(1);
+  };
+  const surDu = (valeur: string) => {
+    setDu(valeur);
+    setPage(1);
+  };
+  const surAu = (valeur: string) => {
+    setAu(valeur);
+    setPage(1);
+  };
 
   async function ouvrirPdf(ordre: Ordre) {
-    const cle = `${ordre.type}-${ordre.numero}`;
+    const cle = cleOrdre(ordre);
     const debut = Date.now();
     setOuverture(cle);
     setAttenteSucces(true);
@@ -502,23 +727,18 @@ export default function Ordres() {
     }
   }
 
+  // ---------- Données dérivées ----------
+
   const premiereCharge = chargement && reponse === null;
   const total = reponse?.count ?? 0;
   const resultats = useMemo(() => reponse?.resultats ?? [], [reponse]);
-  const indexSegment = SEGMENTS.findIndex((s) => s.valeur === type);
 
   const courant = useMemo(
-    () =>
-      ordreOuvertCle
-        ? resultats.find((o) => `${o.type}-${o.numero}` === ordreOuvertCle) ?? null
-        : null,
+    () => (ordreOuvertCle ? resultats.find((o) => cleOrdre(o) === ordreOuvertCle) ?? null : null),
     [resultats, ordreOuvertCle]
   );
 
-  const proposes = useMemo(
-    () => resultats.filter((o) => o.statut === "PROPOSEE"),
-    [resultats]
-  );
+  const proposes = useMemo(() => resultats.filter((o) => o.statut === "PROPOSEE"), [resultats]);
 
   const groupes = [
     {
@@ -537,6 +757,61 @@ export default function Ordres() {
       membres: resultats.filter((o) => o.statut !== "PROPOSEE" && o.type === "ROUTE"),
     },
   ].filter((g) => g.membres.length > 0);
+
+  // ---------- Contenu principal, selon l'état de la page ----------
+
+  function rendreContenu(): ReactNode {
+    if (erreur) {
+      return (
+        <div className="ord-erreur" role="alert">
+          <span>{erreur}</span>
+          <button type="button" onClick={() => setTentative((n) => n + 1)}>
+            Réessayer
+          </button>
+        </div>
+      );
+    }
+
+    if (premiereCharge) {
+      return (
+        <div className="ord-squelettes" aria-busy="true" aria-label="Chargement des ordres">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className="ord-sq" />
+          ))}
+        </div>
+      );
+    }
+
+    if (ordreOuvertCle) {
+      return courant ? (
+        <DetailOrdre key={cleOrdre(courant)} ordre={courant} ouverture={ouverture} onOuvrirPdf={ouvrirPdf} />
+      ) : (
+        <div className="ord-vide">
+          <strong>Ordre introuvable</strong>
+        </div>
+      );
+    }
+
+    if (reponse && total === 0) {
+      return <EtatVide filtresActifs={filtresActifs} onReinitialiser={reinitialiser} />;
+    }
+
+    if (reponse) {
+      return (
+        <div aria-busy={chargement} className={chargement ? "ord-en-cours" : undefined}>
+          {groupes.map((g) => (
+            <GroupeOrdres key={g.id} id={g.id} titre={g.titre} membres={g.membres} />
+          ))}
+
+          {reponse.pages > 1 && (
+            <PaginationOrdres page={reponse.page} pages={reponse.pages} occupe={chargement} onPage={setPage} />
+          )}
+        </div>
+      );
+    }
+
+    return null;
+  }
 
   return (
     <div className="ord-page">
@@ -579,86 +854,19 @@ export default function Ordres() {
             <IleOrdres proposes={proposes} chargement={chargement} />
           </div>
 
-          <div className="ord-filtres-zone">
-            <div
-              className="ord-pills"
-              style={{ "--n": indexSegment } as CSSProperties}
-              role="group"
-              aria-label="Filtrer par type d'ordre"
-            >
-              <span className="ord-pills-indic" aria-hidden="true" />
-              {SEGMENTS.map((s) => (
-                <button
-                  key={s.valeur || "tous"}
-                  type="button"
-                  aria-pressed={type === s.valeur}
-                  className={`ord-pill${type === s.valeur ? " active" : ""}`}
-                  onClick={() => choisirType(s.valeur)}
-                >
-                  {s.libelle}
-                </button>
-              ))}
-            </div>
-
-            <div className="ord-sous-filtres">
-              <select
-                value={controleur}
-                onChange={changer(setControleur)}
-                aria-label="Filtrer par contrôleur"
-              >
-                <option value="">Tous les contrôleurs</option>
-                {controleurs.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nom}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                type="date"
-                value={du}
-                max={au || undefined}
-                onChange={changer(setDu)}
-                aria-label="Délivré du"
-              />
-
-              <input
-                type="date"
-                value={au}
-                min={du || undefined}
-                onChange={changer(setAu)}
-                aria-label="Délivré au"
-              />
-            </div>
-
-            <div className="ord-barre">
-              <label className="ord-recherche">
-                <Svg taille={18} epaisseur={2}>
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </Svg>
-                <input
-                  id="ord-q"
-                  type="search"
-                  value={saisie}
-                  onChange={(e) => setSaisie(e.target.value)}
-                  placeholder="Numéro, contrôleur…"
-                  aria-label="Rechercher un ordre"
-                  autoComplete="off"
-                />
-              </label>
-              <Link
-                to="/missions"
-                className="ord-ajouter"
-                aria-label="Attribuer une mission"
-                title="Attribuer une mission"
-              >
-                <Svg taille={20} epaisseur={2.8}>
-                  <path d="M12 5v14M5 12h14" />
-                </Svg>
-              </Link>
-            </div>
-          </div>
+          <FiltresOrdres
+            saisie={saisie}
+            type={type}
+            controleur={controleur}
+            du={du}
+            au={au}
+            controleurs={controleurs}
+            onSaisie={setSaisie}
+            onType={surType}
+            onControleur={surControleur}
+            onDu={surDu}
+            onAu={surAu}
+          />
         </header>
       )}
 
@@ -666,92 +874,7 @@ export default function Ordres() {
         {reponse && !chargement ? `${total} résultat${total > 1 ? "s" : ""}` : ""}
       </p>
 
-      {erreur ? (
-        <div className="ord-erreur" role="alert">
-          <span>{erreur}</span>
-          <button type="button" onClick={() => setTentative((n) => n + 1)}>
-            Réessayer
-          </button>
-        </div>
-      ) : premiereCharge ? (
-        <div className="ord-squelettes" aria-busy="true" aria-label="Chargement des ordres">
-          {Array.from({ length: 6 }, (_, i) => (
-            <span key={i} className="ord-sq" />
-          ))}
-        </div>
-      ) : ordreOuvertCle ? (
-        courant ? (
-          <DetailOrdre
-            key={`${courant.type}-${courant.numero}`}
-            ordre={courant}
-            ouverture={ouverture}
-            onOuvrirPdf={ouvrirPdf}
-          />
-        ) : (
-          <div className="ord-vide">
-            <strong>Ordre introuvable</strong>
-          </div>
-        )
-      ) : reponse && total === 0 ? (
-        <div className="ord-vide">
-          <strong>Aucun ordre trouvé</strong>
-          <p>
-            {filtresActifs ? (
-              <>
-                Modifiez la recherche ou les filtres, ou{" "}
-                <button type="button" onClick={reinitialiser}>
-                  réinitialisez les filtres
-                </button>
-                .
-              </>
-            ) : (
-              <>
-                Les ordres apparaissent ici lorsque vous attribuez une mission.{" "}
-                <Link to="/missions">Aller aux missions</Link>
-              </>
-            )}
-          </p>
-        </div>
-      ) : reponse ? (
-        <div aria-busy={chargement} className={chargement ? "ord-en-cours" : undefined}>
-          {groupes.map((g) => (
-            <section key={g.id} className={`ord-groupe ord-groupe-${g.id}`}>
-              <h2>
-                {g.titre} <span>{g.membres.length}</span>
-              </h2>
-              <ul>
-                {g.membres.map((o, i) => (
-                  <RondOrdre key={`${o.type}-${o.numero}`} o={o} rang={i} />
-                ))}
-              </ul>
-            </section>
-          ))}
-
-          {reponse.pages > 1 && (
-            <nav className="ord-pagination" aria-label="Pagination des ordres">
-              <button
-                type="button"
-                className="ord-page-btn"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={reponse.page <= 1 || chargement}
-              >
-                Précédent
-              </button>
-              <span aria-current="page">
-                Page {reponse.page} sur {reponse.pages}
-              </span>
-              <button
-                type="button"
-                className="ord-page-btn"
-                onClick={() => setPage((p) => Math.min(reponse.pages, p + 1))}
-                disabled={reponse.page >= reponse.pages || chargement}
-              >
-                Suivant
-              </button>
-            </nav>
-          )}
-        </div>
-      ) : null}
+      {rendreContenu()}
 
       {notification && (
         <Notification
@@ -762,11 +885,7 @@ export default function Ordres() {
         />
       )}
 
-      <AttenteCentre
-        actif={attenteActif}
-        libelle={attenteLibelle}
-        succes={attenteSucces}
-      />
+      <AttenteCentre actif={attenteActif} libelle={attenteLibelle} succes={attenteSucces} />
     </div>
   );
 }

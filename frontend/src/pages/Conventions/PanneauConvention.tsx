@@ -33,6 +33,8 @@ interface Formulaire {
   date_signature: string;
 }
 
+type Erreurs = Partial<Record<keyof Formulaire, string>>;
+
 const VIDE: Formulaire = {
   partenaire: "",
   site: "",
@@ -81,15 +83,53 @@ const ACTIONS_STATUT: Record<
   EXPIREE: [],
 };
 
-function verifier(f: Formulaire): string {
-  if (!f.partenaire) return "Choisissez un partenaire.";
-  if (!f.site) return "Choisissez un site.";
-  if (!(Number(f.montant_periodique) > 0)) return "Indiquez un montant supérieur à 0.";
-  if (!f.date_debut) return "Indiquez la date de début.";
-  if (f.date_fin && f.date_fin < f.date_debut) {
-    return "La date de fin doit être après la date de début.";
+// ---------- Étapes du formulaire ----------
+
+const ETAPES = [
+  {
+    court: "Parties",
+    titre: "Partenaire et site",
+    aide: "Avec quel partenaire et pour quel site la convention est-elle conclue ?",
+  },
+  {
+    court: "Montant",
+    titre: "Montant et périodicité",
+    aide: "Définissez la somme que le partenaire doit payer et à quelle fréquence.",
+  },
+  {
+    court: "Dates",
+    titre: "Période et signature",
+    aide: "Seule la date de début est obligatoire. Les deux autres peuvent être ajoutées plus tard.",
+  },
+  {
+    court: "Vérification",
+    titre: "Vérification",
+    aide: "Relisez les informations avant d'enregistrer. Vous pouvez corriger chaque bloc.",
+  },
+];
+
+function verifierEtape(etape: number, f: Formulaire): Erreurs {
+  const e: Erreurs = {};
+  if (etape === 0) {
+    if (!f.partenaire) e.partenaire = "Choisissez un partenaire.";
+    if (!f.site) e.site = "Choisissez un site.";
   }
-  return "";
+  if (etape === 1) {
+    if (!(Number(f.montant_periodique) > 0)) {
+      e.montant_periodique = "Indiquez un montant supérieur à 0.";
+    }
+  }
+  if (etape === 2) {
+    if (!f.date_debut) e.date_debut = "Indiquez la date de début.";
+    if (f.date_debut && f.date_fin && f.date_fin < f.date_debut) {
+      e.date_fin = "La date de fin doit être après la date de début.";
+    }
+  }
+  return e;
+}
+
+function verifierTout(f: Formulaire): Erreurs {
+  return ETAPES.reduce<Erreurs>((somme, _, i) => ({ ...somme, ...verifierEtape(i, f) }), {});
 }
 
 function Svg({ taille = 20, epaisseur = 2, children }: { taille?: number; epaisseur?: number; children: ReactNode }) {
@@ -233,6 +273,465 @@ function CarteVerreConvention({ convention }: { convention: Convention }) {
   );
 }
 
+// ---------- Formulaire guidé : une étape à la fois, sans défilement de la page ----------
+
+interface PropsAssistant {
+  titre?: string;
+  form: Formulaire;
+  changer: (champ: keyof Formulaire, valeur: string) => void;
+  partenaires: OptionPartenaire[];
+  sitesProposes: OptionSite[];
+  optionsIndisponibles: boolean;
+  enCours: boolean;
+  // Erreur renvoyée par le serveur au moment de l'enregistrement
+  erreur: string;
+  libelleFinal: string;
+  libelleEnCours: string;
+  // true = modification d'une convention existante (navigation libre entre les étapes)
+  edition: boolean;
+  onEnregistrer: () => void;
+  onAnnuler: () => void;
+}
+
+function MessageChamp({ champ, texte }: { champ: string; texte?: string }) {
+  if (!texte) return null;
+  return (
+    <span className="conv-champ-erreur" id={`conv-err-${champ}`}>
+      {texte}
+    </span>
+  );
+}
+
+function AssistantConvention({
+  titre,
+  form,
+  changer,
+  partenaires,
+  sitesProposes,
+  optionsIndisponibles,
+  enCours,
+  erreur,
+  libelleFinal,
+  libelleEnCours,
+  edition,
+  onEnregistrer,
+  onAnnuler,
+}: PropsAssistant) {
+  const [etape, setEtape] = useState(0);
+  const [atteinte, setAtteinte] = useState(edition ? ETAPES.length - 1 : 0);
+  const [erreurs, setErreurs] = useState<Erreurs>({});
+
+  const racine = useRef<HTMLFormElement>(null);
+  const corps = useRef<HTMLDivElement>(null);
+  const titreEtape = useRef<HTMLHeadingElement>(null);
+  const premierRendu = useRef(true);
+
+  const derniere = etape === ETAPES.length - 1;
+
+  // À chaque changement d'étape, le focus passe sur le titre de l'étape (lecteurs d'écran, clavier)
+  useEffect(() => {
+    if (premierRendu.current) {
+      premierRendu.current = false;
+      return;
+    }
+    titreEtape.current?.focus({ preventScroll: true });
+  }, [etape]);
+
+  // En modification, on amène le formulaire dans la zone visible, sans défiler plus que nécessaire
+  useEffect(() => {
+    if (!edition) return;
+    racine.current?.scrollIntoView({ block: "nearest", behavior: reduit() ? "auto" : "smooth" });
+  }, [edition]);
+
+  function modifier(champ: keyof Formulaire, valeur: string) {
+    changer(champ, valeur);
+    setErreurs((precedent) => {
+      const aEffacer: (keyof Formulaire)[] = [champ];
+      if (champ === "partenaire") aEffacer.push("site");
+      if (champ === "date_debut") aEffacer.push("date_fin");
+      if (!aEffacer.some((c) => precedent[c])) return precedent;
+      const suivant = { ...precedent };
+      aEffacer.forEach((c) => delete suivant[c]);
+      return suivant;
+    });
+  }
+
+  function focaliserErreur() {
+    window.requestAnimationFrame(() => {
+      corps.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    });
+  }
+
+  function allerA(index: number) {
+    if (index > atteinte || enCours) return;
+    setErreurs({});
+    setEtape(index);
+  }
+
+  function precedent() {
+    setErreurs({});
+    setEtape((e) => Math.max(0, e - 1));
+  }
+
+  function avancer() {
+    const fautes = verifierEtape(etape, form);
+    setErreurs(fautes);
+    if (Object.keys(fautes).length > 0) {
+      focaliserErreur();
+      return;
+    }
+    const suivante = etape + 1;
+    setEtape(suivante);
+    setAtteinte((m) => Math.max(m, suivante));
+  }
+
+  function soumettre(evenement: FormEvent) {
+    evenement.preventDefault();
+    if (enCours) return;
+    if (!derniere) {
+      avancer();
+      return;
+    }
+    // Dernière étape : on revérifie tout, et on ramène sur la première étape fautive
+    const premiere = ETAPES.findIndex((_, i) => Object.keys(verifierEtape(i, form)).length > 0);
+    if (premiere !== -1) {
+      setErreurs(verifierTout(form));
+      setEtape(premiere);
+      focaliserErreur();
+      return;
+    }
+    onEnregistrer();
+  }
+
+  function liaison(champ: keyof Formulaire) {
+    return {
+      "aria-invalid": erreurs[champ] ? true : undefined,
+      "aria-describedby": erreurs[champ] ? `conv-err-${champ}` : undefined,
+    } as const;
+  }
+
+  const montant = Number(form.montant_periodique) || 0;
+  const nomPartenaire = partenaires.find((p) => String(p.id) === form.partenaire)?.nom ?? "—";
+  const nomSite = sitesProposes.find((s) => String(s.id) === form.site)?.nom ?? "—";
+  const libellePeriodicite =
+    PERIODICITES.find((p) => p.valeur === form.periodicite)?.texte ?? form.periodicite;
+
+  return (
+    <form
+      ref={racine}
+      className="conv-assistant"
+      onSubmit={soumettre}
+      onKeyDown={(e) => {
+        if (edition && e.key === "Escape" && !enCours) onAnnuler();
+      }}
+      noValidate
+    >
+      {titre && <h2 className="conv-assistant-titre">{titre}</h2>}
+
+      <ol className="conv-etapes" aria-label="Progression du formulaire">
+        {ETAPES.map((et, i) => {
+          const etat = i < etape ? "fait" : i === etape ? "courant" : "a-venir";
+          return (
+            <li
+              key={et.court}
+              className={`conv-etape ${etat}`}
+              aria-current={i === etape ? "step" : undefined}
+            >
+              <button
+                type="button"
+                className="conv-etape-bouton"
+                onClick={() => allerA(i)}
+                disabled={i === etape || i > atteinte || enCours}
+              >
+                <span className="conv-etape-pastille" aria-hidden="true">
+                  {i < etape ? (
+                    <Svg taille={14} epaisseur={3}>
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </Svg>
+                  ) : (
+                    i + 1
+                  )}
+                </span>
+                <span className="conv-etape-libelle">{et.court}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="conv-assistant-corps" ref={corps}>
+        {optionsIndisponibles && (
+          <p className="conv-erreur" role="alert">
+            Les partenaires et les sites n'ont pas pu être chargés. Rechargez la page.
+          </p>
+        )}
+
+        <div className="conv-assistant-entete">
+          <h3 ref={titreEtape} tabIndex={-1}>
+            {ETAPES[etape].titre}
+          </h3>
+          <p>{ETAPES[etape].aide}</p>
+        </div>
+
+        {etape === 0 && (
+          <div className="conv-assistant-champs" key="parties">
+            <label className="conv-champ">
+              <span>
+                Partenaire <b className="conv-requis" aria-hidden="true">*</b>
+              </span>
+              <select
+                value={form.partenaire}
+                onChange={(e) => modifier("partenaire", e.target.value)}
+                disabled={enCours}
+                aria-required="true"
+                {...liaison("partenaire")}
+              >
+                <option value="">Choisir…</option>
+                {partenaires.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nom}
+                  </option>
+                ))}
+              </select>
+              <MessageChamp champ="partenaire" texte={erreurs.partenaire} />
+            </label>
+
+            <label className="conv-champ">
+              <span>
+                Site <b className="conv-requis" aria-hidden="true">*</b>
+              </span>
+              <select
+                value={form.site}
+                onChange={(e) => modifier("site", e.target.value)}
+                disabled={!form.partenaire || enCours}
+                aria-required="true"
+                {...liaison("site")}
+              >
+                <option value="">
+                  {form.partenaire ? "Choisir…" : "Choisissez d'abord un partenaire"}
+                </option>
+                {sitesProposes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nom}
+                  </option>
+                ))}
+              </select>
+              {form.partenaire && sitesProposes.length === 0 && (
+                <small>Ce partenaire n'a aucun site : rattachez-en un depuis la page Sites.</small>
+              )}
+              <MessageChamp champ="site" texte={erreurs.site} />
+            </label>
+
+            <p className="conv-legende-requis">
+              <span className="conv-requis" aria-hidden="true">*</span> Champ obligatoire
+            </p>
+          </div>
+        )}
+
+        {etape === 1 && (
+          <div className="conv-assistant-champs" key="montant">
+            <label className="conv-champ">
+              <span>
+                Montant à payer <b className="conv-requis" aria-hidden="true">*</b>
+              </span>
+              <div className={`conv-saisie-suffixe${erreurs.montant_periodique ? " invalide" : ""}`}>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  step="1000"
+                  value={form.montant_periodique}
+                  onChange={(e) => modifier("montant_periodique", e.target.value)}
+                  placeholder="1000000"
+                  disabled={enCours}
+                  aria-required="true"
+                  {...liaison("montant_periodique")}
+                />
+                <span aria-hidden="true">Ar</span>
+              </div>
+              {montant > 0 ? (
+                <small>{formaterAr(montant)} à chaque échéance</small>
+              ) : (
+                <small>Somme due à chaque échéance.</small>
+              )}
+              <MessageChamp champ="montant_periodique" texte={erreurs.montant_periodique} />
+            </label>
+
+            <fieldset className="conv-choix-groupe">
+              <legend>Périodicité</legend>
+              <div className="conv-choix-liste">
+                {PERIODICITES.map((p) => (
+                  <label key={p.valeur} className="conv-choix">
+                    <input
+                      type="radio"
+                      name="conv-periodicite"
+                      value={p.valeur}
+                      checked={form.periodicite === p.valeur}
+                      onChange={() => modifier("periodicite", p.valeur)}
+                      disabled={enCours}
+                    />
+                    <span>{p.texte}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <p className="conv-legende-requis">
+              <span className="conv-requis" aria-hidden="true">*</span> Champ obligatoire
+            </p>
+          </div>
+        )}
+
+        {etape === 2 && (
+          <div className="conv-assistant-champs dates" key="dates">
+            <label className="conv-champ">
+              <span>
+                Date de début <b className="conv-requis" aria-hidden="true">*</b>
+              </span>
+              <input
+                type="date"
+                value={form.date_debut}
+                onChange={(e) => modifier("date_debut", e.target.value)}
+                disabled={enCours}
+                aria-required="true"
+                {...liaison("date_debut")}
+              />
+              <MessageChamp champ="date_debut" texte={erreurs.date_debut} />
+            </label>
+
+            <label className="conv-champ">
+              <span>Date de fin</span>
+              <input
+                type="date"
+                value={form.date_fin}
+                min={form.date_debut || undefined}
+                onChange={(e) => modifier("date_fin", e.target.value)}
+                disabled={enCours}
+                {...liaison("date_fin")}
+              />
+              <small>Nécessaire pour générer les échéances.</small>
+              <MessageChamp champ="date_fin" texte={erreurs.date_fin} />
+            </label>
+
+            <label className="conv-champ">
+              <span>Date de signature</span>
+              <input
+                type="date"
+                value={form.date_signature}
+                onChange={(e) => modifier("date_signature", e.target.value)}
+                disabled={enCours}
+              />
+              <small>Nécessaire pour activer la convention.</small>
+            </label>
+
+            <p className="conv-legende-requis">
+              <span className="conv-requis" aria-hidden="true">*</span> Champ obligatoire
+            </p>
+          </div>
+        )}
+
+        {etape === 3 && (
+          <div className="conv-recap" key="verification">
+            <section className="conv-recap-bloc" aria-label="Partenaire et site">
+              <header>
+                <h4>Partenaire et site</h4>
+                <button type="button" className="conv-lien" onClick={() => allerA(0)} disabled={enCours}>
+                  Modifier
+                </button>
+              </header>
+              <dl>
+                <div>
+                  <dt>Partenaire</dt>
+                  <dd>{nomPartenaire}</dd>
+                </div>
+                <div>
+                  <dt>Site</dt>
+                  <dd>{nomSite}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="conv-recap-bloc" aria-label="Montant et périodicité">
+              <header>
+                <h4>Montant et périodicité</h4>
+                <button type="button" className="conv-lien" onClick={() => allerA(1)} disabled={enCours}>
+                  Modifier
+                </button>
+              </header>
+              <dl>
+                <div>
+                  <dt>Montant</dt>
+                  <dd>{formaterAr(montant)}</dd>
+                </div>
+                <div>
+                  <dt>Périodicité</dt>
+                  <dd>{libellePeriodicite}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="conv-recap-bloc" aria-label="Période et signature">
+              <header>
+                <h4>Période et signature</h4>
+                <button type="button" className="conv-lien" onClick={() => allerA(2)} disabled={enCours}>
+                  Modifier
+                </button>
+              </header>
+              <dl>
+                <div>
+                  <dt>Début</dt>
+                  <dd>{formaterDate(form.date_debut)}</dd>
+                </div>
+                <div>
+                  <dt>Fin</dt>
+                  <dd>{form.date_fin ? formaterDate(form.date_fin) : "Non renseignée"}</dd>
+                </div>
+                <div>
+                  <dt>Signature</dt>
+                  <dd>{form.date_signature ? formaterDate(form.date_signature) : "Non renseignée"}</dd>
+                </div>
+              </dl>
+            </section>
+
+            {!form.date_fin && (
+              <p className="conv-recap-note">
+                Sans date de fin, les échéances ne pourront pas être générées.
+              </p>
+            )}
+            {!form.date_signature && (
+              <p className="conv-recap-note">
+                Sans date de signature, la convention ne pourra pas être activée.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="conv-assistant-pied">
+        {erreur && (
+          <p className="conv-erreur" role="alert">
+            {erreur}
+          </p>
+        )}
+        <div className="conv-assistant-actions">
+          <button type="button" className="conv-bouton secondaire" onClick={onAnnuler} disabled={enCours}>
+            Annuler
+          </button>
+          <span className="conv-assistant-espace" aria-hidden="true" />
+          {etape > 0 && (
+            <button type="button" className="conv-bouton secondaire" onClick={precedent} disabled={enCours}>
+              Précédent
+            </button>
+          )}
+          <button type="submit" className="conv-bouton" disabled={enCours}>
+            {derniere ? (enCours ? libelleEnCours : libelleFinal) : "Suivant"}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
 // ---------- Composant principal (Création en Modale / Détail sur page façon Contrôleurs) ----------
 
 export default function PanneauConvention({
@@ -252,13 +751,18 @@ export default function PanneauConvention({
   const [message, setMessage] = useState("");
   const [confirmerSuppression, setConfirmerSuppression] = useState(false);
 
-  // Si on vient du bouton « Paiements » d'une carte, on descend doucement sur les échéances
+  // Face visible : le détail (recto) ou les échéances (verso, derrière le détail)
+  const [face, setFace] = useState<"details" | "echeances">(
+    convention && ongletInitial === "echeances" ? "echeances" : "details"
+  );
+  const idConvention = convention?.id;
+
+  // Si on arrive par « Paiements » (ou par l'île des arriérés), on retourne la carte
   useEffect(() => {
-    if (convention && ongletInitial === "echeances") {
-      const el = document.getElementById("conv-echeances");
-      el?.scrollIntoView({ behavior: reduit() ? "auto" : "smooth", block: "start" });
+    if (idConvention !== undefined) {
+      setFace(ongletInitial === "echeances" ? "echeances" : "details");
     }
-  }, [convention, ongletInitial]);
+  }, [idConvention, ongletInitial]);
 
   const sitesProposes = useMemo(() => {
     if (!form.partenaire) return [];
@@ -274,13 +778,14 @@ export default function PanneauConvention({
     });
   }
 
-  async function enregistrer(evenement: FormEvent) {
-    evenement.preventDefault();
+  async function enregistrer() {
     setErreur("");
     setMessage("");
-    const faute = verifier(form);
-    if (faute) {
-      setErreur(faute);
+
+    // Filet de sécurité : le formulaire par étapes a déjà vérifié chaque champ
+    const premiereFaute = Object.values(verifierTout(form))[0];
+    if (premiereFaute) {
+      setErreur(premiereFaute);
       return;
     }
 
@@ -341,9 +846,7 @@ export default function PanneauConvention({
       await onActualiser();
       if (reponse.data.creees > 0) {
         setMessage(`${reponse.data.creees} échéance(s) créée(s).`);
-        document
-          .getElementById("conv-echeances")
-          ?.scrollIntoView({ behavior: reduit() ? "auto" : "smooth", block: "start" });
+        setFace("echeances");
       } else {
         setMessage("Toutes les échéances existent déjà.");
       }
@@ -377,155 +880,23 @@ export default function PanneauConvention({
     e.currentTarget.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
   }
 
-  const formulaireChamps = (
-    <>
-      {optionsIndisponibles && (
-        <p className="conv-erreur" style={{ gridColumn: "1 / -1" }}>
-          Les partenaires et les sites n'ont pas pu être chargés. Rechargez la page.
-        </p>
-      )}
-
-      <p className="conv-legende-requis">
-        <span className="conv-requis" aria-hidden="true">*</span> Champs obligatoires
-      </p>
-
-      <fieldset className="conv-groupe">
-        <legend>Partenaire et site</legend>
-
-        <label>
-          <span>
-            Partenaire <b className="conv-requis" aria-hidden="true">*</b>
-          </span>
-          <select
-            value={form.partenaire}
-            onChange={(e) => changer("partenaire", e.target.value)}
-            disabled={enCours}
-            aria-required="true"
-          >
-            <option value="">Choisir…</option>
-            {partenaires.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nom}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          <span>
-            Site <b className="conv-requis" aria-hidden="true">*</b>
-          </span>
-          <select
-            value={form.site}
-            onChange={(e) => changer("site", e.target.value)}
-            disabled={!form.partenaire || enCours}
-            aria-required="true"
-          >
-            <option value="">
-              {form.partenaire ? "Choisir…" : "Choisissez d'abord un partenaire"}
-            </option>
-            {sitesProposes.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nom}
-              </option>
-            ))}
-          </select>
-          {form.partenaire && sitesProposes.length === 0 && (
-            <small>Ce partenaire n'a aucun site : rattachez-en un depuis la page Sites.</small>
-          )}
-        </label>
-      </fieldset>
-
-      <fieldset className="conv-groupe">
-        <legend>Montant et périodicité</legend>
-
-        <label>
-          <span>
-            Montant à payer (Ar) <b className="conv-requis" aria-hidden="true">*</b>
-          </span>
-          <input
-            type="number"
-            min="0"
-            step="1000"
-            value={form.montant_periodique}
-            onChange={(e) => changer("montant_periodique", e.target.value)}
-            placeholder="1000000"
-            disabled={enCours}
-            aria-required="true"
-          />
-        </label>
-
-        <label>
-          <span>Périodicité</span>
-          <select value={form.periodicite} onChange={(e) => changer("periodicite", e.target.value)} disabled={enCours}>
-            {PERIODICITES.map((p) => (
-              <option key={p.valeur} value={p.valeur}>
-                {p.texte}
-              </option>
-            ))}
-          </select>
-        </label>
-      </fieldset>
-
-      <fieldset className="conv-groupe conv-groupe-dates">
-        <legend>Dates</legend>
-
-        <label>
-          <span>
-            Date de début <b className="conv-requis" aria-hidden="true">*</b>
-          </span>
-          <input
-            type="date"
-            value={form.date_debut}
-            onChange={(e) => changer("date_debut", e.target.value)}
-            disabled={enCours}
-            aria-required="true"
-          />
-        </label>
-
-        <label>
-          <span>Date de fin</span>
-          <input type="date" value={form.date_fin} onChange={(e) => changer("date_fin", e.target.value)} disabled={enCours} />
-          <small>Nécessaire pour générer les échéances.</small>
-        </label>
-
-        <label>
-          <span>Date de signature</span>
-          <input
-            type="date"
-            value={form.date_signature}
-            onChange={(e) => changer("date_signature", e.target.value)}
-            disabled={enCours}
-          />
-          <small>Nécessaire pour activer la convention.</small>
-        </label>
-      </fieldset>
-    </>
-  );
-
   // ---------- Mode création (dans Modale) ----------
   if (!convention) {
     return (
-      <form className={`sit-modale-in${enCours ? " sit-occupe" : ""}`} onSubmit={enregistrer}>
-        <div className="sit-contenu">
-          {erreur && (
-            <p className="conv-erreur" role="alert">
-              {erreur}
-            </p>
-          )}
-          <div className="conv-formulaire conv-dos">{formulaireChamps}</div>
-        </div>
-        <div className="sit-pied">
-          <div className="sit-pied-boutons">
-            <button type="button" className="bouton secondaire" onClick={onFermer} disabled={enCours}>
-              Annuler
-            </button>
-            <button type="submit" className="bouton" disabled={enCours}>
-              {enCours ? "Enregistrement…" : "Créer la convention"}
-            </button>
-          </div>
-        </div>
-      </form>
+      <AssistantConvention
+        form={form}
+        changer={changer}
+        partenaires={partenaires}
+        sitesProposes={sitesProposes}
+        optionsIndisponibles={optionsIndisponibles}
+        enCours={enCours}
+        erreur={erreur}
+        libelleFinal="Créer la convention"
+        libelleEnCours="Création…"
+        edition={false}
+        onEnregistrer={() => void enregistrer()}
+        onAnnuler={onFermer}
+      />
     );
   }
 
@@ -533,7 +904,7 @@ export default function PanneauConvention({
   const arrieres = Number(convention.arrieres) || 0;
   const alerte = arrieres > 0 || convention.statut === "EXPIREE";
 
-  return (
+  const rectoDetail = (
     <article
       className={`sit-detail${alerte ? " sit-detail-alerte" : ""}${enCours ? " sit-occupe" : ""}`}
       onPointerMove={suivre}
@@ -559,7 +930,7 @@ export default function PanneauConvention({
           </div>
         </div>
 
-        {erreur && (
+        {!retournee && erreur && (
           <p className="conv-erreur" role="alert">
             {erreur}
           </p>
@@ -626,128 +997,159 @@ export default function PanneauConvention({
         <div className="conv-vue" key={retournee ? "edition" : "lecture"}>
           {!retournee && (
             <>
-            <CarteVerreConvention convention={convention} />
+              <CarteVerreConvention convention={convention} />
 
-            <div className="conv-actions-bloc">
-              {ACTIONS_STATUT[convention.statut].length > 0 && (
-                <section aria-label="Changer le statut">
+              <div className="conv-actions-bloc">
+                {ACTIONS_STATUT[convention.statut].length > 0 && (
+                  <section aria-label="Changer le statut">
+                    <div className="sit-detail-actions">
+                      {ACTIONS_STATUT[convention.statut].map((a) => (
+                        <button
+                          key={a.statut}
+                          type="button"
+                          className={a.danger ? "sit-btn-annuler sit-btn-danger" : "sit-btn-enregistrer"}
+                          onClick={() => changerStatut(a.statut)}
+                          disabled={enCours}
+                        >
+                          {a.texte}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                <section aria-label="Gestion de la convention">
                   <div className="sit-detail-actions">
-                    {ACTIONS_STATUT[convention.statut].map((a) => (
-                      <button
-                        key={a.statut}
-                        type="button"
-                        className={a.danger ? "sit-btn-annuler sit-btn-danger" : "sit-btn-enregistrer"}
-                        onClick={() => changerStatut(a.statut)}
-                        disabled={enCours}
-                      >
-                        {a.texte}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              <section aria-label="Gestion de la convention">
-                <div className="sit-detail-actions">
-                  {convention.statut !== "EXPIREE" && (
                     <button
                       type="button"
                       className="sit-btn-annuler"
-                      onClick={genererEcheances}
+                      onClick={() => setFace("echeances")}
                       disabled={enCours}
                     >
-                      Générer les échéances
+                      Échéances et paiements
                     </button>
-                  )}
 
-                  <button
-                    type="button"
-                    className="sit-btn-enregistrer"
-                    onClick={() => {
-                      setForm(depuis(convention));
-                      setErreur("");
-                      setMessage("");
-                      setRetournee(true);
-                    }}
-                    disabled={enCours}
-                  >
-                    Modifier
-                  </button>
-                </div>
-              </section>
+                    {convention.statut !== "EXPIREE" && (
+                      <button
+                        type="button"
+                        className="sit-btn-annuler"
+                        onClick={genererEcheances}
+                        disabled={enCours}
+                      >
+                        Générer les échéances
+                      </button>
+                    )}
 
-              {convention.statut === "BROUILLON" && (
-                <section className="conv-zone-danger" aria-label="Suppression de la convention">
-                  {confirmerSuppression ? (
-                    <div className="sit-confirmation-bloc">
-                      <p>Supprimer définitivement {convention.reference} ?</p>
-                      <div className="sit-detail-actions">
-                        <button
-                          type="button"
-                          className="sit-btn-annuler"
-                          onClick={() => setConfirmerSuppression(false)}
-                          disabled={enCours}
-                        >
-                          Non
-                        </button>
-                        <button
-                          type="button"
-                          className="sit-btn-annuler sit-btn-danger"
-                          onClick={supprimer}
-                          disabled={enCours}
-                        >
-                          Oui, supprimer
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
                     <button
                       type="button"
-                      className="sit-btn-annuler sit-btn-danger"
-                      onClick={() => setConfirmerSuppression(true)}
+                      className="sit-btn-enregistrer"
+                      onClick={() => {
+                        setForm(depuis(convention));
+                        setErreur("");
+                        setMessage("");
+                        setRetournee(true);
+                      }}
                       disabled={enCours}
                     >
-                      Supprimer
+                      Modifier
                     </button>
-                  )}
+                  </div>
                 </section>
-              )}
-            </div>
+
+                {convention.statut === "BROUILLON" && (
+                  <section className="conv-zone-danger" aria-label="Suppression de la convention">
+                    {confirmerSuppression ? (
+                      <div className="sit-confirmation-bloc">
+                        <p>Supprimer définitivement {convention.reference} ?</p>
+                        <div className="sit-detail-actions">
+                          <button
+                            type="button"
+                            className="sit-btn-annuler"
+                            onClick={() => setConfirmerSuppression(false)}
+                            disabled={enCours}
+                          >
+                            Non
+                          </button>
+                          <button
+                            type="button"
+                            className="sit-btn-annuler sit-btn-danger"
+                            onClick={supprimer}
+                            disabled={enCours}
+                          >
+                            Oui, supprimer
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="sit-btn-annuler sit-btn-danger"
+                        onClick={() => setConfirmerSuppression(true)}
+                        disabled={enCours}
+                      >
+                        Supprimer
+                      </button>
+                    )}
+                  </section>
+                )}
+              </div>
             </>
           )}
 
           {retournee && (
-            <form
-              className="conv-formulaire conv-dos"
-              onSubmit={enregistrer}
-              onKeyDown={(e) => e.key === "Escape" && !enCours && setRetournee(false)}
-            >
-              <h2 style={{ gridColumn: "1 / -1", margin: 0, fontSize: "1.15rem", fontWeight: 800 }}>
-                Modifier {convention.reference}
-              </h2>
-              {formulaireChamps}
-              <div className="conv-boutons plein" style={{ justifyContent: "flex-end" }}>
-                <button
-                  type="button"
-                  className="sit-btn-annuler"
-                  onClick={() => setRetournee(false)}
-                  disabled={enCours}
-                >
-                  Annuler
-                </button>
-                <button type="submit" className="sit-btn-enregistrer" disabled={enCours}>
-                  {enCours ? "Enregistrement…" : "Enregistrer"}
-                </button>
-              </div>
-            </form>
+            <AssistantConvention
+              titre={`Modifier ${convention.reference}`}
+              form={form}
+              changer={changer}
+              partenaires={partenaires}
+              sitesProposes={sitesProposes}
+              optionsIndisponibles={optionsIndisponibles}
+              enCours={enCours}
+              erreur={erreur}
+              libelleFinal="Enregistrer les modifications"
+              libelleEnCours="Enregistrement…"
+              edition
+              onEnregistrer={() => void enregistrer()}
+              onAnnuler={() => {
+                setErreur("");
+                setRetournee(false);
+              }}
+            />
           )}
         </div>
       </div>
 
-      {/* Plaque basse pleine largeur : Échéances et paiements */}
-      <div id="conv-echeances" className="sit-detail-onglets">
+    </article>
+  );
+
+  // Verso : les échéances et paiements, derrière le détail
+  const versoEcheances = (
+    <>
+      <div className="conv-verso-barre">
+        <button type="button" className="conv-bouton secondaire" onClick={() => setFace("details")}>
+          <Svg taille={16} epaisseur={2.6}>
+            <path d="M15 6l-6 6 6 6" />
+          </Svg>
+          Retour au détail
+        </button>
+        <div className="conv-verso-titre">
+          <strong>{convention.partenaire_nom}</strong>
+          <span>{convention.reference}</span>
+        </div>
+      </div>
+
+      <div id="conv-echeances" className="sit-detail-onglets conv-verso-contenu">
         <EcheancesConvention convention={convention} onActualiser={onActualiser} />
       </div>
-    </article>
+    </>
+  );
+
+  return (
+    <div className={`conv-flip${face === "echeances" ? " retourne" : ""}`}>
+      <div className="conv-flip-inner">
+        <div className="conv-flip-face conv-flip-recto">{rectoDetail}</div>
+        <div className="conv-flip-face conv-flip-verso">{versoEcheances}</div>
+      </div>
+    </div>
   );
 }

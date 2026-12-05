@@ -19,6 +19,35 @@ interface Props {
   onActualiser: () => Promise<void>;
 }
 
+// ---------- Filtres de la liste ----------
+
+type FiltreEcheance = "TOUTES" | "A_REGLER" | "EN_RETARD" | "SOLDEES";
+
+const FILTRES: { valeur: FiltreEcheance; texte: string }[] = [
+  { valeur: "TOUTES", texte: "Toutes" },
+  { valeur: "A_REGLER", texte: "À régler" },
+  { valeur: "EN_RETARD", texte: "En retard" },
+  { valeur: "SOLDEES", texte: "Soldées" },
+];
+
+// Une échéance est en retard quand sa date est passée et qu'il reste quelque chose à payer
+function enRetard(e: Echeance, aujourdhui: string): boolean {
+  return Number(e.reste_a_payer) > 0 && e.date_echeance < aujourdhui;
+}
+
+function joursDeRetard(e: Echeance, aujourdhui: string): number {
+  const ecart = Date.parse(aujourdhui) - Date.parse(e.date_echeance);
+  return Math.max(0, Math.round(ecart / 86_400_000));
+}
+
+function correspond(e: Echeance, filtre: FiltreEcheance, aujourdhui: string): boolean {
+  const reste = Number(e.reste_a_payer);
+  if (filtre === "A_REGLER") return reste > 0;
+  if (filtre === "EN_RETARD") return enRetard(e, aujourdhui);
+  if (filtre === "SOLDEES") return reste <= 0;
+  return true;
+}
+
 export default function EcheancesConvention({ convention, onActualiser }: Props) {
   // Le partenaire ne paie et n'est facturé que selon une convention envoyée puis active
   const conventionActive = convention.statut !== "BROUILLON" && convention.statut !== "ENVOYEE";
@@ -29,6 +58,7 @@ export default function EcheancesConvention({ convention, onActualiser }: Props)
   const [message, setMessage] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [ouverte, setOuverte] = useState<number | null>(null);
+  const [filtre, setFiltre] = useState<FiltreEcheance>("TOUTES");
   const [formEcheance, setFormEcheance] = useState<FormEcheance | null>(null);
   const [formPaiement, setFormPaiement] = useState<FormPaiement | null>(null);
   // Étape de confirmation : récapitulatif avant d'enregistrer un paiement
@@ -314,6 +344,11 @@ export default function EcheancesConvention({ convention, onActualiser }: Props)
 
   // ---- Affichage ----
 
+  const aujourdhui = aujourdhuiIso();
+  const visibles = echeances.filter((e) => correspond(e, filtre, aujourdhui));
+  const nombrePour = (valeur: FiltreEcheance) =>
+    echeances.filter((e) => correspond(e, valeur, aujourdhui)).length;
+
   const formulaireEcheance = (titre: string) =>
     formEcheance && (
       <FormulaireEcheance
@@ -333,7 +368,11 @@ export default function EcheancesConvention({ convention, onActualiser }: Props)
           {erreur}
         </p>
       )}
-      {message && <p className="conv-succes">{message}</p>}
+      {message && (
+        <p className="conv-succes" role="status">
+          {message}
+        </p>
+      )}
 
       {!conventionActive && (
         <p className="ech-info">
@@ -345,7 +384,28 @@ export default function EcheancesConvention({ convention, onActualiser }: Props)
       <SyntheseEcheances convention={convention} />
 
       <div className="ech-barre">
-        <h3>Échéances</h3>
+        <h3>
+          Échéances
+          {echeances.length > 0 && <span className="ech-compte-total">{echeances.length}</span>}
+        </h3>
+
+        {echeances.length > 0 && (
+          <div className="ech-filtres" role="group" aria-label="Filtrer les échéances">
+            {FILTRES.map((choix) => (
+              <button
+                key={choix.valeur}
+                type="button"
+                className={`ech-filtre${filtre === choix.valeur ? " actif" : ""}`}
+                aria-pressed={filtre === choix.valeur}
+                onClick={() => setFiltre(choix.valeur)}
+              >
+                {choix.texte}
+                <small>{nombrePour(choix.valeur)}</small>
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Le bouton disparaît pendant la saisie d'une nouvelle échéance */}
         {formEcheance?.id !== null && (
           <button
@@ -362,247 +422,290 @@ export default function EcheancesConvention({ convention, onActualiser }: Props)
       {formEcheance?.id === null && formulaireEcheance("Nouvelle échéance")}
 
       {chargement ? (
-        <p className="conv-vide">Chargement…</p>
+        <p className="conv-vide" aria-busy="true">
+          Chargement…
+        </p>
       ) : echeances.length === 0 ? (
         <p className="conv-vide">
-          Aucune échéance. Utilisez « Générer les échéances » dans l'onglet Détails, ou ajoutez-en
-          une à la main.
+          Aucune échéance. Utilisez « Générer les échéances » depuis le détail de la convention, ou
+          ajoutez-en une à la main.
         </p>
+      ) : visibles.length === 0 ? (
+        <p className="conv-vide">Aucune échéance ne correspond à ce filtre.</p>
       ) : (
-        <ul className="ech-liste">
-          {echeances.map((e) => {
-            const estOuverte = ouverte === e.id;
-            const reste = Number(e.reste_a_payer);
-            const actifs = e.paiements.filter((p) => !p.est_annule);
-            return (
-              <li key={e.id} className={`ech-carte${estOuverte ? " ouverte" : ""}`}>
-                <button
-                  type="button"
-                  className="ech-resume"
-                  aria-expanded={estOuverte}
-                  onClick={() => setOuverte(estOuverte ? null : e.id)}
+        <>
+          <div className="ech-entetes" aria-hidden="true">
+            <span>Échéance</span>
+            <span>Montant dû</span>
+            <span>Payé</span>
+            <span>Reste</span>
+            <span>Statut</span>
+            <span>Facture</span>
+            <span />
+          </div>
+
+          <ul className="ech-liste">
+            {visibles.map((e) => {
+              const estOuverte = ouverte === e.id;
+              const reste = Number(e.reste_a_payer);
+              const paye = Number(e.montant_paye) || 0;
+              const retard = enRetard(e, aujourdhui);
+              const actifs = e.paiements.filter((p) => !p.est_annule);
+              const annules = e.paiements.length - actifs.length;
+              return (
+                <li
+                  key={e.id}
+                  className={`ech-carte${estOuverte ? " ouverte" : ""}${retard ? " retard" : ""}${reste <= 0 ? " soldee" : ""}`}
                 >
-                  <span className="ech-date">{formaterDate(e.date_echeance)}</span>
-                  <span className="ech-montant">{formaterAr(e.montant_du)}</span>
-                  <span className={`conv-badge ${e.statut.toLowerCase()}`}>{e.statut_libelle}</span>
-                  <span className={`ech-reste${reste > 0 ? " du" : ""}`}>
-                    {reste > 0 ? `Reste ${formaterAr(reste)}` : "Soldée"}
-                  </span>
-                  <span className="ech-facture">{e.numero_facture || "Pas de facture"}</span>
-                  <svg
-                    className="ech-chevron"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+                  <button
+                    type="button"
+                    className="ech-resume"
+                    aria-expanded={estOuverte}
+                    aria-controls={estOuverte ? `ech-detail-${e.id}` : undefined}
+                    onClick={() => setOuverte(estOuverte ? null : e.id)}
                   >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </button>
-
-                {estOuverte && (
-                  <div className="ech-detail">
-                    {/* ---- Facture ---- */}
-                    <div className="ech-bloc">
-                      <h4>Facture</h4>
-                      {e.numero_facture ? (
-                        <>
-                          <p>
-                            <strong>{e.numero_facture}</strong> du {formaterDate(e.date_facture)} ·{" "}
-                            {e.facture_envoyee_le
-                              ? `envoyée par e-mail le ${formaterDateHeure(e.facture_envoyee_le)}`
-                              : "pas encore envoyée par e-mail"}
-                          </p>
-                          <div className="ech-actions">
-                            <button
-                              type="button"
-                              className="conv-pdf"
-                              onClick={() => void voirPdf(`/conventions/echeances/${e.id}/facture-pdf/`)}
-                            >
-                              Voir le PDF
-                            </button>
-                            <button
-                              type="button"
-                              className="conv-pdf"
-                              onClick={() => renvoyerFacture(e)}
-                              disabled={occupe}
-                            >
-                              Renvoyer par e-mail
-                            </button>
-                          </div>
-                        </>
-                      ) : conventionActive ? (
-                        <>
-                          <p>
-                            Pas encore facturée. Le numéro est généré automatiquement et la facture
-                            part par e-mail au partenaire.
-                          </p>
-                          <div className="ech-actions">
-                            <button
-                              type="button"
-                              className="conv-bouton"
-                              onClick={() => facturer(e)}
-                              disabled={occupe}
-                            >
-                              Émettre la facture
-                            </button>
-                          </div>
-                        </>
-                      ) : (
-                        <p>Pas de facture.</p>
+                    <span className="ech-date" data-label="Échéance">
+                      {formaterDate(e.date_echeance)}
+                      {retard && (
+                        <small className="ech-retard">{joursDeRetard(e, aujourdhui)} j de retard</small>
                       )}
-                    </div>
+                    </span>
+                    <span className="ech-montant" data-label="Montant dû">
+                      {formaterAr(e.montant_du)}
+                    </span>
+                    <span className={`ech-montant${paye > 0 ? " paye" : " ech-absent"}`} data-label="Payé">
+                      {paye > 0 ? formaterAr(paye) : "—"}
+                    </span>
+                    <span className={`ech-reste${reste > 0 ? " du" : ""}`} data-label="Reste">
+                      {reste > 0 ? formaterAr(reste) : "Soldée"}
+                    </span>
+                    <span className="ech-statut" data-label="Statut">
+                      <span className={`conv-badge ${e.statut.toLowerCase()}`}>{e.statut_libelle}</span>
+                    </span>
+                    <span
+                      className={`ech-facture${e.numero_facture ? "" : " ech-absent"}`}
+                      data-label="Facture"
+                    >
+                      {e.numero_facture || "Non facturée"}
+                    </span>
+                    <svg
+                      className="ech-chevron"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
 
-                    {/* ---- Paiements ---- */}
-                    <div className="ech-bloc">
-                      <h4>
-                        Paiements
-                        {e.paiements.length > 0 && (
-                          <span className="ech-compte">
-                            {actifs.length} enregistré{actifs.length > 1 ? "s" : ""}
-                            {e.paiements.length > actifs.length
-                              ? ` · ${e.paiements.length - actifs.length} annulé${e.paiements.length - actifs.length > 1 ? "s" : ""}`
-                              : ""}
-                          </span>
-                        )}
-                      </h4>
+                  {estOuverte && (
+                    <div className="ech-detail" id={`ech-detail-${e.id}`}>
+                      {/* ---- Colonne principale : les paiements ---- */}
+                      <div className="ech-colonne ech-colonne-principale">
+                        <div className="ech-bloc">
+                          <h4>
+                            Paiements
+                            {e.paiements.length > 0 && (
+                              <span className="ech-compte">
+                                {actifs.length} enregistré{actifs.length > 1 ? "s" : ""}
+                                {annules > 0 ? ` · ${annules} annulé${annules > 1 ? "s" : ""}` : ""}
+                              </span>
+                            )}
+                          </h4>
 
-                      {e.paiements.length === 0 ? (
-                        <p>Aucun paiement enregistré.</p>
-                      ) : (
-                        <ul className="ech-paiements">
-                          {e.paiements.map((p) => (
-                            <LignePaiement
-                              key={p.id}
-                              paiement={p}
-                              occupe={occupe}
-                              annulation={annulation}
-                              onChangerMotif={(motif) => setAnnulation({ id: p.id, motif })}
-                              onDemanderAnnulation={() => {
-                                setErreur("");
-                                setAnnulation({ id: p.id, motif: "" });
-                              }}
-                              onConfirmerAnnulation={annulerPaiement}
-                              onGarder={() => setAnnulation(null)}
-                              onVoirRecu={() => void voirPdf(`/conventions/paiements/${p.id}/recu-pdf/`)}
-                              onRenvoyerRecu={() => renvoyerRecu(p)}
-                              onJoindre={(ev) => joindrePiece(p, ev)}
-                              onRetirerPiece={() => retirerPiece(p)}
-                            />
-                          ))}
-                        </ul>
-                      )}
-
-                      {formPaiement?.echeance === e.id ? (
-                        recapitulatif ? (
-                          <RecapitulatifPaiement
-                            convention={convention}
-                            form={formPaiement}
-                            echeance={e}
-                            occupe={occupe}
-                            onConfirmer={enregistrerPaiement}
-                            onModifier={() => setRecapitulatif(false)}
-                          />
-                        ) : (
-                          <FormulairePaiement
-                            form={formPaiement}
-                            convention={convention}
-                            echeance={e}
-                            occupe={occupe}
-                            onChange={changerPaiement}
-                            onFichier={choisirFichierPaiement}
-                            onSubmit={validerPaiement}
-                            onAnnuler={() => setFormPaiement(null)}
-                          />
-                        )
-                      ) : (
-                        conventionActive &&
-                        reste > 0 && (
-                          <div className="ech-actions">
-                            <button
-                              type="button"
-                              className="conv-bouton"
-                              onClick={() => ouvrirFormPaiement(e)}
-                              disabled={occupe}
-                            >
-                              + Enregistrer un paiement
-                            </button>
-                          </div>
-                        )
-                      )}
-                    </div>
-
-                    {/* ---- Relances envoyées ---- */}
-                    {e.relances.length > 0 && (
-                      <div className="ech-bloc">
-                        <h4>Relances envoyées</h4>
-                        <ul className="ech-relances">
-                          {e.relances.map((r) => (
-                            <li key={r.id}>
-                              {r.type_libelle} · {formaterDateHeure(r.date_envoi)}
-                              {!r.email_envoye && <small> (e-mail non envoyé)</small>}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {/* ---- Modifier / supprimer l'échéance ---- */}
-                    <div className="ech-bloc">
-                      <h4>Échéance</h4>
-                      {formEcheance?.id === e.id ? (
-                        formulaireEcheance("Modifier l'échéance")
-                      ) : (
-                        <div className="ech-actions">
-                          <button
-                            type="button"
-                            className="conv-pdf"
-                            onClick={() => ouvrirModifEcheance(e)}
-                            disabled={occupe}
-                          >
-                            Modifier la date ou le montant
-                          </button>
-                          {e.paiements.length > 0 ? (
-                            <small>Une échéance qui a des paiements (même annulés) ne peut pas être supprimée.</small>
-                          ) : confirmation === `echeance-${e.id}` ? (
-                            <>
-                              <span className="conv-confirmation">Supprimer cette échéance ?</span>
-                              <button
-                                type="button"
-                                className="conv-pdf danger"
-                                onClick={() => supprimerEcheance(e)}
-                                disabled={occupe}
-                              >
-                                Oui
-                              </button>
-                              <button type="button" className="conv-pdf" onClick={() => setConfirmation(null)}>
-                                Non
-                              </button>
-                            </>
+                          {e.paiements.length === 0 ? (
+                            <p>Aucun paiement enregistré.</p>
                           ) : (
-                            <button
-                              type="button"
-                              className="conv-pdf danger"
-                              onClick={() => setConfirmation(`echeance-${e.id}`)}
-                              disabled={occupe}
-                            >
-                              Supprimer
-                            </button>
+                            <ul className="ech-paiements">
+                              {e.paiements.map((p) => (
+                                <LignePaiement
+                                  key={p.id}
+                                  paiement={p}
+                                  occupe={occupe}
+                                  annulation={annulation}
+                                  onChangerMotif={(motif) => setAnnulation({ id: p.id, motif })}
+                                  onDemanderAnnulation={() => {
+                                    setErreur("");
+                                    setAnnulation({ id: p.id, motif: "" });
+                                  }}
+                                  onConfirmerAnnulation={annulerPaiement}
+                                  onGarder={() => setAnnulation(null)}
+                                  onVoirRecu={() => void voirPdf(`/conventions/paiements/${p.id}/recu-pdf/`)}
+                                  onRenvoyerRecu={() => renvoyerRecu(p)}
+                                  onJoindre={(ev) => joindrePiece(p, ev)}
+                                  onRetirerPiece={() => retirerPiece(p)}
+                                />
+                              ))}
+                            </ul>
+                          )}
+
+                          {formPaiement?.echeance === e.id ? (
+                            recapitulatif ? (
+                              <RecapitulatifPaiement
+                                convention={convention}
+                                form={formPaiement}
+                                echeance={e}
+                                occupe={occupe}
+                                onConfirmer={enregistrerPaiement}
+                                onModifier={() => setRecapitulatif(false)}
+                              />
+                            ) : (
+                              <FormulairePaiement
+                                form={formPaiement}
+                                convention={convention}
+                                echeance={e}
+                                occupe={occupe}
+                                onChange={changerPaiement}
+                                onFichier={choisirFichierPaiement}
+                                onSubmit={validerPaiement}
+                                onAnnuler={() => setFormPaiement(null)}
+                              />
+                            )
+                          ) : (
+                            conventionActive &&
+                            reste > 0 && (
+                              <div className="ech-actions">
+                                <button
+                                  type="button"
+                                  className="conv-bouton"
+                                  onClick={() => ouvrirFormPaiement(e)}
+                                  disabled={occupe}
+                                >
+                                  + Enregistrer un paiement
+                                </button>
+                              </div>
+                            )
                           )}
                         </div>
-                      )}
+                      </div>
+
+                      {/* ---- Colonne latérale : facture, relances, échéance ---- */}
+                      <div className="ech-colonne ech-colonne-laterale">
+                        <div className="ech-bloc">
+                          <h4>Facture</h4>
+                          {e.numero_facture ? (
+                            <>
+                              <p>
+                                <strong>{e.numero_facture}</strong> du {formaterDate(e.date_facture)}
+                                <br />
+                                {e.facture_envoyee_le
+                                  ? `Envoyée par e-mail le ${formaterDateHeure(e.facture_envoyee_le)}`
+                                  : "Pas encore envoyée par e-mail"}
+                              </p>
+                              <div className="ech-actions">
+                                <button
+                                  type="button"
+                                  className="conv-pdf"
+                                  onClick={() => void voirPdf(`/conventions/echeances/${e.id}/facture-pdf/`)}
+                                >
+                                  Voir le PDF
+                                </button>
+                                <button
+                                  type="button"
+                                  className="conv-pdf"
+                                  onClick={() => renvoyerFacture(e)}
+                                  disabled={occupe}
+                                >
+                                  Renvoyer par e-mail
+                                </button>
+                              </div>
+                            </>
+                          ) : conventionActive ? (
+                            <>
+                              <p>
+                                Pas encore facturée. Le numéro est généré automatiquement et la facture
+                                part par e-mail au partenaire.
+                              </p>
+                              <div className="ech-actions">
+                                <button
+                                  type="button"
+                                  className="conv-bouton"
+                                  onClick={() => facturer(e)}
+                                  disabled={occupe}
+                                >
+                                  Émettre la facture
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <p>Pas de facture.</p>
+                          )}
+                        </div>
+
+                        {e.relances.length > 0 && (
+                          <div className="ech-bloc">
+                            <h4>Relances envoyées</h4>
+                            <ul className="ech-relances">
+                              {e.relances.map((r) => (
+                                <li key={r.id}>
+                                  {r.type_libelle} · {formaterDateHeure(r.date_envoi)}
+                                  {!r.email_envoye && <small> (e-mail non envoyé)</small>}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        <div className="ech-bloc">
+                          <h4>Échéance</h4>
+                          {formEcheance?.id === e.id ? (
+                            formulaireEcheance("Modifier l'échéance")
+                          ) : (
+                            <div className="ech-actions">
+                              <button
+                                type="button"
+                                className="conv-pdf"
+                                onClick={() => ouvrirModifEcheance(e)}
+                                disabled={occupe}
+                              >
+                                Modifier la date ou le montant
+                              </button>
+                              {e.paiements.length > 0 ? (
+                                <small>
+                                  Une échéance qui a des paiements (même annulés) ne peut pas être supprimée.
+                                </small>
+                              ) : confirmation === `echeance-${e.id}` ? (
+                                <>
+                                  <span className="conv-confirmation">Supprimer cette échéance ?</span>
+                                  <button
+                                    type="button"
+                                    className="conv-pdf danger"
+                                    onClick={() => supprimerEcheance(e)}
+                                    disabled={occupe}
+                                  >
+                                    Oui
+                                  </button>
+                                  <button type="button" className="conv-pdf" onClick={() => setConfirmation(null)}>
+                                    Non
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="conv-pdf danger"
+                                  onClick={() => setConfirmation(`echeance-${e.id}`)}
+                                  disabled={occupe}
+                                >
+                                  Supprimer
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );
