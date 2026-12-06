@@ -1,0 +1,355 @@
+/* Fiche d'attribution d'une mission (fenêtre superposée). Préfixe « fat- ».
+   L'enveloppe (fond, fenêtre, en-tête, bouton fermer, pied, boutons) vient de
+   FicheDemande.css (« tdb- ») : les variables « --f-... » viennent de là aussi. */
+
+   .fat-formulaire {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+  }
+  
+  .fat-corps {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 0;
+    padding: 18px 24px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 122, 61, 0.35) transparent;
+  }
+  
+  .fat-site {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.84rem;
+    line-height: 1.35;
+    color: var(--f-doux);
+    overflow-wrap: anywhere;
+  }
+  
+  /* ---------- Sections ---------- */
+  
+  .fat-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  
+  .fat-titre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--f-doux);
+  }
+  
+  .fat-compte {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--f-vert);
+  }
+  
+  /* ---------- Champs ---------- */
+  
+  .fat-grille {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  
+  .fat-champ {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  
+  .fat-champ--large {
+    grid-column: 1 / -1;
+  }
+  
+  .fat-etiquette {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--f-doux);
+  }
+  
+  .fat-entree {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--f-texte);
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(16, 24, 40, 0.12);
+    border-radius: 14px;
+  }
+  
+  .fat-entree::placeholder {
+    font-weight: 400;
+    color: #9ca3af;
+  }
+  
+  .fat-entree:focus-visible {
+    outline: 2px solid var(--f-vert);
+    outline-offset: 2px;
+  }
+  
+  .fat-erreur-champ {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #8f1218;
+  }
+  
+  /* ---------- Contrôleurs libres ---------- */
+  
+  .fat-liste {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 260px;
+    margin: 0;
+    padding: 2px;
+    overflow-y: auto;
+    list-style: none;
+    overscroll-behavior: contain;
+  }
+  
+  .fat-controleur {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 14px 10px 12px;
+    font: inherit;
+    text-align: left;
+    color: var(--f-texte);
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(16, 24, 40, 0.1);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  
+  .fat-controleur:hover {
+    background: #ffffff;
+  }
+  
+  .fat-controleur:focus-visible {
+    outline: 2px solid var(--f-vert);
+    outline-offset: 2px;
+  }
+  
+  .fat-controleur--choisi {
+    background: #eef8f2;
+    border-color: var(--f-vert);
+    box-shadow: 0 0 0 1px var(--f-vert);
+  }
+  
+  .fat-avatar {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: #0b0b0c;
+    border-radius: 50%;
+  }
+  
+  .fat-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .fat-controleur-texte {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  
+  .fat-controleur-texte strong {
+    overflow: hidden;
+    font-size: 0.93rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .fat-controleur-texte small {
+    overflow: hidden;
+    font-size: 0.78rem;
+    color: var(--f-doux);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .fat-coche {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: #ffffff;
+    border: 2px solid rgba(16, 24, 40, 0.18);
+    border-radius: 50%;
+  }
+  
+  .fat-coche svg {
+    width: 14px;
+    height: 14px;
+  }
+  
+  .fat-controleur--choisi .fat-coche {
+    background: var(--f-vert);
+    border-color: var(--f-vert);
+  }
+  
+  /* ---------- Chargement et messages ---------- */
+  
+  .fat-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    font-size: 0.9rem;
+    color: var(--f-doux);
+  }
+  
+  .fat-vide {
+    margin: 0;
+    padding: 14px;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--f-doux);
+    background: rgba(250, 252, 251, 0.8);
+    border: 1px dashed var(--bordure, #e5e7eb);
+    border-radius: 14px;
+  }
+  
+  /* Aucun contrôleur disponible : seul cas où la fiche passe au rouge */
+  .fat-vide--alerte {
+    color: #8f1218;
+    background: #fef2f2;
+    border-color: #fbd0d2;
+  }
+  
+  .fat-alerte {
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #8f1218;
+    background: #fef2f2;
+    border: 1px solid #fbd0d2;
+    border-left: 3px solid var(--f-rouge);
+    border-radius: 12px;
+  }
+  
+  .fat-alerte ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  
+  .fat-alerte--pied {
+    flex: none;
+    margin: 0 24px 4px;
+  }
+  
+  /* ---------- Dérogation ---------- */
+  
+  .fat-derogation {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: rgba(243, 244, 246, 0.8);
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 20px;
+  }
+  
+  .fat-derogation p {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--f-texte);
+  }
+  
+  .fat-case {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--f-texte);
+    cursor: pointer;
+  }
+  
+  .fat-case input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--f-vert);
+  }
+  
+  /* ---------- Bouton « Annuler » (neutre : le rouge est réservé aux alertes) ---------- */
+  
+  .tdb-fiche-bouton.fat-annuler {
+    color: var(--f-texte);
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(16, 24, 40, 0.18);
+  }
+  
+  .tdb-fiche-bouton.fat-annuler:hover:not(:disabled) {
+    background: #ffffff;
+    border-color: rgba(16, 24, 40, 0.35);
+  }
+  
+  /* ---------- Mouvement réduit ---------- */
+  
+  @media (prefers-reduced-motion: reduce) {
+    .fat-controleur {
+      transition: none;
+    }
+  }
+  
+  /* ---------- Petits écrans ---------- */
+  
+  @media (max-width: 520px) {
+    .fat-corps {
+      padding: 14px 16px;
+    }
+  
+    .fat-grille {
+      grid-template-columns: 1fr;
+    }
+  
+    .fat-alerte--pied {
+      margin: 0 16px 4px;
+    }
+  }

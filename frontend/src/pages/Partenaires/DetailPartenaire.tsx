@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import api from "../../api/client";
 import MakiMascotte from "../../maki/MakiMascotte";
 import { messagesErreur } from "../Missions/outils";
 import { extraireListe, formaterDate } from "../outilsListe";
-import { URL_SITES } from "./types";
-import type { Partenaire, SitePartenaire } from "./types";
+import ConventionsDuSite from "./ConventionsDuSite";
+import { URL_CONVENTIONS, URL_SITES } from "./types";
+import type { ConventionDuSite, Partenaire, SitePartenaire } from "./types";
 
 interface Props {
   partenaire: Partenaire;
@@ -83,6 +85,9 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
   const [sites, setSites] = useState<SitePartenaire[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreurSites, setErreurSites] = useState("");
+  const [conventions, setConventions] = useState<ConventionDuSite[]>([]);
+  const [chargementConventions, setChargementConventions] = useState(true);
+  const [erreurConventions, setErreurConventions] = useState("");
   const [confirmation, setConfirmation] = useState(false);
   const [suppression, setSuppression] = useState(false);
   const [erreur, setErreur] = useState("");
@@ -92,15 +97,24 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
   const [recherche, setRecherche] = useState("");
   const [siteOuvert, setSiteOuvert] = useState<SitePartenaire["id"] | null>(null);
 
+  // Venu de la carte « Sites à contrôler » : ?id=12&site=34 déplie directement ce site
+  const [parametres] = useSearchParams();
+  const siteParam = parametres.get("site");
+  const siteVoulu = siteParam && Number.isFinite(Number(siteParam)) ? Number(siteParam) : null;
+
   useEffect(() => {
     let actif = true;
     async function charger() {
       try {
         const reponse = await api.get(URL_SITES, { params: { partenaire: partenaire.id } });
         if (!actif) return;
-        setSites(
-          extraireListe<SitePartenaire>(reponse.data).filter((s) => s.partenaire === partenaire.id)
+        const liste = extraireListe<SitePartenaire>(reponse.data).filter(
+          (s) => s.partenaire === partenaire.id
         );
+        setSites(liste);
+        if (siteVoulu !== null && liste.some((s) => s.id === siteVoulu)) {
+          setSiteOuvert(siteVoulu);
+        }
       } catch {
         if (actif) setErreurSites("Impossible de charger les sites de ce partenaire.");
       } finally {
@@ -111,7 +125,39 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
     return () => {
       actif = false;
     };
+  }, [partenaire.id, siteVoulu]);
+
+  // Les conventions du partenaire : rangées ensuite par site
+  useEffect(() => {
+    let actif = true;
+    async function charger() {
+      try {
+        const reponse = await api.get(URL_CONVENTIONS, { params: { partenaire: partenaire.id } });
+        if (!actif) return;
+        setConventions(
+          extraireListe<ConventionDuSite>(reponse.data)
+            .filter((c) => c.partenaire === partenaire.id)
+            .sort((a, b) => b.date_debut.localeCompare(a.date_debut))
+        );
+      } catch {
+        if (actif) setErreurConventions("Impossible de charger les conventions de ce partenaire.");
+      } finally {
+        if (actif) setChargementConventions(false);
+      }
+    }
+    charger();
+    return () => {
+      actif = false;
+    };
   }, [partenaire.id]);
+
+  // Le site venu de la carte est amené dans la zone visible
+  useEffect(() => {
+    if (chargement || siteVoulu === null) return;
+    document
+      .getElementById(`pat-site-${siteVoulu}`)
+      ?.scrollIntoView({ block: "center", behavior: reduit() ? "auto" : "smooth" });
+  }, [chargement, siteVoulu]);
 
   useEffect(() => {
     if (!tampon) return;
@@ -348,7 +394,10 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
                     return (
                       <Fragment key={s.id}>
                         <tr
-                          className={`pat-ligne${ouvertes > 0 ? " alerte" : ""}${deplie ? " ouverte" : ""}`}
+                          id={`pat-site-${s.id}`}
+                          className={`pat-ligne${ouvertes > 0 ? " alerte" : ""}${deplie ? " ouverte" : ""}${
+                            s.id === siteVoulu ? " pcs-cible" : ""
+                          }`}
                           onClick={() => setSiteOuvert(deplie ? null : s.id)}
                         >
                           <td className="pat-site-nom">
@@ -380,6 +429,13 @@ export default function DetailPartenaire({ partenaire, onModifier, onSupprimer, 
                                   : "Aucune non-conformité ouverte sur ce site."}{" "}
                                 {controle ? `Dernier contrôle : ${controle}.` : "Ce site n'a jamais été contrôlé."}
                               </p>
+                              <ConventionsDuSite
+                                partenaireId={partenaire.id}
+                                siteId={s.id}
+                                conventions={conventions.filter((c) => c.site === s.id)}
+                                chargement={chargementConventions}
+                                erreur={erreurConventions}
+                              />
                             </td>
                           </tr>
                         )}

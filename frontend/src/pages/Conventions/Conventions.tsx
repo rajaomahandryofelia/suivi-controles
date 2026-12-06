@@ -129,6 +129,11 @@ export default function Conventions() {
   const idOuvert = params.get("id");
   const ongletParam = params.get("onglet") === "echeances" ? "echeances" : "details";
 
+  // Venu de la fiche d'un partenaire : ?nouvelle=1&partenaire=3&site=12 ouvre la création pré-remplie
+  const nouvelle = params.get("nouvelle");
+  const partenaireParam = params.get("partenaire");
+  const siteParam = params.get("site");
+
   const [conventions, setConventions] = useState<Convention[]>([]);
   const [partenaires, setPartenaires] = useState<OptionPartenaire[]>([]);
   const [sites, setSites] = useState<OptionSite[]>([]);
@@ -142,8 +147,13 @@ export default function Conventions() {
   // Modale uniquement pour la création d'une nouvelle convention
   const [creerOuvert, setCreerOuvert] = useState(false);
   const [modaleMontee, setModaleMontee] = useState(false);
+  // Partenaire et site déjà choisis (création lancée depuis la fiche d'un partenaire)
+  const [prefill, setPrefill] = useState<{ partenaire: string; site: string } | null>(null);
   const fermerModale = useCallback(() => setCreerOuvert(false), []);
-  const apresSortie = useCallback(() => setModaleMontee(false), []);
+  const apresSortie = useCallback(() => {
+    setModaleMontee(false);
+    setPrefill(null);
+  }, []);
 
   const charger = useCallback(async () => {
     try {
@@ -176,6 +186,15 @@ export default function Conventions() {
       })
       .catch(() => setOptionsIndisponibles(true));
   }, []);
+
+  // L'adresse demande une création : on ouvre la fenêtre, puis on nettoie l'adresse
+  useEffect(() => {
+    if (nouvelle !== "1") return;
+    setPrefill({ partenaire: partenaireParam ?? "", site: siteParam ?? "" });
+    setModaleMontee(true);
+    setCreerOuvert(true);
+    setParams({}, { replace: true });
+  }, [nouvelle, partenaireParam, siteParam, setParams]);
 
   const totalArrieres = useMemo(
     () => conventions.reduce((somme, c) => somme + (Number(c.arrieres) || 0), 0),
@@ -355,6 +374,7 @@ export default function Conventions() {
                 type="button"
                 className="cvg-ajouter"
                 onClick={() => {
+                  setPrefill(null);
                   setModaleMontee(true);
                   setCreerOuvert(true);
                 }}
@@ -506,6 +526,7 @@ export default function Conventions() {
               partenaires={partenaires}
               sites={sites}
               optionsIndisponibles={optionsIndisponibles}
+              prefill={prefill ?? undefined}
               onFermer={fermerModale}
               onActualiser={charger}
               onCree={(id) => {

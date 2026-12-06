@@ -3,35 +3,38 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  Cell,
   Legend,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import api from "../../../api/client";
-import CarteMadagascar from "./CarteMadagascar";
-import JumeauNumerique from "./JumeauNumerique";
-import type { PartGravite, PointEvolution, TableauIncidents } from "./typesSupervision";
+import SitesAControler from "./SitesAControler";
+import type {
+  Alerte,
+  EtatSite,
+  IncidentRecent,
+  PointEvolution,
+  SiteCarte,
+  TableauIncidents,
+} from "./typesSupervision";
 import "./SupervisionIncidents.css";
 
 // Palette de l'application
 const VERT = "#007A3D";
 const ROUGE = "#ED1C24";
+const ORANGE = "#F59E0B";
 const GRIS = "#343434";
 const GRIS_MOYEN = "#6B7280";
-const GRIS_CLAIR = "#B6BCC4";
 const BORDURE = "#E5E7EB";
 
-// Rouge = critique ; entre les deux, des gris de plus en plus sombres
-const COULEUR_GRAVITE: Record<string, string> = {
-  CRITIQUE: ROUGE,
-  MAJEURE: GRIS_MOYEN,
-  MINEURE: GRIS_CLAIR,
-};
+// Vert = normal, orange = à surveiller, rouge = critique
+const ETATS: { etat: EtatSite; libelle: string; couleur: string }[] = [
+  { etat: "NORMAL", libelle: "Normal", couleur: VERT },
+  { etat: "A_SURVEILLER", libelle: "À surveiller", couleur: ORANGE },
+  { etat: "CRITIQUE", libelle: "Critique", couleur: ROUGE },
+];
 
 const STYLE_INFOBULLE = {
   borderRadius: 12,
@@ -59,6 +62,112 @@ function optionsMois() {
       libelle: texte.charAt(0).toUpperCase() + texte.slice(1),
     };
   });
+}
+
+// « 2026-11-28T14:05:00Z » → « 28 nov., 14:05 »
+function formaterDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// 45 → « 45 min » ; 135 → « 2 h 15 » ; 3000 → « 2 j 2 h »
+function formaterDuree(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes < 1) return "< 1 min";
+  if (minutes < 60) return `${Math.round(minutes)} min`;
+  const heures = Math.floor(minutes / 60);
+  if (heures < 24) {
+    const reste = Math.round(minutes % 60);
+    return reste > 0 ? `${heures} h ${String(reste).padStart(2, "0")}` : `${heures} h`;
+  }
+  const jours = Math.floor(heures / 24);
+  const heuresRestantes = heures % 24;
+  return heuresRestantes > 0 ? `${jours} j ${heuresRestantes} h` : `${jours} j`;
+}
+
+function ListeAlertes({ alertes }: { alertes: Alerte[] }) {
+  if (alertes.length === 0) {
+    return (
+      <div className="sup-zone">
+        <div className="sup-conforme">
+          <span className="sup-conforme-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </span>
+          <strong>Tout est conforme</strong>
+          <p>Aucune alerte à traiter pour le moment.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sup-zone">
+      <ul className="sup-liste" tabIndex={0} aria-label="Liste des alertes">
+        {alertes.map((a) => (
+          <li
+            key={a.cle}
+            className={`sup-ligne${a.niveau === "critique" ? " sup-ligne--alerte" : ""}`}
+          >
+            <span className="sup-pastille sup-ligne-pastille" aria-hidden="true" />
+            <div className="sup-ligne-corps">
+              <strong className="sup-ligne-titre">{a.titre}</strong>
+              <span className="sup-ligne-detail">{a.detail}</span>
+            </div>
+            <span className="sup-etiquette">{a.etiquette}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ListeRecents({ incidents }: { incidents: IncidentRecent[] }) {
+  if (incidents.length === 0) {
+    return (
+      <div className="sup-zone">
+        <p className="sup-vide">Aucun incident récent.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sup-zone">
+      <ul className="sup-liste" tabIndex={0} aria-label="Liste des incidents récents">
+        {incidents.map((i) => (
+          <li key={i.id} className="sup-ligne sup-ligne--recent">
+            <div className="sup-ligne-corps">
+              <div className="sup-ligne-haut">
+                <strong className="sup-ligne-titre">{i.site_nom}</strong>
+                <span className="sup-ligne-date">{formaterDate(i.date_debut)}</span>
+              </div>
+              <span className="sup-ligne-detail">
+                {i.type_libelle} · {formaterDuree(i.duree_minutes)}
+              </span>
+              <div className="sup-badges">
+                <span
+                  className={`sup-badge${i.gravite === "CRITIQUE" ? " sup-badge--rouge" : ""}`}
+                >
+                  {i.gravite_libelle}
+                </span>
+                <span
+                  className={`sup-badge${i.statut === "RETABLI" ? " sup-badge--vert" : ""}`}
+                >
+                  {i.statut_libelle}
+                </span>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function EvolutionIncidents({ points }: { points: PointEvolution[] }) {
@@ -125,72 +234,115 @@ function EvolutionIncidents({ points }: { points: PointEvolution[] }) {
   );
 }
 
-function RepartitionGravite({ total, parts }: { total: number; parts: PartGravite[] }) {
-  const reduit = useMouvementReduit();
+// Demi-cercle de la jauge : de (20, 100) à (180, 100), rayon 80
+const ARC_JAUGE = "M 20 100 A 80 80 0 0 1 180 100";
+
+// Écart visuel entre deux parts de la jauge (sur 100)
+const ECART_PARTS = 1.2;
+
+function EtatDesSites({ sites }: { sites: SiteCarte[] }) {
+  const total = sites.length;
 
   if (total === 0) {
     return (
       <div className="sup-zone">
-        <p className="sup-vide">Aucun incident ce mois-ci.</p>
+        <p className="sup-vide">Aucun site suivi.</p>
       </div>
     );
   }
 
+  const comptes = ETATS.map((e) => ({
+    ...e,
+    nombre: sites.filter((s) => s.etat === e.etat).length,
+  }));
+
+  const nbNormaux = comptes[0].nombre;
+  const pourcentage = Math.round((nbNormaux / total) * 100);
+
+  // Position de chaque part sur l'arc (0 à 100)
+  const presents = comptes.filter((c) => c.nombre > 0);
+  let debut = 0;
+  const parts = presents.map((c) => {
+    const taille = (c.nombre / total) * 100;
+    const ecart = presents.length > 1 ? ECART_PARTS : 0;
+    const visible = Math.max(taille - ecart, 0.8);
+    const part = {
+      etat: c.etat,
+      couleur: c.couleur,
+      visible,
+      decalage: -(debut + (taille - visible) / 2),
+    };
+    debut += taille;
+    return part;
+  });
+
+  const resume = comptes.map((c) => `${c.nombre} ${c.libelle.toLowerCase()}`).join(", ");
+
   return (
     <div className="sup-zone">
-      <div className="sup-zone-interieur sup-donut-zone">
+      <div className="sup-etat">
         <div
-          className="sup-donut-graphe"
+          className="sup-jauge"
           role="img"
-          aria-label="Répartition des incidents par gravité"
+          aria-label={`${pourcentage} % des ${total} sites sont normaux : ${resume}`}
         >
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Tooltip contentStyle={STYLE_INFOBULLE} />
-              <Pie
-                data={parts}
-                dataKey="nombre"
-                nameKey="libelle"
-                innerRadius="68%"
-                outerRadius="100%"
-                paddingAngle={2}
-                stroke="none"
-                isAnimationActive={!reduit}
-              >
-                {parts.map((p) => (
-                  <Cell key={p.gravite} fill={COULEUR_GRAVITE[p.gravite] ?? GRIS_MOYEN} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="sup-donut-centre" aria-hidden="true">
-            <strong>{total.toLocaleString("fr-FR")}</strong>
-            <span>incident{total > 1 ? "s" : ""}</span>
+          <svg className="sup-jauge-arc" viewBox="0 0 200 104" aria-hidden="true">
+            <path
+              d={ARC_JAUGE}
+              pathLength={100}
+              fill="none"
+              stroke="#F3F4F6"
+              strokeWidth={16}
+            />
+            {parts.map((p) => (
+              <path
+                key={p.etat}
+                d={ARC_JAUGE}
+                pathLength={100}
+                fill="none"
+                stroke={p.couleur}
+                strokeWidth={16}
+                strokeDasharray={`${p.visible} ${100 - p.visible}`}
+                strokeDashoffset={p.decalage}
+              />
+            ))}
+          </svg>
+          <div className="sup-jauge-centre" aria-hidden="true">
+            <strong>
+              {pourcentage}
+              <small> %</small>
+            </strong>
+            <span>de sites normaux</span>
           </div>
         </div>
 
-        <ul className="sup-donut-legende">
-          {parts.map((p) => (
-            <li key={p.gravite}>
-              <span
-                className="sup-pastille"
-                style={{ background: COULEUR_GRAVITE[p.gravite] ?? GRIS_MOYEN }}
-                aria-hidden="true"
-              />
-              <span className="sup-donut-nom">{p.libelle}</span>
-              <span className="sup-donut-valeur">
-                {p.nombre}
-                <small>{Math.round(p.pourcentage)} %</small>
-              </span>
-            </li>
-          ))}
+        <ul className="sup-etat-tuiles">
+          {comptes.map((c) => {
+            let accent = "";
+            if (c.etat === "CRITIQUE" && c.nombre > 0) accent = " sup-etat-tuile--alerte";
+            if (c.etat === "A_SURVEILLER" && c.nombre > 0) accent = " sup-etat-tuile--attention";
+            return (
+              <li key={c.etat} className={`sup-etat-tuile${accent}`}>
+                <span className="sup-etat-nom">
+                  <span
+                    className="sup-pastille"
+                    style={{ background: c.couleur }}
+                    aria-hidden="true"
+                  />
+                  {c.libelle}
+                </span>
+                <strong className="sup-etat-nombre">{c.nombre}</strong>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>
   );
 }
 
-// La vue « Ensemble » du Directeur : jumeau numérique, carte de Madagascar, évolution et gravité
+// La vue « Ensemble » du Directeur : alertes, incidents récents, sites à contrôler,
+// évolution et état des sites
 export default function SupervisionIncidents() {
   const options = useMemo(optionsMois, []);
   const [mois, setMois] = useState(options[0].valeur);
@@ -244,19 +396,26 @@ export default function SupervisionIncidents() {
         </div>
       )}
 
-      {/* ---- Jumeau numérique (place réservée) et carte de Madagascar ---- */}
+      {/* ---- Alertes, incidents récents et sites à contrôler ---- */}
       <div className="sup-rangee sup-rangee--haut">
-        <JumeauNumerique />
+        <article className="sup-carte-bloc">
+          <div className="sup-bloc-tete">
+            <h3>Alertes</h3>
+          </div>
+          <ListeAlertes alertes={donnees.alertes} />
+        </article>
 
         <article className="sup-carte-bloc">
           <div className="sup-bloc-tete">
-            <h3>Carte des sites</h3>
+            <h3>Incidents récents</h3>
           </div>
-          <CarteMadagascar sites={donnees.sites} />
+          <ListeRecents incidents={donnees.recents} />
         </article>
+
+        <SitesAControler />
       </div>
 
-      {/* ---- Évolution et répartition des incidents ---- */}
+      {/* ---- Évolution des incidents et état des sites ---- */}
       <div className="sup-rangee sup-rangee--bas">
         <article className="sup-carte-bloc">
           <div className="sup-bloc-tete">
@@ -279,9 +438,9 @@ export default function SupervisionIncidents() {
 
         <article className="sup-carte-bloc">
           <div className="sup-bloc-tete">
-            <h3>Répartition par gravité</h3>
+            <h3>État des sites</h3>
           </div>
-          <RepartitionGravite total={donnees.repartition.total} parts={donnees.repartition.parts} />
+          <EtatDesSites sites={donnees.sites} />
         </article>
       </div>
     </section>

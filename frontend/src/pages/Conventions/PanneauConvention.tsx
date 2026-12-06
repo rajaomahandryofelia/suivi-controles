@@ -17,6 +17,8 @@ interface Props {
   partenaires: OptionPartenaire[];
   sites: OptionSite[];
   optionsIndisponibles: boolean;
+  // Création lancée depuis la fiche d'un partenaire : partenaire et site déjà choisis
+  prefill?: { partenaire: string; site: string };
   ongletInitial?: "details" | "echeances";
   onFermer: () => void;
   onActualiser: () => Promise<void>;
@@ -289,6 +291,8 @@ interface PropsAssistant {
   libelleEnCours: string;
   // true = modification d'une convention existante (navigation libre entre les étapes)
   edition: boolean;
+  // Étape où l'on démarre : 1 quand le partenaire et le site sont déjà choisis
+  etapeDepart?: number;
   onEnregistrer: () => void;
   onAnnuler: () => void;
 }
@@ -314,11 +318,12 @@ function AssistantConvention({
   libelleFinal,
   libelleEnCours,
   edition,
+  etapeDepart = 0,
   onEnregistrer,
   onAnnuler,
 }: PropsAssistant) {
-  const [etape, setEtape] = useState(0);
-  const [atteinte, setAtteinte] = useState(edition ? ETAPES.length - 1 : 0);
+  const [etape, setEtape] = useState(etapeDepart);
+  const [atteinte, setAtteinte] = useState(edition ? ETAPES.length - 1 : etapeDepart);
   const [erreurs, setErreurs] = useState<Erreurs>({});
 
   const racine = useRef<HTMLFormElement>(null);
@@ -739,13 +744,14 @@ export default function PanneauConvention({
   partenaires,
   sites,
   optionsIndisponibles,
+  prefill,
   ongletInitial = "details",
   onFermer,
   onActualiser,
   onCree,
 }: Props) {
   const [retournee, setRetournee] = useState(false);
-  const [form, setForm] = useState<Formulaire>(convention ? depuis(convention) : VIDE);
+  const [form, setForm] = useState<Formulaire>(convention ? depuis(convention) : { ...VIDE, ...prefill });
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState("");
   const [message, setMessage] = useState("");
@@ -894,6 +900,7 @@ export default function PanneauConvention({
         libelleFinal="Créer la convention"
         libelleEnCours="Création…"
         edition={false}
+        etapeDepart={prefill?.partenaire && prefill?.site ? 1 : 0}
         onEnregistrer={() => void enregistrer()}
         onAnnuler={onFermer}
       />

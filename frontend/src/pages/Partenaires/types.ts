@@ -1,6 +1,7 @@
-// Adresses de l'API (app « referentiels »)
+// Adresses de l'API
 export const URL_PARTENAIRES = "/referentiels/partenaires/";
 export const URL_SITES = "/referentiels/sites/";
+export const URL_CONVENTIONS = "/conventions/conventions/";
 
 export type ModePanneau = "voir" | "creer" | "modifier";
 
@@ -31,4 +32,16 @@ export interface SitePartenaire {
   nombre_controles?: number;
   non_conformites_ouvertes?: number;
   dernier_controle?: string | null;
+}
+
+// Une convention d'un site, telle que la renvoie GET /api/conventions/conventions/
+export interface ConventionDuSite {
+  id: number;
+  reference: string;
+  statut: string;
+  statut_libelle: string;
+  partenaire: number;
+  site: number;
+  date_debut: string;
+  date_fin: string | null;
 }

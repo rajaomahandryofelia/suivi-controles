@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .a_controler import ControleursLibresView, SitesAControlerView
 from .a_faire import AFaireView
 from .arrivee import ArriveeView
 from .attribution import AttribuerMissionView
@@ -32,6 +33,13 @@ urlpatterns = [
     path("missions/attribuer/", AttribuerMissionView.as_view(), name="mission-attribuer"),
     # Ce qui attend le Directeur (tableau de bord)
     path("a-faire/", AFaireView.as_view(), name="a-faire"),
+    # Sites jamais contrôlés et contrôleurs libres à une date (tableau de bord)
+    path("a-controler/sites/", SitesAControlerView.as_view(), name="a-controler-sites"),
+    path(
+        "a-controler/controleurs/",
+        ControleursLibresView.as_view(),
+        name="a-controler-controleurs",
+    ),
     # Le contrôleur signale son arrivée sur le site (heure réelle + position GPS)
     path("missions/<int:pk>/arrivee/", ArriveeView.as_view(), name="mission-arrivee"),
     # Trajet du contrôleur : envoi des positions (contrôleur) et lecture du tracé

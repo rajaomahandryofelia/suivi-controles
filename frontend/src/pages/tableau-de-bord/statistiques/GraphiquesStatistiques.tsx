@@ -23,16 +23,17 @@ import "./GraphiquesStatistiques.css";
 // Palette de l'application
 const VERT = "#007A3D";
 const ROUGE = "#ED1C24";
+const ORANGE = "#F97316";
+const AMBRE = "#FBBF24";
 const GRIS = "#343434";
 const GRIS_MOYEN = "#6B7280";
-const GRIS_CLAIR = "#B6BCC4";
 const BORDURE = "#E5E7EB";
 
-// Vert = conforme, rouge = critique ; entre les deux, des gris de plus en plus sombres
+// Feux tricolores : vert = conforme, ambre = mineure, orange = majeure, rouge = critique
 const COULEUR_PART: Record<string, string> = {
   SANS_ANOMALIE: VERT,
-  MINEURE: GRIS_CLAIR,
-  MAJEURE: GRIS_MOYEN,
+  MINEURE: AMBRE,
+  MAJEURE: ORANGE,
   CRITIQUE: ROUGE,
 };
 
@@ -219,11 +220,11 @@ export default function GraphiquesStatistiques() {
                     tickLine={false}
                     axisLine={false}
                   />
-                  <Tooltip cursor={{ fill: "rgba(52, 52, 52, 0.06)" }} contentStyle={STYLE_INFOBULLE} />
+                  <Tooltip cursor={{ fill: "rgba(0, 122, 61, 0.06)" }} contentStyle={STYLE_INFOBULLE} />
                   <Bar
                     dataKey="total"
                     name="Contrôles"
-                    fill={GRIS}
+                    fill={VERT}
                     radius={[6, 6, 0, 0]}
                     maxBarSize={28}
                     isAnimationActive={!reduit}
@@ -268,8 +269,8 @@ export default function GraphiquesStatistiques() {
                 <AreaChart data={mois.mois} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
                   <defs>
                     <linearGradient id="sta-degrade" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={GRIS} stopOpacity={0.22} />
-                      <stop offset="100%" stopColor={GRIS} stopOpacity={0} />
+                      <stop offset="0%" stopColor={VERT} stopOpacity={0.22} />
+                      <stop offset="100%" stopColor={VERT} stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke={BORDURE} />
@@ -290,10 +291,10 @@ export default function GraphiquesStatistiques() {
                     type="monotone"
                     dataKey="total"
                     name="Contrôles"
-                    stroke={GRIS}
+                    stroke={VERT}
                     strokeWidth={2.5}
                     fill="url(#sta-degrade)"
-                    dot={{ r: 3, fill: "#ffffff", stroke: GRIS, strokeWidth: 2 }}
+                    dot={{ r: 3, fill: "#ffffff", stroke: VERT, strokeWidth: 2 }}
                     activeDot={{ r: 5 }}
                     isAnimationActive={!reduit}
                   />

@@ -1,0 +1,107 @@
+/* Carte « Sites à contrôler » : préfixe « sac- ».
+   L'enveloppe de la carte, les lignes et les pastilles viennent de SupervisionIncidents.css (« sup- »). */
+
+/* Bouton « Choisir » d'une ligne (site prêt) */
+.sac-choisir {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--vert, #007a3d);
+    white-space: nowrap;
+    background: #ffffff;
+    border: 1px solid rgba(0, 122, 61, 0.35);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  
+  .sac-choisir:hover {
+    color: #ffffff;
+    background: var(--vert, #007a3d);
+    border-color: var(--vert, #007a3d);
+  }
+  
+  .sac-choisir:focus-visible {
+    outline: 2px solid var(--vert, #007a3d);
+    outline-offset: 2px;
+  }
+  
+  /* Lien « Préparer » d'une ligne (site à préparer) : neutre, le rouge reste dans les pastilles */
+  .sac-preparer {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--texte, #343434);
+    text-decoration: none;
+    white-space: nowrap;
+    background: #ffffff;
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 14px;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  
+  .sac-preparer:hover {
+    background: #f3f4f6;
+    border-color: #cbd0d6;
+  }
+  
+  .sac-preparer:focus-visible {
+    outline: 2px solid var(--vert, #007a3d);
+    outline-offset: 2px;
+  }
+  
+  /* Lien discret vers les conventions */
+  .sac-lien {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--texte-doux, #5b6168);
+    text-decoration: underline;
+  }
+  
+  .sac-lien:hover {
+    color: var(--vert, #007a3d);
+  }
+  
+  .sac-lien:focus-visible {
+    outline: 2px solid var(--vert, #007a3d);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  
+  /* Confirmation après une attribution */
+  .sac-message {
+    flex: none;
+    margin: 0 0 8px;
+    padding: 10px 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #0b5a2e;
+    background: #eef8f2;
+    border: 1px solid rgba(0, 122, 61, 0.25);
+    border-left: 3px solid var(--vert, #007a3d);
+    border-radius: 14px;
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .sac-choisir,
+    .sac-preparer {
+      transition: none;
+    }
+  }

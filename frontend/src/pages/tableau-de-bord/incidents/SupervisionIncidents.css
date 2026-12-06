@@ -1,5 +1,6 @@
 /* Vue « Ensemble » du tableau de bord (Directeur) : préfixe « sup- ».
-   Les messages d'erreur et le chargement viennent de TableauDeBord.css (« tdb- »). */
+   Les messages d'erreur et le chargement viennent de TableauDeBord.css (« tdb- »).
+   La carte « Sites à contrôler » (SitesAControler.tsx) réutilise l'enveloppe et les lignes d'ici. */
 
    .sup {
     display: flex;
@@ -13,6 +14,11 @@
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     gap: 14px;
+  }
+  
+  /* Rangée du haut : trois cartes de même largeur */
+  .sup-rangee--haut {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   
   .sup-carte-bloc {
@@ -95,9 +101,128 @@
     outline-offset: 2px;
   }
   
-  /* ---------- Jumeau numérique (place réservée) ---------- */
+  /* ---------- Pastille (alertes et état des sites) ---------- */
   
-  .sup-puce-bientot {
+  .sup-pastille {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  
+  /* ---------- Listes (alertes, incidents récents, sites à contrôler) ---------- */
+  
+  .sup-liste {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0 4px 0 0;
+    overflow-y: auto;
+    list-style: none;
+    overscroll-behavior: contain;
+  }
+  
+  .sup-liste:focus-visible {
+    outline: 2px solid var(--vert, #007a3d);
+    outline-offset: 2px;
+    border-radius: 14px;
+  }
+  
+  .sup-ligne {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 14px;
+  }
+  
+  .sup-ligne--alerte {
+    border-left: 3px solid var(--rouge, #ed1c24);
+  }
+  
+  .sup-ligne-pastille {
+    background: #9ca3af;
+  }
+  
+  .sup-ligne--alerte .sup-ligne-pastille {
+    background: var(--rouge, #ed1c24);
+  }
+  
+  .sup-ligne-corps {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  
+  .sup-ligne-haut {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  
+  .sup-ligne-titre {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--texte, #343434);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .sup-ligne-detail {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--texte-doux, #5b6168);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  
+  .sup-ligne-date {
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    color: var(--texte-doux, #5b6168);
+    white-space: nowrap;
+  }
+  
+  .sup-etiquette {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--texte-doux, #5b6168);
+    background: #f3f4f6;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  
+  .sup-ligne--alerte .sup-etiquette {
+    color: #8f1218;
+    background: #fef2f2;
+  }
+  
+  /* ---------- Badges (gravité, statut, grille, dérogation) ---------- */
+  
+  .sup-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  
+  .sup-badge {
     padding: 3px 10px;
     font-size: 0.74rem;
     font-weight: 700;
@@ -106,7 +231,19 @@
     border-radius: 999px;
   }
   
-  .sup-jumeau-vide {
+  .sup-badge--rouge {
+    color: #8f1218;
+    background: #fef2f2;
+  }
+  
+  .sup-badge--vert {
+    color: #0b5a2e;
+    background: #eef8f2;
+  }
+  
+  /* ---------- Rien à traiter : tout est conforme ---------- */
+  
+  .sup-conforme {
     position: absolute;
     inset: 0;
     display: flex;
@@ -121,153 +258,128 @@
     border-radius: 14px;
   }
   
-  .sup-jumeau-vide svg {
-    width: auto;
-    height: 52%;
-    min-height: 48px;
-    max-height: 130px;
-    color: #9ca3af;
+  .sup-conforme-icone {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 4px;
+    color: var(--vert, #007a3d);
+    background: #eef8f2;
+    border-radius: 50%;
   }
   
-  .sup-jumeau-vide strong {
+  .sup-conforme strong {
     font-size: 0.95rem;
     color: var(--texte, #343434);
   }
   
-  .sup-jumeau-vide p {
-    max-width: 300px;
+  .sup-conforme p {
     margin: 0;
     font-size: 0.82rem;
-    line-height: 1.4;
     color: var(--texte-doux, #5b6168);
   }
   
-  /* ---------- Carte de Madagascar (Leaflet) ---------- */
+  /* ---------- État des sites : jauge « santé du parc » ---------- */
   
-  .sup-carte-reelle {
+  .sup-etat {
     position: absolute;
     inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    background: #f3f4f6;
-    border-radius: 14px;
-  }
-  
-  .sup-carte-legende {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 1000;
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    margin: 0;
-    padding: 6px 12px;
-    list-style: none;
-    font-size: 0.78rem;
-    color: var(--texte, #343434);
-    background: rgba(255, 255, 255, 0.85);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    border: 1px solid var(--bordure, #e5e7eb);
-    border-radius: 12px;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
   }
   
-  .sup-carte-legende li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-  }
-  
-  .sup-carte-legende strong {
-    font-weight: 700;
-  }
-  
-  .sup-pastille {
-    flex-shrink: 0;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-  }
-  
-  /* ---------- Anneau de gravité ---------- */
-  
-  .sup-donut-zone {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-  }
-  
-  .sup-donut-graphe {
+  .sup-jauge {
     position: relative;
-    flex: 0 0 auto;
-    height: 100%;
-    max-height: 220px;
-    aspect-ratio: 1 / 1;
+    display: flex;
+    flex: 1 1 0%;
+    justify-content: center;
+    min-height: 96px;
+    max-height: 210px;
+    margin: 0 auto;
   }
   
-  .sup-donut-centre {
+  .sup-jauge-arc {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    animation: sup-jauge-revele 0.9s ease-out both;
+  }
+  
+  .sup-jauge-centre {
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
+    padding-bottom: 2px;
     pointer-events: none;
   }
   
-  .sup-donut-centre strong {
-    font-size: 1.5rem;
+  .sup-jauge-centre strong {
+    font-size: 2.2rem;
     font-weight: 800;
     line-height: 1;
     color: var(--texte, #343434);
   }
   
-  .sup-donut-centre span {
+  .sup-jauge-centre small {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  
+  .sup-jauge-centre span {
     margin-top: 4px;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     color: var(--texte-doux, #5b6168);
   }
   
-  .sup-donut-legende {
-    display: flex;
-    flex: 1 1 0%;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 200px;
-    min-width: 0;
+  .sup-etat-tuiles {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   
-  .sup-donut-legende li {
+  .sup-etat-tuile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid var(--bordure, #e5e7eb);
+    border-radius: 14px;
+  }
+  
+  .sup-etat-tuile--alerte {
+    border-left: 3px solid var(--rouge, #ed1c24);
+  }
+  
+  .sup-etat-tuile--attention {
+    border-left: 3px solid #f59e0b;
+  }
+  
+  .sup-etat-nom {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 0.86rem;
-    color: var(--texte, #343434);
-  }
-  
-  .sup-donut-nom {
-    flex: 1;
-  }
-  
-  .sup-donut-valeur {
-    display: flex;
-    align-items: baseline;
     gap: 8px;
-    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--texte-doux, #5b6168);
   }
   
-  .sup-donut-valeur small {
-    min-width: 36px;
-    text-align: right;
-    font-size: 0.76rem;
-    font-weight: 500;
-    color: var(--texte-doux, #5b6168);
+  .sup-etat-nombre {
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--texte, #343434);
   }
   
   /* ---------- Page sans défilement : les rangées se partagent la hauteur ---------- */
@@ -291,12 +403,25 @@
   /* ---------- Adaptation aux écrans ---------- */
   
   @media (max-width: 1100px) {
-    .sup-rangee {
+    .sup-rangee,
+    .sup-rangee--haut {
       grid-template-columns: minmax(0, 1fr);
+    }
+  
+    /* Sur petit écran, la liste prend une hauteur fixe de 360 px */
+    .sup-rangee--haut .sup-zone {
+      flex: none;
+      height: 360px;
+    }
+  
+    /* Sur petit écran, la carte de l'état des sites prend une hauteur fixe de 300 px */
+    .sup-rangee--bas .sup-zone {
+      flex: none;
+      height: 300px;
     }
   }
   
-  /* ---------- Animation ---------- */
+  /* ---------- Animations ---------- */
   
   @keyframes sup-apparition {
     from {
@@ -309,8 +434,18 @@
     }
   }
   
+  @keyframes sup-jauge-revele {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  
   @media (prefers-reduced-motion: reduce) {
-    .sup-carte-bloc {
+    .sup-carte-bloc,
+    .sup-jauge-arc {
       animation: none;
     }
   }
